@@ -5,6 +5,9 @@ import 'character.dart';
 /// What a fighter can choose to do in a round.
 enum ActionType { attack, defend, ability }
 
+/// Who an action needs as its target.
+enum TargetKind { none, enemy, ally }
+
 /// One fighter's choice for a round.
 ///
 /// [target] is an index into the enemy team, or into your own team for a
@@ -116,6 +119,17 @@ class BattleState {
 
   bool canUseAbility(int side, int index) =>
       teams[side][index].isAlive && teams[side][index].cooldown == 0;
+
+  /// Who the given action needs as a target for the fighter at [index].
+  TargetKind targetKind(int side, int index, ActionType type) {
+    if (type == ActionType.attack) return TargetKind.enemy;
+    if (type == ActionType.defend) return TargetKind.none;
+    return switch (teams[side][index].character.role) {
+      Role.tank => TargetKind.none, // Shield Wall
+      Role.damage || Role.controller => TargetKind.enemy,
+      Role.support => TargetKind.ally,
+    };
+  }
 
   /// Plays one round. [actions] has one list per side, one entry per fighter.
   /// Entries for knocked-out fighters are ignored (use null).
@@ -360,14 +374,9 @@ class BattleState {
         );
       }
 
-      final role = fighter.character.role;
-      final isAbility = action.type == ActionType.ability;
-      final needsEnemy =
-          action.type == ActionType.attack ||
-          (isAbility && (role == Role.damage || role == Role.controller));
-      final needsAlly = isAbility && role == Role.support;
-      if (needsEnemy || needsAlly) {
-        final candidates = needsAlly ? team : enemyTeam;
+      final kind = targetKind(side, i, action.type);
+      if (kind != TargetKind.none) {
+        final candidates = kind == TargetKind.ally ? team : enemyTeam;
         final target = action.target;
         if (target == null ||
             target < 0 ||
