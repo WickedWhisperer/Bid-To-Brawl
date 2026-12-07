@@ -89,8 +89,9 @@ class AuctionState {
   /// A player who can't bid must pass 0.
   AuctionState resolve(List<int> bids) {
     if (isFinished) throw StateError('The auction is already finished.');
-    if (bids.length != 2)
+    if (bids.length != 2) {
       throw ArgumentError('Need exactly one bid per player.');
+    }
 
     for (var p = 0; p < 2; p++) {
       if (canBid(p)) {
