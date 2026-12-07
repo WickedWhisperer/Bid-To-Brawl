@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/handoff_view.dart';
 import '../../domain/auction.dart';
 import '../../domain/character.dart';
 import 'auction_controller.dart';
@@ -34,8 +35,9 @@ class AuctionScreen extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: switch (ui.phase) {
-            AuctionPhase.handoff => _Handoff(
+            AuctionPhase.handoff => HandoffView(
               player: ui.bidder,
+              message: 'Pass the phone over. Bids stay secret until both players have bid.',
               onReady: controller.ready,
             ),
             AuctionPhase.bidding => _Bidding(
@@ -64,35 +66,6 @@ class AuctionScreen extends ConsumerWidget {
 
 int _clamp(int value, int low, int high) =>
     value < low ? low : (value > high ? high : value);
-
-class _Handoff extends StatelessWidget {
-  const _Handoff({required this.player, required this.onReady});
-
-  final int player;
-  final VoidCallback onReady;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            "Player ${player + 1}, you're up",
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Pass the phone over. Bids stay secret until both players have bid.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: onReady, child: const Text('Ready')),
-        ],
-      ),
-    );
-  }
-}
 
 class _Bidding extends StatefulWidget {
   const _Bidding({
