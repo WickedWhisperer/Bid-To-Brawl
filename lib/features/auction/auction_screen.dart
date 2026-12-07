@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../battle/battle_controller.dart';
+import '../battle/battle_screen.dart';
 import '../widgets/handoff_view.dart';
 import '../../domain/auction.dart';
 import '../../domain/character.dart';
@@ -55,6 +57,12 @@ class AuctionScreen extends ConsumerWidget {
             ),
             AuctionPhase.finished => _Finished(
               auction: auction,
+              onStartBattle: () {
+                ref.read(battleControllerProvider.notifier).start();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
+                );
+              },
               onRestart: controller.newGame,
             ),
           },
@@ -216,9 +224,14 @@ class _Reveal extends StatelessWidget {
 }
 
 class _Finished extends StatelessWidget {
-  const _Finished({required this.auction, required this.onRestart});
+  const _Finished({
+    required this.auction,
+    required this.onStartBattle,
+    required this.onRestart,
+  });
 
   final AuctionState auction;
+  final VoidCallback onStartBattle;
   final VoidCallback onRestart;
 
   @override
@@ -239,7 +252,11 @@ class _Finished extends StatelessWidget {
             ],
           ),
         ),
-        FilledButton(onPressed: onRestart, child: const Text('Play again')),
+        FilledButton(
+          onPressed: onStartBattle,
+          child: const Text('Start battle'),
+        ),
+        TextButton(onPressed: onRestart, child: const Text('Re-run auction')),
       ],
     );
   }
