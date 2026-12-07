@@ -1,0 +1,190 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:bid_to_brawl/domain/battle.dart';
+import 'package:bid_to_brawl/domain/character.dart';
+
+Character hero(
+  String id, {
+  Role role = Role.damage,
+  int hp = 100,
+  int attack = 10,
+  int defense = 5,
+  int speed = 5,
+}) => Character(
+  id: id,
+  name: id,
+  role: role,
+  maxHp: hp,
+  attack: attack,
+  defense: defense,
+  speed: speed,
+  baseValue: 10,
+);
+
+BattleAction attack(int target) =>
+    BattleAction(ActionType.attack, target: target);
+BattleAction ability(int target) =>
+    BattleAction(ActionType.ability, target: target);
+const defend = BattleAction(ActionType.defend);
+const shieldWall = BattleAction(ActionType.ability);
+
+List<Character> team(String prefix) => [
+  hero('${prefix}0'),
+  hero('${prefix}1'),
+  hero('${prefix}2'),
+];
+
+BattleState newBattle() => BattleState.start(team('a'), team('b'));
+
+List<BattleAction?> allDefend() => [defend, defend, defend];
+
+void main() {
+  test('an attack deals attack x 2 minus defense', () {
+    final r = newBattle().resolveRound([
+      [attack(0), defend, defend],
+      [attack(1), attack(1), attack(1)],
+    ]);
+    expect(r.state.teams[1][0].hp, 85); // 10 * 2 - 5 = 15
+  });
+
+  test('defending halves the damage taken', () {
+    final r = newBattle().resolveRound([
+      [attack(0), defend, defend],
+      [defend, attack(1), attack(1)],
+    ]);
+    expect(r.state.teams[1][0].hp, 93); // 15 ~/ 2 = 7
+  });
+
+  test('a faster fighter can knock out a slower one before it acts', () {
+    final state = BattleState.start(
+      [hero('a0', speed: 9), hero('a1'), hero('a2')],
+      [hero('b0', hp: 10), hero('b1'), hero('b2')],
+    );
+    final r = state.resolveRound([
+      [attack(0), defend, defend],
+      [attack(1), defend, defend],
+    ]);
+    expect(r.state.teams[1][0].hp, 0);
+    expect(r.state.teams[0][1].hp, 100); // b0 never got to attack
+    expect(
+      r.events.any(
+        (e) =>
+            e.type == BattleEventType.knockedOut &&
+            e.actorSide == 1 &&
+            e.actorIndex == 0,
+      ),
+      true,
+    );
+  });
+
+  test('stun makes a slower target skip its action', () {
+    final state = BattleState.start([
+      hero('a0', role: Role.controller, speed: 9),
+      hero('a1'),
+      hero('a2'),
+    ], team('b'));
+    final r = state.resolveRound([
+      [ability(0), defend, defend],
+      [attack(1), defend, defend],
+    ]);
+    expect(r.state.teams[0][1].hp, 100); // stunned b0 skipped its attack
+    expect(r.events.any((e) => e.type == BattleEventType.stunned), true);
+    expect(r.state.teams[0][0].cooldown, BattleState.abilityCooldown);
+  });
+
+  test('abilities have a cooldown that ticks down', () {
+    var s = BattleState.start([
+      hero('a0', role: Role.controller),
+      hero('a1'),
+      hero('a2'),
+    ], team('b'));
+    s = s.resolveRound([
+      [ability(0), defend, defend],
+      allDefend(),
+    ]).state;
+    expect(s.canUseAbility(0, 0), false);
+    expect(
+      () => s.resolveRound([
+        [ability(0), defend, defend],
+        allDefend(),
+      ]),
+      throwsArgumentError,
+    );
+
+    s = s.resolveRound([allDefend(), allDefend()]).state;
+    expect(s.teams[0][0].cooldown, 1);
+    s = s.resolveRound([allDefend(), allDefend()]).state;
+    expect(s.canUseAbility(0, 0), true);
+  });
+
+  test('mend heals an ally but never above max HP', () {
+    final state = BattleState.start(
+      [hero('a0'), hero('a1', role: Role.support, speed: 1), hero('a2')],
+      [hero('b0', speed: 9), hero('b1'), hero('b2')],
+    );
+    final r = state.resolveRound([
+      [defend, ability(0), defend],
+      [attack(0), defend, defend],
+    ]);
+    // b0 hits a0 for 7 (defending), then Mend heals up to the max of 100.
+    expect(r.state.teams[0][0].hp, 100);
+    expect(r.state.teams[0][1].cooldown, BattleState.abilityCooldown);
+  });
+
+  test('shield wall halves damage for the whole team', () {
+    final state = BattleState.start([
+      hero('a0', role: Role.tank),
+      hero('a1'),
+      hero('a2'),
+    ], team('b'));
+    final r = state.resolveRound([
+      [shieldWall, attack(1), attack(1)],
+      [attack(1), defend, defend],
+    ]);
+    expect(r.state.teams[0][1].hp, 93); // 15 ~/ 2 = 7
+  });
+
+  test('the battle ends when a team is wiped out', () {
+    final state = BattleState.start(team('a'), [
+      hero('b0', hp: 1),
+      hero('b1', hp: 1),
+      hero('b2', hp: 1),
+    ]);
+    final r = state.resolveRound([
+      [attack(0), attack(1), attack(2)],
+      allDefend(),
+    ]);
+    expect(r.state.isOver, true);
+    expect(r.state.winner, 0);
+    expect(
+      () => r.state.resolveRound([allDefend(), allDefend()]),
+      throwsStateError,
+    );
+  });
+
+  test('the battle stops after the round limit and equal HP is a draw', () {
+    var s = newBattle();
+    while (!s.isOver) {
+      s = s.resolveRound([allDefend(), allDefend()]).state;
+    }
+    expect(s.round, BattleState.maxRounds + 1);
+    expect(s.winner, isNull);
+  });
+
+  test('every living fighter needs an action and a valid target', () {
+    final s = newBattle();
+    expect(
+      () => s.resolveRound([
+        [attack(0), defend, null],
+        allDefend(),
+      ]),
+      throwsArgumentError,
+    );
+    expect(
+      () => s.resolveRound([
+        [attack(7), defend, defend],
+        allDefend(),
+      ]),
+      throwsArgumentError,
+    );
+  });
+}
