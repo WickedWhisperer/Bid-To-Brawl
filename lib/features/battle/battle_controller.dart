@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/match_record.dart';
+import '../history/history_controller.dart';
 import '../../domain/battle.dart';
 import '../../domain/synergy.dart';
 import '../auction/auction_controller.dart';
@@ -101,9 +103,25 @@ class BattleController extends Notifier<BattleUiState> {
   }
 
   void nextRound() {
-    state = state.battle.isOver
-        ? state.copyWith(phase: BattlePhase.over)
-        : state.copyWith(side: 0, phase: BattlePhase.handoff);
+    final battle = state.battle;
+    if (!battle.isOver) {
+      state = state.copyWith(side: 0, phase: BattlePhase.handoff);
+      return;
+    }
+
+    // The battle just ended: save it to the history, then show the result.
+    ref
+        .read(historyControllerProvider.notifier)
+        .add(
+          MatchRecord(
+            playedAt: DateTime.now(),
+            winner: battle.winner,
+            rounds: battle.round - 1,
+            teamOne: [for (final f in battle.teams[0]) f.character.name],
+            teamTwo: [for (final f in battle.teams[1]) f.character.name],
+          ),
+        );
+    state = state.copyWith(phase: BattlePhase.over);
   }
 }
 
