@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/synergy.dart';
 import '../battle/battle_controller.dart';
 import '../battle/battle_screen.dart';
 import '../widgets/handoff_view.dart';
@@ -271,6 +272,7 @@ class _TeamColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final synergies = activeSynergies(auction.teams[player]);
     return Column(
       children: [
         Text('Player ${player + 1}', style: text.titleLarge),
@@ -280,6 +282,12 @@ class _TeamColumn extends StatelessWidget {
           Card(
             child: ListTile(title: Text(c.name), subtitle: Text(c.role.name)),
           ),
+        const SizedBox(height: 8),
+        if (synergies.isEmpty)
+          const Text('No team bonus')
+        else
+          for (final s in synergies)
+            Text('${s.name}: ${s.description}', textAlign: TextAlign.center),
       ],
     );
   }
