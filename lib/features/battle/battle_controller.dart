@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/synergy.dart';
 import '../../domain/battle.dart';
 import '../auction/auction_controller.dart';
 
@@ -53,7 +54,10 @@ class BattleController extends Notifier<BattleUiState> {
   BattleUiState _freshBattle() {
     final teams = ref.read(auctionControllerProvider).auction.teams;
     return BattleUiState(
-      battle: BattleState.start(teams[0], teams[1]),
+      battle: BattleState.start(
+        applySynergies(teams[0]),
+        applySynergies(teams[1]),
+      ),
       phase: BattlePhase.handoff,
       side: 0,
       picks: [<BattleAction?>[], <BattleAction?>[]],
