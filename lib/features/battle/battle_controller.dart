@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/synergy.dart';
 import '../../domain/battle.dart';
+import '../../domain/synergy.dart';
 import '../auction/auction_controller.dart';
 
 /// Which screen of the pass-the-phone flow we're in.
@@ -10,6 +10,7 @@ enum BattlePhase { handoff, choosing, report, over }
 class BattleUiState {
   const BattleUiState({
     required this.battle,
+    required this.before,
     required this.phase,
     required this.side,
     required this.picks,
@@ -17,6 +18,9 @@ class BattleUiState {
   });
 
   final BattleState battle;
+
+  /// The battle as it was before the last round. The animation starts here.
+  final BattleState before;
   final BattlePhase phase;
 
   /// Whose turn it is to choose (0 or 1).
@@ -30,6 +34,7 @@ class BattleUiState {
 
   BattleUiState copyWith({
     BattleState? battle,
+    BattleState? before,
     BattlePhase? phase,
     int? side,
     List<List<BattleAction?>>? picks,
@@ -37,6 +42,7 @@ class BattleUiState {
   }) {
     return BattleUiState(
       battle: battle ?? this.battle,
+      before: before ?? this.before,
       phase: phase ?? this.phase,
       side: side ?? this.side,
       picks: picks ?? this.picks,
@@ -53,11 +59,13 @@ class BattleController extends Notifier<BattleUiState> {
   // reset a battle that is still on screen.
   BattleUiState _freshBattle() {
     final teams = ref.read(auctionControllerProvider).auction.teams;
+    final battle = BattleState.start(
+      applySynergies(teams[0]),
+      applySynergies(teams[1]),
+    );
     return BattleUiState(
-      battle: BattleState.start(
-        applySynergies(teams[0]),
-        applySynergies(teams[1]),
-      ),
+      battle: battle,
+      before: battle,
       phase: BattlePhase.handoff,
       side: 0,
       picks: [<BattleAction?>[], <BattleAction?>[]],
@@ -84,6 +92,7 @@ class BattleController extends Notifier<BattleUiState> {
     // Both have chosen: play the round.
     final result = state.battle.resolveRound(picks);
     state = state.copyWith(
+      before: state.battle,
       battle: result.state,
       picks: [<BattleAction?>[], <BattleAction?>[]],
       events: result.events,
