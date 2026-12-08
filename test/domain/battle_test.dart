@@ -187,4 +187,19 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('targetKind says who each action points at', () {
+    final s = BattleState.start([
+      hero('a0', role: Role.tank),
+      hero('a1', role: Role.support),
+      hero('a2', role: Role.controller),
+    ], team('b'));
+    expect(s.targetKind(0, 0, ActionType.attack), TargetKind.enemy);
+    expect(s.targetKind(0, 0, ActionType.defend), TargetKind.none);
+    expect(
+      s.targetKind(0, 0, ActionType.ability),
+      TargetKind.none,
+    ); // Shield Wall
+    expect(s.targetKind(0, 1, ActionType.ability), TargetKind.ally); // Mend
+    expect(s.targetKind(0, 2, ActionType.ability), TargetKind.enemy); // Stun
+  });
 }
