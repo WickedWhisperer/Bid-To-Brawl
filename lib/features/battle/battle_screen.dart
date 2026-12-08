@@ -1,3 +1,7 @@
+import 'package:flame/game.dart' show GameWidget;
+
+import 'battle_arena.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,8 +75,10 @@ class BattleScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              _TeamStatus(battle: battle),
-              const Divider(height: 24),
+              if (ui.phase != BattlePhase.report) ...[
+                _TeamStatus(battle: battle),
+                const Divider(height: 24),
+              ],
               Expanded(
                 child: switch (ui.phase) {
                   BattlePhase.handoff => HandoffView(
@@ -87,6 +93,8 @@ class BattleScreen extends ConsumerWidget {
                     onConfirm: controller.submitActions,
                   ),
                   BattlePhase.report => _Report(
+                    key: ValueKey('report-${battle.round}'),
+                    before: ui.before,
                     battle: battle,
                     events: ui.events,
                     onNext: controller.nextRound,
@@ -306,37 +314,65 @@ class _ChoosingState extends State<_Choosing> {
   }
 }
 
-class _Report extends StatelessWidget {
+class _Report extends StatefulWidget {
   const _Report({
+    super.key,
+    required this.before,
     required this.battle,
     required this.events,
     required this.onNext,
   });
 
+  final BattleState before;
   final BattleState battle;
   final List<BattleEvent> events;
   final VoidCallback onNext;
 
   @override
+  State<_Report> createState() => _ReportState();
+}
+
+class _ReportState extends State<_Report> {
+  bool _done = false;
+
+  // Created once per round (thanks to the key) so a rebuild never restarts it.
+  late final BattleArena _arena = BattleArena(
+    before: widget.before,
+    events: widget.events,
+    onFinished: () {
+      if (mounted) setState(() => _done = true);
+    },
+  );
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text('What happened', style: Theme.of(context).textTheme.titleLarge),
+        Expanded(child: GameWidget(game: _arena)),
         const SizedBox(height: 8),
-        Expanded(
+        // A short text log of the same events, for reading along.
+        SizedBox(
+          height: 90,
           child: ListView(
             children: [
-              for (final e in events)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(describeEvent(e, battle)),
+              for (final e in widget.events)
+                Text(
+                  describeEvent(e, widget.battle),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],
           ),
         ),
+        const SizedBox(height: 8),
         FilledButton(
-          onPressed: onNext,
-          child: Text(battle.isOver ? 'See result' : 'Next round'),
+          onPressed: widget.onNext,
+          child: Text(
+            !_done
+                ? 'Skip'
+                : widget.battle.isOver
+                ? 'See result'
+                : 'Next round',
+          ),
         ),
       ],
     );
