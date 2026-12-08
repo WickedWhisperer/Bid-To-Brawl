@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/battle.dart';
 import '../../domain/character.dart';
-import '../auction/auction_controller.dart';
 import '../widgets/handoff_view.dart';
 import 'battle_controller.dart';
 
@@ -101,10 +100,9 @@ class BattleScreen extends ConsumerWidget {
                   ),
                   BattlePhase.over => _Over(
                     winner: battle.winner,
-                    onPlayAgain: () {
-                      ref.read(auctionControllerProvider.notifier).newGame();
-                      Navigator.of(context).pop();
-                    },
+                    onBack: () =>
+                        Navigator.of(context)
+                            .popUntil((route) => route.isFirst),
                   ),
                 },
               ),
@@ -380,10 +378,10 @@ class _ReportState extends State<_Report> {
 }
 
 class _Over extends StatelessWidget {
-  const _Over({required this.winner, required this.onPlayAgain});
+  const _Over({required this.winner, required this.onBack});
 
   final int? winner;
-  final VoidCallback onPlayAgain;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -397,7 +395,7 @@ class _Over extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 24),
-          FilledButton(onPressed: onPlayAgain, child: const Text('Play again')),
+          FilledButton(onPressed: onBack, child: const Text('Back to menu')),
         ],
       ),
     );
