@@ -24,4 +24,18 @@ class Character {
 
   /// Rough auction price, used for the starting bid hint.
   final int baseValue;
+
+  /// A copy with some stats changed. The original is never modified.
+  Character copyWith({int? maxHp, int? attack, int? defense, int? speed}) {
+    return Character(
+      id: id,
+      name: name,
+      role: role,
+      maxHp: maxHp ?? this.maxHp,
+      attack: attack ?? this.attack,
+      defense: defense ?? this.defense,
+      speed: speed ?? this.speed,
+      baseValue: baseValue,
+    );
+  }
 }
