@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'features/auction/auction_screen.dart';
+import 'features/home/home_screen.dart';
 
 void main() {
   // ProviderScope is where Riverpod keeps all its state.
@@ -21,7 +21,7 @@ class BidToBrawlApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const AuctionScreen(),
+      home: const HomeScreen(),
     );
   }
 }
