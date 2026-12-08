@@ -59,7 +59,7 @@ void main() {
     expect(ui().side, 0);
   });
 
-  test('a stalemate runs to the round limit and ends as a draw', () {
+  test('a stalemate runs to the round limit and the healthier team wins', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     finishAuction(container);
@@ -82,7 +82,14 @@ void main() {
       }
     }
 
+    final battle = ui().battle;
     expect(ui().phase, BattlePhase.over);
-    expect(ui().battle.winner, isNull);
+    expect(battle.round, BattleState.maxRounds + 1);
+
+    // Synergy bonuses can make total HP unequal, so the healthier team wins.
+    // Equal HP is a draw.
+    final hp0 = battle.totalHp(0);
+    final hp1 = battle.totalHp(1);
+    expect(battle.winner, hp0 == hp1 ? null : (hp0 > hp1 ? 0 : 1));
   });
 }
