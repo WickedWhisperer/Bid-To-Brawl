@@ -1,6 +1,8 @@
 import 'dart:math' show max, min;
 import 'dart:ui' show Canvas, Color, Paint, RRect, Radius, Rect, VoidCallback;
 
+import 'sfx.dart';
+
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/game.dart';
@@ -102,6 +104,7 @@ class BattleArena extends FlameGame {
 
   @override
   Future<void> onLoad() async {
+    await Sfx.preload();
     for (var side = 0; side < 2; side++) {
       for (final fighter in before.teams[side]) {
         final sprite = FighterSprite(
@@ -170,28 +173,31 @@ class BattleArena extends FlameGame {
     switch (e.type) {
       case BattleEventType.attack:
       case BattleEventType.powerStrike:
+        final strong = e.type == BattleEventType.powerStrike;
         _lunge(actor, e.actorSide);
         target!.takeDamage(e.amount);
         _shake(target);
-        _float(
-          target,
-          '-${e.amount}',
-          e.type == BattleEventType.powerStrike ? _amber : _red,
-        );
+        _float(target, '-${e.amount}', strong ? _amber : _red);
+        Sfx.play(strong ? 'power_strike.wav' : 'hit.wav');
       case BattleEventType.mend:
         target!.heal(e.amount);
         _float(target, '+${e.amount}', _green);
+        Sfx.play('mend.wav');
       case BattleEventType.stun:
         _lunge(actor, e.actorSide);
         _float(target!, 'STUN', _purple);
+        Sfx.play('stun.wav');
       case BattleEventType.stunned:
         _float(actor, 'Stunned', _grey);
       case BattleEventType.defend:
         _float(actor, 'Guard', _blue);
+        Sfx.play('guard.wav');
       case BattleEventType.shieldWall:
         _float(actor, 'Shield Wall', _blue);
+        Sfx.play('guard.wav');
       case BattleEventType.knockedOut:
         _float(actor, 'KO', _red);
+        Sfx.play('ko.wav');
     }
   }
 
