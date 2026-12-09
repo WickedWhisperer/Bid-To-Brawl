@@ -263,51 +263,93 @@ class BattleArena extends FlameGame {
       case BattleEventType.attack:
       case BattleEventType.powerStrike:
         final strong = e.type == BattleEventType.powerStrike;
-        _lunge(actor, e.actorSide);
+        _lunge(actor, e.actorSide, strong: strong);
         target!.takeDamage(e.amount);
-        _shake(target);
+        _shake(target, strong: strong);
+        _pulse(target, strong: strong);
         _float(target, '-${e.amount}', strong ? _amber : _red);
+        if (strong) _float(actor, 'POWER STRIKE!', _amber);
         Sfx.play(strong ? 'power_strike.wav' : 'hit.wav');
       case BattleEventType.mend:
         target!.heal(e.amount);
-        _float(target, '+${e.amount}', _green);
+        _pulse(target, healing: true);
+        _float(target, e.amount == 0 ? 'FULL HP' : '+${e.amount} HP', _green);
+        _float(actor, 'MEND', _green);
         Sfx.play('mend.wav');
       case BattleEventType.stun:
         _lunge(actor, e.actorSide);
-        _float(target!, 'STUN', _purple);
+        _shake(target!, strong: true);
+        _pulse(target, stunned: true);
+        _float(target, 'STUNNED!', _purple);
+        _float(actor, 'HEX!', _purple);
         Sfx.play('stun.wav');
       case BattleEventType.stunned:
-        _float(actor, 'Stunned', _grey);
+        _shake(actor, strong: false);
+        _float(actor, 'TURN LOST', _grey);
       case BattleEventType.defend:
-        _float(actor, 'Guard', _blue);
+        _pulse(actor, shielded: true);
+        _float(actor, 'GUARD', _blue);
         Sfx.play('guard.wav');
       case BattleEventType.shieldWall:
-        _float(actor, 'Shield Wall', _blue);
+        for (final ally in _sprites[e.actorSide]) {
+          if (ally.isAlive) {
+            _pulse(ally, shielded: true);
+            _float(ally, 'SHIELDED', _blue);
+          }
+        }
+        _float(actor, 'SHIELD WALL!', _blue);
         Sfx.play('guard.wav');
       case BattleEventType.knockedOut:
-        _float(actor, 'KO', _red);
+        _float(actor, 'KNOCKED OUT!', _red);
         Sfx.play('ko.wav');
     }
   }
 
-  /// Step toward the enemy and back.
-  void _lunge(FighterSprite s, int side) {
+  /// Step toward the enemy and spring back; abilities travel farther.
+  void _lunge(FighterSprite s, int side, {bool strong = false}) {
     s.add(
       MoveEffect.by(
-        Vector2(side == 0 ? 40 : -40, 0),
-        EffectController(duration: 0.15, alternate: true),
+        Vector2(side == 0 ? (strong ? 54 : 40) : (strong ? -54 : -40), 0),
+        EffectController(duration: strong ? 0.12 : 0.15, alternate: true),
       ),
     );
   }
 
-  /// A quick side-to-side wobble.
-  void _shake(FighterSprite s) {
+  /// A quick impact wobble, stronger for special attacks and stuns.
+  void _shake(FighterSprite s, {required bool strong}) {
     s.add(
       MoveEffect.by(
-        Vector2(6, 0),
-        EffectController(duration: 0.04, alternate: true, repeatCount: 3),
+        Vector2(strong ? 10 : 6, 0),
+        EffectController(
+          duration: strong ? 0.035 : 0.04,
+          alternate: true,
+          repeatCount: strong ? 5 : 3,
+        ),
       ),
     );
+  }
+
+  /// A short size pulse makes healing, shields and status effects readable.
+  void _pulse(
+    FighterSprite s, {
+    bool strong = false,
+    bool healing = false,
+    bool shielded = false,
+    bool stunned = false,
+  }) {
+    final amount = strong ? 0.2 : 0.12;
+    s._picture.add(
+      ScaleEffect.by(
+        Vector2.all(amount),
+        EffectController(
+          duration: healing ? 0.16 : 0.1,
+          alternate: true,
+          repeatCount: healing || shielded ? 2 : 1,
+        ),
+      ),
+    );
+    if (shielded) _float(s, '✦', _blue);
+    if (stunned) _float(s, '✧', _purple);
   }
 
   /// Text that drifts upward, then removes itself.
