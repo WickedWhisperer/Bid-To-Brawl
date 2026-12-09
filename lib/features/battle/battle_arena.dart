@@ -130,21 +130,19 @@ class BattleArena extends FlameGame {
   Future<void> onLoad() async {
     await Sfx.preload();
     for (var side = 0; side < 2; side++) {
-      for (var side = 0; side < 2; side++) {
-        for (final fighter in before.teams[side]) {
-          final image = await images.load(
-            'characters/${fighter.character.id}.png',
-          );
-          final sprite = FighterSprite(
-            art: Sprite(image),
-            name: fighter.character.name,
-            maxHp: fighter.character.maxHp,
-            hp: fighter.hp,
-            faceLeft: side == 1, // Player 2 faces Player 1
-          );
-          _sprites[side].add(sprite);
-          add(sprite);
-        }
+      for (final fighter in before.teams[side]) {
+        final image = await images.load(
+          'characters/${fighter.character.id}.png',
+        );
+        final sprite = FighterSprite(
+          art: Sprite(image),
+          name: fighter.character.name,
+          maxHp: fighter.character.maxHp,
+          hp: fighter.hp,
+          faceLeft: side == 1, // Player 2 faces Player 1
+        );
+        _sprites[side].add(sprite);
+        add(sprite);
       }
     }
     _layout();
