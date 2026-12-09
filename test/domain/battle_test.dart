@@ -202,4 +202,48 @@ void main() {
     expect(s.targetKind(0, 1, ActionType.ability), TargetKind.ally); // Mend
     expect(s.targetKind(0, 2, ActionType.ability), TargetKind.enemy); // Stun
   });
+
+  test('individual turns follow speed and advance the round after all living fighters act', () {
+    var state=BattleState.start([
+      hero('a0',speed:9),hero('a1',speed:7),hero('a2',speed:5),
+    ],[
+      hero('b0',speed:8),hero('b1',speed:6),hero('b2',speed:4),
+    ]);
+    expect(state.activeTurn,(side:0,index:0));
+    for(var i=0;i<5;i++) {
+      state=state.resolveTurn(defend).state;
+      expect(state.round,1);
+    }
+    state=state.resolveTurn(defend).state;
+    expect(state.round,2);
+    expect(state.turnId,6);
+  });
+
+  test('stun skips the target when its scheduled turn arrives', () {
+    var state=BattleState.start([
+      hero('a0',role:Role.controller,speed:10),hero('a1',speed:8),hero('a2',speed:7),
+    ],[
+      hero('b0',speed:1),hero('b1',speed:6),hero('b2',speed:5),
+    ]);
+    state=state.resolveTurn(ability(0)).state;
+    expect(state.teams[1][0].stunned,true);
+    while(state.activeTurn!.side!=1 || state.activeTurn!.index!=0) {
+      state=state.resolveTurn(defend).state;
+    }
+    final skipped=state.resolveTurn(null);
+    expect(skipped.events.any((e)=>e.type==BattleEventType.stunned),true);
+    expect(skipped.state.teams[1][0].stunned,false);
+  });
+
+  test('ability cooldown ticks only on that monster own turn', () {
+    var state=BattleState.start([
+      hero('a0',role:Role.controller,speed:10),hero('a1',speed:8),hero('a2',speed:7),
+    ],team('b'));
+    state=state.resolveTurn(ability(0)).state;
+    expect(state.teams[0][0].cooldown,2);
+    for(var i=0;i<5;i++) state=state.resolveTurn(defend).state;
+    expect(state.teams[0][0].cooldown,2);
+    state=state.resolveTurn(defend).state;
+    expect(state.teams[0][0].cooldown,1);
+  });
 }
