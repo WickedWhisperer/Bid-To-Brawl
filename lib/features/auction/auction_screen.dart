@@ -154,34 +154,96 @@ class _CharacterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            CharacterPortrait(character: character, size: 110),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(character.name, style: text.headlineSmall),
-                  Text(
-                    character.role.name.toUpperCase(),
-                    style: text.labelLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'HP ${character.maxHp}   ATK ${character.attack}   '
-                    'DEF ${character.defense}   SPD ${character.speed}',
-                  ),
-                  const SizedBox(height: 4),
-                  Text('Suggested value: ${character.baseValue}'),
-                ],
-              ),
-            ),
+    final colors = Theme.of(context).colorScheme;
+
+    Widget stat(String label, int value, IconData icon) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 5),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest.withValues(alpha: 0.7),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 17, color: colors.primary),
+              const SizedBox(height: 3),
+              Text('$value', style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              Text(label, style: text.labelSmall),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colors.primaryContainer.withValues(alpha: 0.55),
+            colors.surfaceContainer,
+            colors.surface,
           ],
         ),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.primary.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          CharacterPortrait(character: character, size: 142),
+          const SizedBox(height: 10),
+          Text(
+            character.name,
+            textAlign: TextAlign.center,
+            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 5),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              character.role.name.toUpperCase(),
+              style: text.labelSmall?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              stat('HP', character.maxHp, Icons.favorite_rounded),
+              const SizedBox(width: 7),
+              stat('ATK', character.attack, Icons.flash_on_rounded),
+              const SizedBox(width: 7),
+              stat('DEF', character.defense, Icons.shield_rounded),
+              const SizedBox(width: 7),
+              stat('SPD', character.speed, Icons.speed_rounded),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Suggested value  •  ${character.baseValue} credits',
+            style: text.labelMedium?.copyWith(
+              color: colors.onSurface.withValues(alpha: 0.65),
+            ),
+          ),
+        ],
       ),
     );
   }
