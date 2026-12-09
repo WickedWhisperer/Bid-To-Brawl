@@ -155,7 +155,9 @@ class BattleState {
   RoundResult resolveTurn(BattleAction? action) {
     if (isOver || activeTurn == null) throw StateError('There is no active turn.');
     final slot = activeTurn!;
-    final side=slot.side, index=slot.index, enemy=1-side;
+    final side = slot.side;
+    final index = slot.index;
+    final enemy = 1 - side;
     final actor=teams[side][index];
     if (!actor.isAlive) throw StateError('The active fighter is knocked out.');
     if (actor.stunned && action != null) throw ArgumentError('A stunned fighter must skip its turn.');
