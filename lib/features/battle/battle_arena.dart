@@ -1,5 +1,5 @@
 import 'dart:math' show Random, max, min;
-import 'dart:ui' show Canvas, Color, Paint, Rect, VoidCallback;
+import 'dart:ui' show Canvas, Color, Offset, Paint, Rect, VoidCallback;
 
 import 'sfx.dart';
 
@@ -101,7 +101,9 @@ class FighterSprite extends PositionComponent {
     final fraction = hp <= 0 ? 0.0 : hp / maxHp;
     _paint.color = const Color(0xFF333333);
     canvas.drawRect(Rect.fromLTWH(0, height + 6, width, 6), _paint);
-    _paint.color = _green;
+    _paint.color = fraction <= 0.25
+        ? _red
+        : (fraction <= 0.5 ? _amber : _green);
     canvas.drawRect(Rect.fromLTWH(0, height + 6, width * fraction, 6), _paint);
   }
 }
@@ -125,6 +127,65 @@ class BattleArena extends FlameGame {
 
   @override
   Color backgroundColor() => const Color(0xFF14141F);
+
+  /// Draw a simple arena floor and team-colored stage accents behind fighters.
+  @override
+  void render(Canvas canvas) {
+    final floorY = size.y * 0.78;
+    final centerX = size.x / 2;
+
+    final glow = Paint()..color = const Color(0x183F8CFF);
+    canvas.drawRect(
+      Rect.fromLTWH(0, floorY - 2, size.x, size.y - floorY + 2),
+      glow,
+    );
+
+    final floorLine = Paint()
+      ..color = const Color(0x665D5A86)
+      ..strokeWidth = 2;
+    canvas.drawLine(Offset(0, floorY), Offset(size.x, floorY), floorLine);
+
+    final centerLine = Paint()
+      ..color = const Color(0x335F5A88)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(centerX, size.y * 0.12),
+      Offset(centerX, floorY),
+      centerLine,
+    );
+
+    final leftAccent = Paint()..color = const Color(0x2242B8FF);
+    final rightAccent = Paint()..color = const Color(0x22FF7043);
+    canvas.drawRect(
+      Rect.fromLTWH(size.x * 0.08, size.y * 0.12, 4, size.y * 0.58),
+      leftAccent,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(size.x * 0.92, size.y * 0.12, 4, size.y * 0.58),
+      rightAccent,
+    );
+
+    final leftFloor = Paint()..color = const Color(0x1242B8FF);
+    final rightFloor = Paint()..color = const Color(0x12FF7043);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.x * 0.25, floorY + 8),
+        width: size.x * 0.42,
+        height: 18,
+      ),
+      leftFloor,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.x * 0.75, floorY + 8),
+        width: size.x * 0.42,
+        height: 18,
+      ),
+      rightFloor,
+    );
+
+    super.render(canvas);
+  }
 
   @override
   Future<void> onLoad() async {
