@@ -54,13 +54,15 @@ class BattleEvent {
 
 /// A character during a battle: the fixed stats plus what changes.
 class Fighter {
-  const Fighter({required this.character, required this.hp, this.cooldown = 0});
+  const Fighter({required this.character, required this.hp, this.cooldown = 0, this.stunned = false, this.guarded = false});
 
   final Character character;
   final int hp;
 
   /// Rounds until the ability can be used again.
   final int cooldown;
+  final bool stunned;
+  final bool guarded;
 
   bool get isAlive => hp > 0;
 }
@@ -75,7 +77,7 @@ class RoundResult {
 
 /// A snapshot of the battle. Never edited: [resolveRound] returns a new one.
 class BattleState {
-  const BattleState._({required this.teams, required this.round});
+  const BattleState._({required this.teams, required this.round, this.turnOrder = const [], this.turnId = 0});
 
   static const maxRounds = 20;
   static const abilityCooldown = 2;
@@ -85,17 +87,35 @@ class BattleState {
     if (first.isEmpty || first.length != second.length) {
       throw ArgumentError('Both teams need the same number of characters.');
     }
-    return BattleState._(
-      teams: [
+    final teams = [
         [for (final c in first) Fighter(character: c, hp: c.maxHp)],
         [for (final c in second) Fighter(character: c, hp: c.maxHp)],
-      ],
-      round: 1,
-    );
+      ];
+    return BattleState._(teams: teams, round: 1, turnOrder: _makeOrder(teams, 1));
   }
 
   final List<List<Fighter>> teams;
   final int round;
+  final List<({int side, int index})> turnOrder;
+  final int turnId;
+
+  static List<({int side, int index})> _makeOrder(List<List<Fighter>> teams, int round) {
+    final order = <({int side, int index})>[];
+    for (var side=0; side<2; side++) {
+      for (var i=0; i<teams[side].length; i++) {
+        if (teams[side][i].isAlive) order.add((side:side,index:i));
+      }
+    }
+    order.sort((a,b) {
+      final speed = teams[b.side][b.index].character.speed.compareTo(teams[a.side][a.index].character.speed);
+      if (speed != 0) return speed;
+      final tieA=(a.side+round)%2, tieB=(b.side+round)%2;
+      return tieA != tieB ? tieA.compareTo(tieB) : a.index.compareTo(b.index);
+    });
+    return order;
+  }
+
+  ({int side, int index})? get activeTurn => turnOrder.isEmpty ? null : turnOrder.first;
 
   bool teamAlive(int side) => teams[side].any((f) => f.isAlive);
 
@@ -129,6 +149,86 @@ class BattleState {
       Role.damage || Role.controller => TargetKind.enemy,
       Role.support => TargetKind.ally,
     };
+  }
+
+  /// Resolves only the currently scheduled monster's action.
+  RoundResult resolveTurn(BattleAction? action) {
+    if (isOver || activeTurn == null) throw StateError('There is no active turn.');
+    final slot = activeTurn!;
+    final side=slot.side, index=slot.index, enemy=1-side;
+    final actor=teams[side][index];
+    if (!actor.isAlive) throw StateError('The active fighter is knocked out.');
+    if (actor.stunned && action != null) throw ArgumentError('A stunned fighter must skip its turn.');
+    if (!actor.stunned && action == null) throw ArgumentError('An action is required.');
+    if (action != null) {
+      if (action.type == ActionType.ability && actor.cooldown > 0) throw ArgumentError('Ability is on cooldown.');
+      final kind=targetKind(side,index,action.type);
+      if (kind != TargetKind.none) {
+        final candidates=kind==TargetKind.ally ? teams[side] : teams[enemy];
+        if (action.target==null || action.target!<0 || action.target!>=candidates.length || !candidates[action.target!].isAlive) throw ArgumentError('Invalid target.');
+      }
+    }
+    final hp=[[for(final f in teams[0]) f.hp],[for(final f in teams[1]) f.hp]];
+    final cooldown=[[for(final f in teams[0]) f.cooldown],[for(final f in teams[1]) f.cooldown]];
+    final stunned=[[for(final f in teams[0]) f.stunned],[for(final f in teams[1]) f.stunned]];
+    final guarded=[[for(final f in teams[0]) f.guarded],[for(final f in teams[1]) f.guarded]];
+    final events=<BattleEvent>[];
+    if (actor.stunned) {
+      events.add(BattleEvent(type:BattleEventType.stunned,actorSide:side,actorIndex:index));
+      stunned[side][index]=false;
+    } else {
+      final a=action!;
+      int? target= a.target;
+      if (a.type==ActionType.attack || (a.type==ActionType.ability && (actor.character.role==Role.damage || actor.character.role==Role.controller))) {
+        final valid=teams[enemy].asMap().entries.where((e)=>hp[enemy][e.key]>0).map((e)=>e.key).toList();
+        if (valid.isNotEmpty && !valid.contains(target)) target=valid.first;
+      }
+      switch(a.type) {
+        case ActionType.defend:
+          guarded[side][index]=true;
+          events.add(BattleEvent(type:BattleEventType.defend,actorSide:side,actorIndex:index));
+        case ActionType.attack:
+          if(target!=null) _turnHit(side,index,enemy,target,1,BattleEventType.attack,hp,guarded,events);
+        case ActionType.ability:
+          cooldown[side][index]=abilityCooldown;
+          switch(actor.character.role) {
+            case Role.tank:
+              for(var j=0;j<teams[side].length;j++) { if(hp[side][j]>0) guarded[side][j]=true; }
+              events.add(BattleEvent(type:BattleEventType.shieldWall,actorSide:side,actorIndex:index));
+            case Role.damage:
+              if(target!=null) _turnHit(side,index,enemy,target,2,BattleEventType.powerStrike,hp,guarded,events);
+            case Role.support:
+              final ally=a.target!;
+              final healed=min(mendAmount,teams[side][ally].character.maxHp-hp[side][ally]);
+              hp[side][ally]+=healed;
+              events.add(BattleEvent(type:BattleEventType.mend,actorSide:side,actorIndex:index,targetSide:side,targetIndex:ally,amount:healed));
+            case Role.controller:
+              if(target!=null) {
+                stunned[enemy][target]=true;
+                events.add(BattleEvent(type:BattleEventType.stun,actorSide:side,actorIndex:index,targetSide:enemy,targetIndex:target));
+              }
+          }
+      }
+    }
+    if (cooldown[side][index]==actor.cooldown && actor.cooldown>0) cooldown[side][index]--;
+    final nextTeams=[for(var s=0;s<2;s++) [for(var i=0;i<teams[s].length;i++) Fighter(character:teams[s][i].character,hp:hp[s][i],cooldown:cooldown[s][i],stunned:stunned[s][i],guarded:guarded[s][i])]];
+    var remaining=turnOrder.skip(1).where((t)=>hp[t.side][t.index]>0).toList();
+    var nextRound=round;
+    if(remaining.isEmpty && hp[0].any((v)=>v>0) && hp[1].any((v)=>v>0)) {
+      nextRound++;
+      for(var s=0;s<2;s++) { for(var i=0;i<nextTeams[s].length;i++) { final f=nextTeams[s][i]; nextTeams[s][i]=Fighter(character:f.character,hp:f.hp,cooldown:f.cooldown,stunned:f.stunned,guarded:false); } }
+      if(nextRound<=maxRounds) remaining=_makeOrder(nextTeams,nextRound);
+    }
+    return RoundResult(BattleState._(teams:nextTeams,round:nextRound,turnOrder:remaining,turnId:turnId+1),events);
+  }
+
+  void _turnHit(int side,int index,int enemy,int target,int multiplier,BattleEventType type,List<List<int>> hp,List<List<bool>> guarded,List<BattleEvent> events) {
+    final attacker=teams[side][index].character, defender=teams[enemy][target].character;
+    var damage=max(1,attacker.attack*2-defender.defense)*multiplier;
+    if(guarded[enemy][target]) damage=max(1,damage~/2);
+    hp[enemy][target]=max(0,hp[enemy][target]-damage);
+    events.add(BattleEvent(type:type,actorSide:side,actorIndex:index,targetSide:enemy,targetIndex:target,amount:damage));
+    if(hp[enemy][target]==0) events.add(BattleEvent(type:BattleEventType.knockedOut,actorSide:enemy,actorIndex:target));
   }
 
   /// Plays one round. [actions] has one list per side, one entry per fighter.
