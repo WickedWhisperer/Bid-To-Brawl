@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/battle.dart';
 import '../../domain/character.dart';
 import '../widgets/handoff_view.dart';
+import '../widgets/character_portrait.dart';
 import 'battle_controller.dart';
 
 String abilityName(Role role) => switch (role) {
@@ -269,11 +270,32 @@ class _ChoosingState extends State<_Choosing> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${fighter.character.name} (${fighter.character.role.name})',
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: [
+                CharacterPortrait(character: fighter.character, size: 58),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fighter.character.name,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '${fighter.character.role.name.toUpperCase()}  •  ${fighter.hp}/${fighter.character.maxHp} HP',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (type != null)
+                  const Icon(Icons.check_circle_rounded, color: Colors.green),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               children: [
@@ -386,17 +408,68 @@ class _Over extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = winner;
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            w == null ? "It's a draw!" : 'Player ${w + 1} wins!',
-            style: Theme.of(context).textTheme.headlineMedium,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              colors.primaryContainer.withValues(alpha: 0.8),
+              colors.surfaceContainer,
+              colors.surface,
+            ],
           ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: onBack, child: const Text('Back to menu')),
-        ],
+          border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withValues(alpha: 0.14),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              w == null ? Icons.handshake_rounded : Icons.emoji_events_rounded,
+              size: 72,
+              color: colors.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              w == null ? "It's a draw!" : 'Player ${w + 1} wins!',
+              textAlign: TextAlign.center,
+              style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              w == null ? 'Both teams fought to a standstill.' : 'Victory belongs to the strongest team.',
+              textAlign: TextAlign.center,
+              style: text.bodyMedium?.copyWith(
+                color: colors.onSurface.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 26),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onBack,
+                icon: const Icon(Icons.home_rounded),
+                label: const Text('Back to menu'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
