@@ -315,23 +315,32 @@ class _Finished extends StatelessWidget {
     return Column(
       children: [
         Text('Teams are set', style: text.headlineMedium),
-        const SizedBox(height: 16),
+        const SizedBox(height: 5),
+        const Text('Review your line-up and team bonuses before battle.'),
+        const SizedBox(height: 14),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var p = 0; p < 2; p++)
-                Expanded(
-                  child: _TeamColumn(player: p, auction: auction),
-                ),
-            ],
+          child: ListView.separated(
+            itemCount: 2,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, player) => _TeamColumn(
+              player: player,
+              auction: auction,
+            ),
           ),
         ),
-        FilledButton(
-          onPressed: onStartBattle,
-          child: const Text('Start battle'),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: onStartBattle,
+            icon: const Icon(Icons.sports_martial_arts_rounded),
+            label: const Text('Start battle'),
+          ),
         ),
-        TextButton(onPressed: onRestart, child: const Text('Re-run auction')),
+        TextButton(
+          onPressed: onRestart,
+          child: const Text('Re-run auction'),
+        ),
       ],
     );
   }
@@ -346,28 +355,140 @@ class _TeamColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final synergies = activeSynergies(auction.teams[player]);
-    return Column(
-      children: [
-        Text('Player ${player + 1}', style: text.titleLarge),
-        Text('${auction.credits[player]} credits left'),
-        const SizedBox(height: 8),
-        for (final c in auction.teams[player])
-          Card(
-            child: ListTile(
-              dense: true,
-              leading: CharacterPortrait(character: c, size: 40),
-              title: Text(c.name),
-              subtitle: Text(c.role.name),
-            ),
+    final colors = Theme.of(context).colorScheme;
+    final team = auction.teams[player];
+    final synergies = activeSynergies(team);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('PLAYER ${player + 1}', style: text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                )),
+              ),
+              Text(
+                '${auction.credits[player]} credits left',
+                style: text.labelLarge?.copyWith(color: colors.primary),
+              ),
+            ],
           ),
-        const SizedBox(height: 8),
-        if (synergies.isEmpty)
-          const Text('No team bonus')
-        else
-          for (final s in synergies)
-            Text('${s.name}: ${s.description}', textAlign: TextAlign.center),
-      ],
+          const SizedBox(height: 3),
+          Text('${team.length} monsters • ${team.map((c) => c.role).toSet().length} roles represented',
+              style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          for (final c in team)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    CharacterPortrait(character: c, size: 54),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.name, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(c.role.name.toUpperCase(), style: text.labelSmall?.copyWith(
+                            color: colors.primary,
+                            letterSpacing: 0.8,
+                          )),
+                          const SizedBox(height: 5),
+                          Wrap(
+                            spacing: 9,
+                            runSpacing: 3,
+                            children: [
+                              _TeamStat(label: 'HP', value: c.maxHp.toString()),
+                              _TeamStat(label: 'ATK', value: c.attack.toString()),
+                              _TeamStat(label: 'DEF', value: c.defense.toString()),
+                              _TeamStat(label: 'SPD', value: c.speed.toString()),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Icon(Icons.bolt_rounded, color: colors.primary, size: 18),
+              const SizedBox(width: 6),
+              Text('TEAM SYNERGIES', style: text.labelLarge?.copyWith(
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.8,
+              )),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (synergies.isEmpty)
+            Text('No active bonuses yet. Add different roles to unlock synergies.',
+                style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant))
+          else
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final synergy in synergies)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(synergy.name, style: text.labelLarge?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.bold,
+                        )),
+                        Text(synergy.description, style: text.labelSmall),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TeamStat extends StatelessWidget {
+  const _TeamStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Text(
+      '$label $value',
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: colors.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
     );
   }
 }
