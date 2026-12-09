@@ -361,14 +361,14 @@ class BattleArena extends FlameGame {
         _lunge(actor, e.actorSide, strong: strong);
         _impactPose(actor, strong: strong);
         target!.takeDamage(e.amount);
-        _burst(target, strong ? _amber : _red, large: strong);
+        _burst(target, strong ? _abilityColor(actor) : _red, large: strong);
         _shake(target, strong: strong);
         _pulse(target, strong: strong);
         _float(target, '-${e.amount}', strong ? _amber : _red);
         if (strong) _float(actor, 'POWER STRIKE!', _amber);
         Sfx.play(strong ? 'power_strike.wav' : 'hit.wav');
       case BattleEventType.mend:
-        _burst(target!, _green, large: true);
+        _burst(target!, _abilityColor(actor), large: true);
         target.heal(e.amount);
         _pulse(target, healing: true);
         _float(target, e.amount == 0 ? 'FULL HP' : '+${e.amount} HP', _green);
@@ -376,7 +376,7 @@ class BattleArena extends FlameGame {
         Sfx.play('mend.wav');
       case BattleEventType.stun:
         _lunge(actor, e.actorSide, strong: true);
-        _burst(target!, _purple, large: true);
+        _burst(target!, _abilityColor(actor), large: true);
         _shake(target, strong: true);
         _pulse(target, stunned: true);
         _float(target, 'STUNNED!', _purple);
@@ -392,7 +392,7 @@ class BattleArena extends FlameGame {
       case BattleEventType.shieldWall:
         for (final ally in _sprites[e.actorSide]) {
           if (ally.isAlive) {
-            _burst(ally, _blue);
+            _burst(ally, _abilityColor(actor));
             _pulse(ally, shielded: true);
             _float(ally, 'SHIELDED', _blue);
           }
@@ -434,7 +434,7 @@ class BattleArena extends FlameGame {
     };
     s._picture.add(
       ScaleEffect.by(
-        Vector2(1 + stretch, 1 - stretch / 2),
+        Vector2(stretch, -stretch / 2),
         EffectController(
           duration: strong ? 0.09 : 0.12,
           alternate: true,
@@ -442,6 +442,19 @@ class BattleArena extends FlameGame {
       ),
     );
   }
+
+  /// Monster identity gives the same role ability a recognizable color accent.
+  Color _abilityColor(FighterSprite fighter) => switch (fighter.characterId) {
+    'tidebreaker' => const Color(0xFF42B8FF),
+    'quarry' => const Color(0xFFB0A79B),
+    'emberwolf' => const Color(0xFFFF7043),
+    'nightjar' => const Color(0xFFFFD166),
+    'glasswing' => const Color(0xFF80CBC4),
+    'solace' => const Color(0xFF9BE7C4),
+    'hexline' => const Color(0xFFB388FF),
+    'tangle' => const Color(0xFF9CCC65),
+    _ => _amber,
+  };
 
   /// Expanding rings act as lightweight, readable ability VFX.
   void _burst(FighterSprite at, Color color, {bool large = false}) {
