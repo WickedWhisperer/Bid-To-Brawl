@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/widgets/character_portrait.dart';
+import '../widgets/character_portrait.dart';
 import '../../domain/synergy.dart';
 import '../battle/battle_controller.dart';
 import '../battle/battle_screen.dart';
