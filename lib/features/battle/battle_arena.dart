@@ -1,5 +1,5 @@
 import 'dart:math' show Random, max, min;
-import 'dart:ui' show Canvas, Color, Offset, Paint, Rect, VoidCallback;
+import 'dart:ui' show Canvas, Color, Offset, Paint, PaintingStyle, Rect, VoidCallback;
 
 import 'sfx.dart';
 
@@ -128,60 +128,133 @@ class BattleArena extends FlameGame {
   @override
   Color backgroundColor() => const Color(0xFF14141F);
 
-  /// Draw a simple arena floor and team-colored stage accents behind fighters.
+  /// Draw an original monster-battler arena with a rift, grandstands and
+  /// perspective floor markings. All details are painted, so no extra assets
+  /// or gameplay dependencies are needed.
   @override
   void render(Canvas canvas) {
-    final floorY = size.y * 0.78;
-    final centerX = size.x / 2;
+    final w = size.x;
+    final h = size.y;
+    final centerX = w / 2;
+    final floorY = h * 0.78;
 
-    final glow = Paint()..color = const Color(0x183F8CFF);
-    canvas.drawRect(
-      Rect.fromLTWH(0, floorY - 2, size.x, size.y - floorY + 2),
-      glow,
-    );
+    // Distant atmospheric glow behind the fighters.
+    final skyGlow = Paint()..color = const Color(0x182B4D8A);
+    canvas.drawCircle(Offset(centerX, h * 0.34), w * 0.43, skyGlow);
+    final riftGlow = Paint()..color = const Color(0x183F8CFF);
+    canvas.drawCircle(Offset(centerX, h * 0.34), w * 0.19, riftGlow);
 
-    final floorLine = Paint()
-      ..color = const Color(0x665D5A86)
+    // A luminous arena gate gives the stage a clear focal point.
+    final outerGate = Paint()
+      ..color = const Color(0x665A65C9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5;
+    final innerGate = Paint()
+      ..color = const Color(0x5579D9FF)
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
-    canvas.drawLine(Offset(0, floorY), Offset(size.x, floorY), floorLine);
-
-    final centerLine = Paint()
-      ..color = const Color(0x335F5A88)
-      ..strokeWidth = 1;
-    canvas.drawLine(
-      Offset(centerX, size.y * 0.12),
-      Offset(centerX, floorY),
-      centerLine,
-    );
-
-    final leftAccent = Paint()..color = const Color(0x2242B8FF);
-    final rightAccent = Paint()..color = const Color(0x22FF7043);
-    canvas.drawRect(
-      Rect.fromLTWH(size.x * 0.08, size.y * 0.12, 4, size.y * 0.58),
-      leftAccent,
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(size.x * 0.92, size.y * 0.12, 4, size.y * 0.58),
-      rightAccent,
-    );
-
-    final leftFloor = Paint()..color = const Color(0x1242B8FF);
-    final rightFloor = Paint()..color = const Color(0x12FF7043);
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(size.x * 0.25, floorY + 8),
-        width: size.x * 0.42,
-        height: 18,
+        center: Offset(centerX, h * 0.36),
+        width: w * 0.31,
+        height: h * 0.47,
       ),
+      outerGate,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(centerX, h * 0.36),
+        width: w * 0.25,
+        height: h * 0.40,
+      ),
+      innerGate,
+    );
+
+    // Grandstand silhouettes and vertical light columns.
+    final standPaint = Paint()..color = const Color(0xFF20243A);
+    final standEdge = Paint()..color = const Color(0xFF343B5B);
+    canvas.drawRect(Rect.fromLTWH(0, h * 0.55, w * 0.13, h * 0.21), standPaint);
+    canvas.drawRect(Rect.fromLTWH(w * 0.87, h * 0.55, w * 0.13, h * 0.21), standPaint);
+    canvas.drawRect(Rect.fromLTWH(w * 0.08, h * 0.15, 5, h * 0.55), standEdge);
+    canvas.drawRect(Rect.fromLTWH(w * 0.92, h * 0.15, 5, h * 0.55), standEdge);
+
+    final leftLight = Paint()..color = const Color(0x3342B8FF);
+    final rightLight = Paint()..color = const Color(0x33FF7043);
+    canvas.drawCircle(Offset(w * 0.08, h * 0.2), 18, leftLight);
+    canvas.drawCircle(Offset(w * 0.92, h * 0.2), 18, rightLight);
+
+    // Raised combat platform with team-colored halves.
+    final floorGlow = Paint()..color = const Color(0x223F8CFF);
+    canvas.drawRect(
+      Rect.fromLTWH(0, floorY - 3, w, h - floorY + 3),
+      floorGlow,
+    );
+    final leftFloor = Paint()..color = const Color(0x2242B8FF);
+    final rightFloor = Paint()..color = const Color(0x22FF7043);
+    canvas.drawRect(
+      Rect.fromLTWH(0, floorY, centerX, h - floorY),
       leftFloor,
     );
+    canvas.drawRect(
+      Rect.fromLTWH(centerX, floorY, centerX, h - floorY),
+      rightFloor,
+    );
+
+    final platformEdge = Paint()
+      ..color = const Color(0x886E75A8)
+      ..strokeWidth = 2;
+    canvas.drawLine(Offset(0, floorY), Offset(w, floorY), platformEdge);
+
+    // Perspective seams lead the eye toward the centre of the arena.
+    final floorLines = Paint()
+      ..color = const Color(0x335D6A9B)
+      ..strokeWidth = 1;
+    for (var i = -2; i <= 2; i++) {
+      final x = centerX + i * w * 0.19;
+      canvas.drawLine(
+        Offset(centerX + i * w * 0.035, floorY),
+        Offset(x, h),
+        floorLines,
+      );
+    }
+    for (var i = 1; i <= 3; i++) {
+      final y = floorY + (h - floorY) * i / 4;
+      canvas.drawLine(Offset(0, y), Offset(w, y), floorLines);
+    }
+
+    // Subtle team staging circles sit beneath each monster.
+    final leftRing = Paint()
+      ..color = const Color(0x6642B8FF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final rightRing = Paint()
+      ..color = const Color(0x66FF7043)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(size.x * 0.75, floorY + 8),
-        width: size.x * 0.42,
+        center: Offset(w * 0.25, floorY + 8),
+        width: w * 0.42,
         height: 18,
       ),
-      rightFloor,
+      leftRing,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(w * 0.75, floorY + 8),
+        width: w * 0.42,
+        height: 18,
+      ),
+      rightRing,
+    );
+
+    final centreMark = Paint()
+      ..color = const Color(0x4479D9FF)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(centerX, h * 0.57),
+      Offset(centerX, floorY),
+      centreMark,
     );
 
     super.render(canvas);
