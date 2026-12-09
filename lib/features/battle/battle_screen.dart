@@ -59,10 +59,7 @@ class BattleScreen extends ConsumerWidget {
     final controller = ref.read(battleControllerProvider.notifier);
     final battle = ui.battle;
 
-    // After a round, `round` has already moved on, so step back one.
-    final roundNumber = ui.phase == BattlePhase.report
-        ? battle.round - 1
-        : battle.round;
+    final roundNumber = battle.round;
 
     return Scaffold(
       appBar: AppBar(
