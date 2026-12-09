@@ -83,17 +83,18 @@ class BattleScreen extends ConsumerWidget {
                 child: switch (ui.phase) {
                   BattlePhase.handoff => HandoffView(
                     player: ui.side,
-                    message: 'Pass the phone over. Your picks stay secret until both players have chosen.',
+                    message: 'Pass the phone to Player ${ui.side + 1}. ${battle.teams[ui.side][ui.activeIndex].character.name} is up next.',
                     onReady: controller.ready,
                   ),
                   BattlePhase.choosing => _Choosing(
-                    key: ValueKey('${battle.round}-${ui.side}'),
+                    key: ValueKey('${battle.turnId}-${ui.side}-${ui.activeIndex}'),
                     battle: battle,
                     side: ui.side,
-                    onConfirm: controller.submitActions,
+                    fighterIndex: ui.activeIndex,
+                    onConfirm: controller.submitAction,
                   ),
                   BattlePhase.report => _Report(
-                    key: ValueKey('report-${battle.round}'),
+                    key: ValueKey('report-${battle.turnId}'),
                     before: ui.before,
                     battle: battle,
                     events: ui.events,
@@ -176,161 +177,39 @@ class _FighterBar extends StatelessWidget {
 }
 
 class _Choosing extends StatefulWidget {
-  const _Choosing({
-    super.key,
-    required this.battle,
-    required this.side,
-    required this.onConfirm,
-  });
-
+  const _Choosing({super.key,required this.battle,required this.side,required this.fighterIndex,required this.onConfirm});
   final BattleState battle;
   final int side;
-  final ValueChanged<List<BattleAction?>> onConfirm;
-
-  @override
-  State<_Choosing> createState() => _ChoosingState();
+  final int fighterIndex;
+  final ValueChanged<BattleAction> onConfirm;
+  @override State<_Choosing> createState()=>_ChoosingState();
 }
-
 class _ChoosingState extends State<_Choosing> {
-  late final List<ActionType?> _types = List<ActionType?>.filled(
-    widget.battle.teams[widget.side].length,
-    null,
-  );
-  late final List<int?> _targets = List<int?>.filled(
-    widget.battle.teams[widget.side].length,
-    null,
-  );
-
-  BattleState get _battle => widget.battle;
-  int get _side => widget.side;
-  List<Fighter> get _team => _battle.teams[_side];
-
-  bool get _allChosen {
-    for (var i = 0; i < _team.length; i++) {
-      if (_team[i].isAlive && _types[i] == null) return false;
-    }
-    return true;
+  ActionType? _type;
+  int? _target;
+  BattleState get _battle=>widget.battle;
+  Fighter get _fighter=>_battle.teams[widget.side][widget.fighterIndex];
+  void _pick(ActionType type) {
+    final kind=_battle.targetKind(widget.side,widget.fighterIndex,type);
+    final targetSide=kind==TargetKind.ally?widget.side:1-widget.side;
+    setState(() { _type=type; _target=kind==TargetKind.none?null:_battle.livingIndices(targetSide).first; });
   }
-
-  void _pickType(int i, ActionType type) {
-    setState(() {
-      _types[i] = type;
-      // Pre-select the first valid target; the player can change it.
-      _targets[i] = switch (_battle.targetKind(_side, i, type)) {
-        TargetKind.none => null,
-        TargetKind.enemy => _battle.livingIndices(1 - _side).first,
-        TargetKind.ally => _battle.livingIndices(_side).first,
-      };
-    });
-  }
-
-  void _confirm() {
-    widget.onConfirm([
-      for (var i = 0; i < _team.length; i++)
-        _team[i].isAlive ? BattleAction(_types[i]!, target: _targets[i]) : null,
+  void _confirm()=>widget.onConfirm(BattleAction(_type!,target:_target));
+  @override Widget build(BuildContext context) {
+    final fighter=_fighter;
+    final kind=_type==null?TargetKind.none:_battle.targetKind(widget.side,widget.fighterIndex,_type!);
+    final targetSide=kind==TargetKind.ally?widget.side:1-widget.side;
+    final targets=kind==TargetKind.none?<int>[]:_battle.livingIndices(targetSide);
+    return Column(children:[
+      Text('Player ${widget.side+1}: ${fighter.character.name} turn',style:Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height:12),
+      Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[CharacterPortrait(character:fighter.character,size:82),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(fighter.character.name,style:Theme.of(context).textTheme.titleMedium),Text('${fighter.character.role.name.toUpperCase()}  •  ${fighter.hp}/${fighter.character.maxHp} HP'),Text('Speed ${fighter.character.speed}  •  Ability: ${abilityName(fighter.character.role)}')]))]))),
+      const SizedBox(height:16),
+      Wrap(spacing:8,runSpacing:8,children:[for(final option in ActionType.values) ChoiceChip(label:Text(_optionLabel(option,fighter)),selected:_type==option,onSelected:option==ActionType.ability&&!_battle.canUseAbility(widget.side,widget.fighterIndex)?null:(_)=>_pick(option))]),
+      if(kind!=TargetKind.none) ...[const SizedBox(height:14),Text(kind==TargetKind.ally?'Choose an ally':'Choose an enemy'),Wrap(spacing:8,children:[for(final i in targets) ChoiceChip(label:Text(_battle.teams[targetSide][i].character.name),selected:_target==i,onSelected:(_)=>setState(()=>_target=i))])],
+      const Spacer(),
+      SizedBox(width:double.infinity,child:FilledButton(onPressed:_type!=null&&(kind==TargetKind.none||_target!=null)?_confirm:null,child:const Text('Lock in turn'))),
     ]);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          'Player ${_side + 1}: choose actions',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: ListView(
-            children: [
-              for (var i = 0; i < _team.length; i++)
-                if (_team[i].isAlive) _fighterCard(i),
-            ],
-          ),
-        ),
-        FilledButton(
-          onPressed: _allChosen ? _confirm : null,
-          child: const Text('Confirm'),
-        ),
-      ],
-    );
-  }
-
-  Widget _fighterCard(int i) {
-    final fighter = _team[i];
-    final type = _types[i];
-    final kind = type == null
-        ? TargetKind.none
-        : _battle.targetKind(_side, i, type);
-    final targetSide = kind == TargetKind.ally ? _side : 1 - _side;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CharacterPortrait(character: fighter.character, size: 58),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fighter.character.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '${fighter.character.role.name.toUpperCase()}  •  ${fighter.hp}/${fighter.character.maxHp} HP',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ],
-                  ),
-                ),
-                if (type != null)
-                  const Icon(Icons.check_circle_rounded, color: Colors.green),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final option in ActionType.values)
-                  ChoiceChip(
-                    label: Text(_optionLabel(option, fighter)),
-                    selected: type == option,
-                    // A fighter on cooldown can't pick its ability.
-                    onSelected:
-                        option == ActionType.ability &&
-                            !_battle.canUseAbility(_side, i)
-                        ? null
-                        : (_) => _pickType(i, option),
-                  ),
-              ],
-            ),
-            if (kind != TargetKind.none) ...[
-              const SizedBox(height: 8),
-              Text(kind == TargetKind.ally ? 'Target ally' : 'Target enemy'),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final t in _battle.livingIndices(targetSide))
-                    ChoiceChip(
-                      label: Text(_battle.teams[targetSide][t].character.name),
-                      selected: _targets[i] == t,
-                      onSelected: (_) => setState(() => _targets[i] = t),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -355,7 +234,7 @@ class _Report extends StatefulWidget {
 class _ReportState extends State<_Report> {
   bool _done = false;
 
-  // Created once per round (thanks to the key) so a rebuild never restarts it.
+  // Created once per action (thanks to the key) so a rebuild never restarts it.
   late final BattleArena _arena = BattleArena(
     before: widget.before,
     events: widget.events,
@@ -386,13 +265,7 @@ class _ReportState extends State<_Report> {
         const SizedBox(height: 8),
         FilledButton(
           onPressed: widget.onNext,
-          child: Text(
-            !_done
-                ? 'Skip'
-                : widget.battle.isOver
-                ? 'See result'
-                : 'Next round',
-          ),
+          child: Text(!_done ? 'Skip' : widget.battle.isOver ? 'See result' : 'Next turn'),
         ),
       ],
     );
