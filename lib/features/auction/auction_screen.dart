@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/widgets/character_portrait.dart';
 import '../../domain/synergy.dart';
 import '../battle/battle_controller.dart';
 import '../battle/battle_screen.dart';
@@ -155,19 +156,30 @@ class _CharacterCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.all(12),
+        child: Row(
           children: [
-            Text(character.name, style: text.headlineSmall),
-            Text(character.role.name.toUpperCase(), style: text.labelLarge),
-            const SizedBox(height: 12),
-            Text(
-              'HP ${character.maxHp}   ATK ${character.attack}   '
-              'DEF ${character.defense}   SPD ${character.speed}',
+            CharacterPortrait(character: character, size: 110),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(character.name, style: text.headlineSmall),
+                  Text(
+                    character.role.name.toUpperCase(),
+                    style: text.labelLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'HP ${character.maxHp}   ATK ${character.attack}   '
+                    'DEF ${character.defense}   SPD ${character.speed}',
+                  ),
+                  const SizedBox(height: 4),
+                  Text('Suggested value: ${character.baseValue}'),
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text('Suggested value: ${character.baseValue}'),
           ],
         ),
       ),
@@ -280,7 +292,12 @@ class _TeamColumn extends StatelessWidget {
         const SizedBox(height: 8),
         for (final c in auction.teams[player])
           Card(
-            child: ListTile(title: Text(c.name), subtitle: Text(c.role.name)),
+            child: ListTile(
+              dense: true,
+              leading: CharacterPortrait(character: c, size: 40),
+              title: Text(c.name),
+              subtitle: Text(c.role.name),
+            ),
           ),
         const SizedBox(height: 8),
         if (synergies.isEmpty)
