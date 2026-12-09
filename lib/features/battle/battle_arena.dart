@@ -1,5 +1,5 @@
-import 'dart:math' show max, min;
-import 'dart:ui' show Canvas, Color, Paint, RRect, Radius, Rect, VoidCallback;
+import 'dart:math' show Random, max, min;
+import 'dart:ui' show Canvas, Color, Paint, Rect, VoidCallback;
 
 import 'sfx.dart';
 
@@ -10,7 +10,6 @@ import 'package:flame/text.dart';
 import 'package:flutter/painting.dart' show FontWeight, TextStyle;
 
 import '../../domain/battle.dart';
-import '../../domain/character.dart';
 
 const _white = Color(0xFFFFFFFF);
 const _red = Color(0xFFFF5252);
@@ -20,60 +19,85 @@ const _purple = Color(0xFFB388FF);
 const _blue = Color(0xFF64B5F6);
 const _grey = Color(0xFFBDBDBD);
 
-Color _roleColor(Role role) => switch (role) {
-  Role.tank => const Color(0xFF4F7CAC),
-  Role.damage => const Color(0xFFD1495B),
-  Role.support => const Color(0xFF66A182),
-  Role.controller => const Color(0xFF9B72AA),
-};
-
 /// One fighter drawn as a rounded box with a name and an HP bar.
+/// One fighter: its artwork, a soft shadow, a name and an HP bar.
 class FighterSprite extends PositionComponent {
   FighterSprite({
+    required this.art,
     required this.name,
-    required this.color,
     required this.maxHp,
     required this.hp,
-  }) : super(size: Vector2.all(56), anchor: Anchor.center);
+    required this.faceLeft,
+  }) : super(size: Vector2.all(80), anchor: Anchor.center);
 
+  final Sprite art;
   final String name;
-  final Color color;
   final int maxHp;
+  final bool faceLeft;
   int hp;
 
   final Paint _paint = Paint();
+  final Random _random = Random();
+  late final SpriteComponent _picture;
+  Effect? _bob;
 
   bool get isAlive => hp > 0;
 
-  void takeDamage(int amount) => hp = max(0, hp - amount);
+  void takeDamage(int amount) {
+    hp = max(0, hp - amount);
+    _refreshLook();
+  }
+
   void heal(int amount) => hp = min(maxHp, hp + amount);
+
+  /// A knocked-out fighter fades and stops bobbing.
+  void _refreshLook() {
+    if (!isAlive) {
+      _picture.opacity = 0.3;
+      _bob?.pause();
+    }
+  }
 
   @override
   Future<void> onLoad() async {
+    _picture = SpriteComponent(sprite: art, size: size);
+    if (faceLeft) _picture.flipHorizontallyAroundCenter();
+    await add(_picture);
+
+    // A gentle idle bob, with a random speed so fighters don't move in sync.
+    _bob = MoveEffect.by(
+      Vector2(0, -3),
+      EffectController(
+        duration: 0.7 + _random.nextDouble() * 0.5,
+        alternate: true,
+        infinite: true,
+      ),
+    );
+    _picture.add(_bob!);
+
     add(
       TextComponent(
         text: name,
         anchor: Anchor.bottomCenter,
-        position: Vector2(width / 2, -4),
+        position: Vector2(width / 2, -2),
         textRenderer: TextPaint(
           style: const TextStyle(color: _white, fontSize: 12),
         ),
       ),
     );
+    _refreshLook();
   }
 
   @override
   void render(Canvas canvas) {
-    _paint.color = isAlive ? color : const Color(0xFF444444);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, width, height),
-        const Radius.circular(10),
-      ),
+    // Soft shadow under the feet.
+    _paint.color = const Color(0x55000000);
+    canvas.drawOval(
+      Rect.fromLTWH(width * 0.15, height - 6, width * 0.7, 10),
       _paint,
     );
 
-    // HP bar under the box.
+    // HP bar under the picture.
     final fraction = hp <= 0 ? 0.0 : hp / maxHp;
     _paint.color = const Color(0xFF333333);
     canvas.drawRect(Rect.fromLTWH(0, height + 6, width, 6), _paint);
@@ -106,15 +130,21 @@ class BattleArena extends FlameGame {
   Future<void> onLoad() async {
     await Sfx.preload();
     for (var side = 0; side < 2; side++) {
-      for (final fighter in before.teams[side]) {
-        final sprite = FighterSprite(
-          name: fighter.character.name,
-          color: _roleColor(fighter.character.role),
-          maxHp: fighter.character.maxHp,
-          hp: fighter.hp,
-        );
-        _sprites[side].add(sprite);
-        add(sprite);
+      for (var side = 0; side < 2; side++) {
+        for (final fighter in before.teams[side]) {
+          final image = await images.load(
+            'characters/${fighter.character.id}.png',
+          );
+          final sprite = FighterSprite(
+            art: Sprite(image),
+            name: fighter.character.name,
+            maxHp: fighter.character.maxHp,
+            hp: fighter.hp,
+            faceLeft: side == 1, // Player 2 faces Player 1
+          );
+          _sprites[side].add(sprite);
+          add(sprite);
+        }
       }
     }
     _layout();
