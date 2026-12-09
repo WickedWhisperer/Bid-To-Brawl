@@ -28,12 +28,14 @@ class FighterSprite extends PositionComponent {
     required this.maxHp,
     required this.hp,
     required this.faceLeft,
+    required this.characterId,
   }) : super(size: Vector2.all(80), anchor: Anchor.center);
 
   final Sprite art;
   final String name;
   final int maxHp;
   final bool faceLeft;
+  final String characterId;
   int hp;
 
   final Paint _paint = Paint();
@@ -64,16 +66,35 @@ class FighterSprite extends PositionComponent {
     if (faceLeft) _picture.flipHorizontallyAroundCenter();
     await add(_picture);
 
-    // A gentle idle bob, with a random speed so fighters don't move in sync.
+    // Each monster has a different idle rhythm instead of sharing one loop.
+    final idle = switch (characterId) {
+      'tidebreaker' => (lift: 2.0, drift: 0.0, speed: 1.35),
+      'quarry' => (lift: 1.0, drift: 0.0, speed: 1.65),
+      'emberwolf' => (lift: 5.0, drift: 0.0, speed: 0.48),
+      'nightjar' => (lift: 3.0, drift: 2.0, speed: 0.58),
+      'glasswing' => (lift: 4.0, drift: 1.5, speed: 0.92),
+      'solace' => (lift: 2.0, drift: 3.0, speed: 1.2),
+      'hexline' => (lift: 1.5, drift: 1.0, speed: 0.38),
+      'tangle' => (lift: 2.5, drift: 2.5, speed: 1.05),
+      _ => (lift: 3.0, drift: 0.0, speed: 0.9 + _random.nextDouble() * 0.4),
+    };
     _bob = MoveEffect.by(
-      Vector2(0, -3),
+      Vector2(idle.drift, -idle.lift),
       EffectController(
-        duration: 0.7 + _random.nextDouble() * 0.5,
+        duration: idle.speed,
         alternate: true,
         infinite: true,
       ),
     );
     _picture.add(_bob!);
+    if (characterId == 'quarry' || characterId == 'tidebreaker') {
+      _picture.add(
+        ScaleEffect.by(
+          Vector2.all(0.035),
+          EffectController(duration: 1.4, alternate: true, infinite: true),
+        ),
+      );
+    }
 
     add(
       TextComponent(
@@ -274,6 +295,7 @@ class BattleArena extends FlameGame {
           maxHp: fighter.character.maxHp,
           hp: fighter.hp,
           faceLeft: side == 1, // Player 2 faces Player 1
+          characterId: fighter.character.id,
         );
         _sprites[side].add(sprite);
         add(sprite);
@@ -337,21 +359,25 @@ class BattleArena extends FlameGame {
       case BattleEventType.powerStrike:
         final strong = e.type == BattleEventType.powerStrike;
         _lunge(actor, e.actorSide, strong: strong);
+        _impactPose(actor, strong: strong);
         target!.takeDamage(e.amount);
+        _burst(target, strong ? _amber : _red, large: strong);
         _shake(target, strong: strong);
         _pulse(target, strong: strong);
         _float(target, '-${e.amount}', strong ? _amber : _red);
         if (strong) _float(actor, 'POWER STRIKE!', _amber);
         Sfx.play(strong ? 'power_strike.wav' : 'hit.wav');
       case BattleEventType.mend:
-        target!.heal(e.amount);
+        _burst(target!, _green, large: true);
+        target.heal(e.amount);
         _pulse(target, healing: true);
         _float(target, e.amount == 0 ? 'FULL HP' : '+${e.amount} HP', _green);
         _float(actor, 'MEND', _green);
         Sfx.play('mend.wav');
       case BattleEventType.stun:
-        _lunge(actor, e.actorSide);
-        _shake(target!, strong: true);
+        _lunge(actor, e.actorSide, strong: true);
+        _burst(target!, _purple, large: true);
+        _shake(target, strong: true);
         _pulse(target, stunned: true);
         _float(target, 'STUNNED!', _purple);
         _float(actor, 'HEX!', _purple);
@@ -366,6 +392,7 @@ class BattleArena extends FlameGame {
       case BattleEventType.shieldWall:
         for (final ally in _sprites[e.actorSide]) {
           if (ally.isAlive) {
+            _burst(ally, _blue);
             _pulse(ally, shielded: true);
             _float(ally, 'SHIELDED', _blue);
           }
@@ -378,13 +405,64 @@ class BattleArena extends FlameGame {
     }
   }
 
-  /// Step toward the enemy and spring back; abilities travel farther.
+  /// Step toward the enemy with a pose that reflects the monster's build.
   void _lunge(FighterSprite s, int side, {bool strong = false}) {
+    final reach = strong ? 58.0 : 40.0;
+    final direction = side == 0 ? 1.0 : -1.0;
+    final lift = switch (s.characterId) {
+      'tidebreaker' || 'quarry' => -4.0,
+      'emberwolf' || 'nightjar' => -13.0,
+      'glasswing' || 'solace' => -8.0,
+      'hexline' || 'tangle' => -5.0,
+      _ => -7.0,
+    };
     s.add(
       MoveEffect.by(
-        Vector2(side == 0 ? (strong ? 54 : 40) : (strong ? -54 : -40), 0),
-        EffectController(duration: strong ? 0.12 : 0.15, alternate: true),
+        Vector2(direction * reach, lift),
+        EffectController(duration: strong ? 0.11 : 0.15, alternate: true),
       ),
+    );
+  }
+
+  /// A brief recoil/lean gives heavy and agile monsters different attack weight.
+  void _impactPose(FighterSprite s, {required bool strong}) {
+    final stretch = switch (s.characterId) {
+      'tidebreaker' || 'quarry' => 0.12,
+      'emberwolf' || 'nightjar' => 0.24,
+      'glasswing' || 'solace' => 0.16,
+      _ => 0.19,
+    };
+    s._picture.add(
+      ScaleEffect.by(
+        Vector2(1 + stretch, 1 - stretch / 2),
+        EffectController(
+          duration: strong ? 0.09 : 0.12,
+          alternate: true,
+        ),
+      ),
+    );
+  }
+
+  /// Expanding rings act as lightweight, readable ability VFX.
+  void _burst(FighterSprite at, Color color, {bool large = false}) {
+    final ring = CircleComponent(
+      radius: large ? 22 : 15,
+      position: at.position,
+      anchor: Anchor.center,
+      paint: Paint()
+        ..color = color.withValues(alpha: 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = large ? 4 : 3,
+    );
+    add(ring);
+    ring.add(
+      SequenceEffect([
+        ScaleEffect.to(
+          Vector2.all(large ? 2.8 : 2.1),
+          EffectController(duration: large ? 0.42 : 0.28),
+        ),
+        RemoveEffect(),
+      ]),
     );
   }
 
