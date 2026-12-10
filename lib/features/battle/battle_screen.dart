@@ -85,33 +85,52 @@ class BattleScreen extends ConsumerWidget {
                 const Divider(height: 24),
               ],
               Expanded(
-                child: switch (ui.phase) {
-                  BattlePhase.handoff => HandoffView(
-                    player: ui.side,
-                    message: 'Pass the phone to Player ${ui.side + 1}. ${battle.teams[ui.side][ui.activeIndex].character.name} is up next.',
-                    onReady: controller.ready,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  reverseDuration: const Duration(milliseconds: 180),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    final offset = Tween<Offset>(
+                      begin: const Offset(0, 0.025),
+                      end: Offset.zero,
+                    ).animate(animation);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(position: offset, child: child),
+                    );
+                  },
+                  child: KeyedSubtree(
+                    key: ValueKey(ui.phase),
+                    child: switch (ui.phase) {
+                      BattlePhase.handoff => HandoffView(
+                        player: ui.side,
+                        message: 'Pass the phone to Player ${ui.side + 1}. ${battle.teams[ui.side][ui.activeIndex].character.name} is up next.',
+                        onReady: controller.ready,
+                      ),
+                      BattlePhase.choosing => _Choosing(
+                        key: ValueKey('${battle.turnId}-${ui.side}-${ui.activeIndex}'),
+                        battle: battle,
+                        side: ui.side,
+                        fighterIndex: ui.activeIndex,
+                        onConfirm: controller.submitAction,
+                      ),
+                      BattlePhase.report => _Report(
+                        key: ValueKey('report-${battle.turnId}'),
+                        before: ui.before,
+                        battle: battle,
+                        events: ui.events,
+                        onNext: controller.nextRound,
+                      ),
+                      BattlePhase.over => _Over(
+                        winner: battle.winner,
+                        onBack: () =>
+                            Navigator.of(context)
+                                .popUntil((route) => route.isFirst),
+                      ),
+                    },
                   ),
-                  BattlePhase.choosing => _Choosing(
-                    key: ValueKey('${battle.turnId}-${ui.side}-${ui.activeIndex}'),
-                    battle: battle,
-                    side: ui.side,
-                    fighterIndex: ui.activeIndex,
-                    onConfirm: controller.submitAction,
-                  ),
-                  BattlePhase.report => _Report(
-                    key: ValueKey('report-${battle.turnId}'),
-                    before: ui.before,
-                    battle: battle,
-                    events: ui.events,
-                    onNext: controller.nextRound,
-                  ),
-                  BattlePhase.over => _Over(
-                    winner: battle.winner,
-                    onBack: () =>
-                        Navigator.of(context)
-                            .popUntil((route) => route.isFirst),
-                  ),
-                },
+                ),
               ),
             ],
           ),
