@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bid_to_brawl/domain/battle.dart';
 import 'package:bid_to_brawl/domain/character.dart';
+import 'package:bid_to_brawl/features/battle/battle_screen.dart';
 
 Character hero(
   String id, {
@@ -41,6 +42,16 @@ List<BattleAction?> allDefend() => [defend, defend, defend];
 
 void main() {
   elementalMatchupTests();
+  test('turn timeline labels the active fighter and upcoming fighters', () {
+    final state = BattleState.start(
+      [hero('fast', speed: 10), hero('slow', speed: 1)],
+      [hero('middle', speed: 5), hero('last', speed: 0)],
+    );
+    expect(turnQueueEntryLabel(state, 0), contains('fast'));
+    expect(turnQueueEntryLabel(state, 1), contains('middle'));
+    expect(turnQueueEntryLabel(state, 4), isEmpty);
+  });
+
   test('battle snapshots protect nested teams, turn order, and events', () {
     final state = newBattle();
     expect(() => state.teams.add([]), throwsUnsupportedError);
