@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Element;
 
 import '../../domain/battle.dart';
 import '../../domain/character.dart';
@@ -219,7 +219,7 @@ class _PracticeFighterCard extends StatelessWidget {
         Row(children: [
           Expanded(child: Text(name, style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w900))),
-          Text('$hp / $maxHp'.replaceAll('$', ''), style: Theme.of(context).textTheme.labelMedium),
+          Text('${hp} / ${maxHp}', style: Theme.of(context).textTheme.labelMedium),
         ]),
         const SizedBox(height: 8),
         LinearProgressIndicator(value: (hp / maxHp).clamp(0.0, 1.0)),
