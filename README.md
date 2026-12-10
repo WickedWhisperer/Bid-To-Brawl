@@ -6,7 +6,7 @@ Players take turns bidding for characters, build their teams, and battle using c
 
 ## Current gameplay
 
-- **Character auction:** players secretly submit bids during alternating turns. The auction reveals the winner and assigns the character to that player's team.
+- **Character auction:** players secretly submit bids during alternating turns using quick-adjust buttons or a bid slider. The auction reveals the winner and assigns the character to that player's team.
 - **Team building:** collect characters with Tank, Damage, Support, and Controller roles.
 - **Auction team guidance:** during each private bid, see your drafted roles, missing roles, active synergies, and any new team bonus the current monster would unlock. The final team review also totals each team's battle stat bonuses.
 - **Team synergies:** role combinations provide small team bonuses.
