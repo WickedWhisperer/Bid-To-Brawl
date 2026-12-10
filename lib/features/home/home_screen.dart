@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../auction/auction_controller.dart';
 import '../auction/auction_screen.dart';
 import '../history/history_screen.dart';
+import '../battle/battle_practice_screen.dart';
 import '../codex/monster_codex_screen.dart';
 import '../tutorial/tutorial_screen.dart';
 import '../audio/audio_settings_screen.dart';
@@ -136,6 +137,14 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       icon: const Icon(Icons.auto_stories_rounded),
                       label: const Text('MONSTER CODEX'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _HomeAction(
+                    label: 'BATTLE PRACTICE',
+                    icon: Icons.fitness_center_rounded,
+                    onPressed: () => Navigator.of(context).push(
+                      AppPageRoute<void>(builder: (_) => const BattlePracticeScreen()),
                     ),
                   ),
                   const SizedBox(height: 10),

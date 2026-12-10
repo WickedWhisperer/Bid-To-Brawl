@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bid_to_brawl/data/history_storage.dart';
@@ -32,6 +33,11 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('MATCH HISTORY'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('MATCH HISTORY'));
     await tester.pumpAndSettle();
 
