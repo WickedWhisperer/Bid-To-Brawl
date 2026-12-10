@@ -293,6 +293,7 @@ class _MonsterEntry extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
+              key: ValueKey('compare-${character.id}'),
               onPressed: canSelect ? onCompare : null,
               icon: Icon(isSelected ? Icons.check_circle : Icons.compare_arrows),
               label: Text(isSelected ? 'Selected' : 'Compare'),
