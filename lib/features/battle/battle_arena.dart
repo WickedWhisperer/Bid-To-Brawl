@@ -63,7 +63,7 @@ class FighterSprite extends PositionComponent {
       _knockoutPlayed = true;
       _bob?.pause();
       _picture.add(
-        FadeEffect.to(
+        OpacityEffect.to(
           0.24,
           EffectController(duration: 0.38, curve: Curves.easeOut),
         ),
@@ -469,9 +469,9 @@ class BattleArena extends FlameGame {
         break;
       case 'nightjar':
         picture.add(SequenceEffect([
-          FadeEffect.to(0.18, EffectController(duration: 0.07)),
+          OpacityEffect.to(0.18, EffectController(duration: 0.07)),
           MoveEffect.by(Vector2(direction * reach, -7), EffectController(duration: 0.05)),
-          FadeEffect.to(1, EffectController(duration: 0.07)),
+          OpacityEffect.to(1, EffectController(duration: 0.07)),
           MoveEffect.by(Vector2(-direction * reach, 7), EffectController(duration: 0.13)),
         ]));
         _signatureRings(fighter, const Color(0xFF9B72CF), 2, 13);
@@ -496,9 +496,9 @@ class BattleArena extends FlameGame {
         break;
       case 'hexline':
         picture.add(SequenceEffect([
-          FadeEffect.to(0.12, EffectController(duration: 0.06)),
+          OpacityEffect.to(0.12, EffectController(duration: 0.06)),
           MoveEffect.by(Vector2(direction * reach * 0.75, -4), EffectController(duration: 0.04)),
-          FadeEffect.to(1, EffectController(duration: 0.06)),
+          OpacityEffect.to(1, EffectController(duration: 0.06)),
           MoveEffect.by(Vector2(-direction * reach * 0.75, 4), EffectController(duration: 0.16)),
         ]));
         picture.add(ScaleEffect.by(Vector2(0.12, 0.12), EffectController(duration: 0.12, alternate: true)));
