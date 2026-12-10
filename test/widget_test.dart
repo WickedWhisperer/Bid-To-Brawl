@@ -11,9 +11,9 @@ void main() {
   ) async {
     await tester.pumpWidget(const ProviderScope(child: BidToBrawlApp()));
 
-    expect(find.text('Bid to Brawl'), findsOneWidget);
+    expect(find.text('BID TO BRAWL'), findsOneWidget);
 
-    await tester.tap(find.text('Play'));
+    await tester.tap(find.text('START A NEW MATCH'));
     await tester.pumpAndSettle();
     expect(find.text("Player 1, you're up"), findsOneWidget);
 
@@ -32,7 +32,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Match history'));
+    await tester.tap(find.text('MATCH HISTORY'));
     await tester.pumpAndSettle();
 
     expect(find.text('No matches yet. Play one!'), findsOneWidget);
