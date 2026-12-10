@@ -124,6 +124,7 @@ class BattleScreen extends ConsumerWidget {
                       ),
                       BattlePhase.over => _Over(
                         winner: battle.winner,
+                        onRematch: controller.start,
                         onBack: () =>
                             Navigator.of(context)
                                 .popUntil((route) => route.isFirst),
@@ -685,9 +686,10 @@ class _ReportState extends State<_Report> {
 }
 
 class _Over extends StatelessWidget {
-  const _Over({required this.winner, required this.onBack});
+  const _Over({required this.winner, required this.onRematch, required this.onBack});
 
   final int? winner;
+  final VoidCallback onRematch;
   final VoidCallback onBack;
 
   @override
@@ -745,10 +747,22 @@ class _Over extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
+                onPressed: onRematch,
+                icon: const Icon(Icons.replay_rounded),
+                label: const Text('Rematch with same teams'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
                 onPressed: onBack,
                 icon: const Icon(Icons.home_rounded),
                 label: const Text('Back to menu'),
-                style: FilledButton.styleFrom(
+                style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                 ),
               ),
