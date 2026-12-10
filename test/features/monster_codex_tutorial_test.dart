@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bid_to_brawl/features/codex/monster_codex_screen.dart';
@@ -76,9 +77,11 @@ void main() {
       360,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(secondCompare);
+    await tester.pumpAndSettle();
     await tester.tap(secondCompare);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1200));
+    await tester.ensureVisible(find.text('MONSTER COMPARISON'));
     await tester.pumpAndSettle();
     expect(find.text('MONSTER COMPARISON'), findsOneWidget);
     expect(find.text('NAME'), findsOneWidget);
