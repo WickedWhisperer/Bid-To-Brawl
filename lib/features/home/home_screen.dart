@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../auction/auction_controller.dart';
 import '../auction/auction_screen.dart';
 import '../history/history_screen.dart';
+import '../codex/monster_codex_screen.dart';
+import '../tutorial/tutorial_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -86,6 +88,43 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            side: BorderSide(color: colors.secondary.withValues(alpha: 0.55)),
+                          ),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MonsterCodexScreen(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.auto_stories_rounded),
+                          label: const Text('MONSTER CODEX'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        side: BorderSide(color: colors.onSurface.withValues(alpha: 0.3)),
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TutorialScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.school_rounded),
+                      label: const Text('HOW TO PLAY'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
