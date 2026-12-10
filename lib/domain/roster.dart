@@ -4,6 +4,7 @@ import 'character.dart';
 const List<Character> roster = [
   Character(
     id: 'tidebreaker',
+    element: Element.water,
     name: 'Tidebreaker',
     role: Role.tank,
     maxHp: 120,
@@ -14,6 +15,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'quarry',
+    element: Element.earth,
     name: 'Quarry',
     role: Role.tank,
     maxHp: 110,
@@ -24,6 +26,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'emberwolf',
+    element: Element.fire,
     name: 'Emberwolf',
     role: Role.damage,
     maxHp: 70,
@@ -34,6 +37,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'nightjar',
+    element: Element.shadow,
     name: 'Nightjar',
     role: Role.damage,
     maxHp: 65,
@@ -44,6 +48,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'glasswing',
+    element: Element.air,
     name: 'Glasswing',
     role: Role.support,
     maxHp: 75,
@@ -54,6 +59,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'solace',
+    element: Element.light,
     name: 'Solace',
     role: Role.support,
     maxHp: 80,
@@ -64,6 +70,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'hexline',
+    element: Element.arcane,
     name: 'Hexline',
     role: Role.controller,
     maxHp: 70,
@@ -74,6 +81,7 @@ const List<Character> roster = [
   ),
   Character(
     id: 'tangle',
+    element: Element.nature,
     name: 'Tangle',
     role: Role.controller,
     maxHp: 72,
