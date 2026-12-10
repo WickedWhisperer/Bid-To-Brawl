@@ -9,6 +9,7 @@ Character hero(
   int attack = 10,
   int defense = 5,
   int speed = 5,
+  Element element = Element.arcane,
 }) => Character(
   id: id,
   name: id,
@@ -18,6 +19,7 @@ Character hero(
   defense: defense,
   speed: speed,
   baseValue: 10,
+  element: element,
 );
 
 BattleAction attack(int target) =>
@@ -38,6 +40,7 @@ BattleState newBattle() => BattleState.start(team('a'), team('b'));
 List<BattleAction?> allDefend() => [defend, defend, defend];
 
 void main() {
+  elementalMatchupTests();
   test('an attack deals attack x 2 minus defense', () {
     final r = newBattle().resolveRound([
       [attack(0), defend, defend],
@@ -247,3 +250,39 @@ void main() {
     expect(state.teams[0][0].cooldown,1);
   });
 }
+
+
+void elementalMatchupTests() {
+  test('strong elements deal 50 percent more damage in individual turns', () {
+    final state = BattleState.start(
+      [hero('water', element: Element.water, speed: 9)],
+      [hero('fire', element: Element.fire, speed: 1)],
+    );
+    final result = state.resolveTurn(attack(0));
+    expect(result.events.first.matchup, ElementalMatchup.strong);
+    expect(result.events.first.amount, 23);
+    expect(result.state.teams[1][0].hp, 77);
+  });
+
+  test('resisted elements deal 25 percent less damage in individual turns', () {
+    final state = BattleState.start(
+      [hero('fire', element: Element.fire, speed: 9)],
+      [hero('water', element: Element.water, speed: 1)],
+    );
+    final result = state.resolveTurn(attack(0));
+    expect(result.events.first.matchup, ElementalMatchup.weak);
+    expect(result.events.first.amount, 11);
+    expect(result.state.teams[1][0].hp, 89);
+  });
+
+  test('unrelated elements keep normal damage', () {
+    final state = BattleState.start(
+      [hero('earth', element: Element.earth, speed: 9)],
+      [hero('fire', element: Element.fire, speed: 1)],
+    );
+    final result = state.resolveTurn(attack(0));
+    expect(result.events.first.matchup, ElementalMatchup.neutral);
+    expect(result.events.first.amount, 15);
+  });
+}
+
