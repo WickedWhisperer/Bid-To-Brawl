@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/game.dart';
 import 'package:flame/text.dart';
+import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/painting.dart' show FontWeight, TextStyle;
 
 import '../../domain/battle.dart';
@@ -551,12 +552,12 @@ class BattleArena extends FlameGame {
     FighterSprite at,
     String text,
     Color color, {
-    Vector2 offset = Vector2.zero(),
+    Vector2? offset,
   }) {
     final label = TextComponent(
       text: text,
       anchor: Anchor.center,
-      position: at.position + Vector2(0, -at.height / 2 - 14) + offset,
+      position: at.position + Vector2(0, -at.height / 2 - 14) + (offset ?? Vector2.zero()),
       priority: 10,
       textRenderer: TextPaint(
         style: TextStyle(
