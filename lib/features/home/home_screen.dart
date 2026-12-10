@@ -6,6 +6,7 @@ import '../auction/auction_screen.dart';
 import '../history/history_screen.dart';
 import '../codex/monster_codex_screen.dart';
 import '../tutorial/tutorial_screen.dart';
+import '../audio/audio_settings_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -139,6 +140,23 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       icon: const Icon(Icons.history_rounded),
                       label: const Text('MATCH HISTORY'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        side: BorderSide(color: colors.onSurface.withValues(alpha: 0.3)),
+                      ),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AudioSettingsScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.volume_up_rounded),
+                      label: const Text('AUDIO SETTINGS'),
                     ),
                   ),
                   const SizedBox(height: 30),
