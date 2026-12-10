@@ -832,6 +832,19 @@ class _FinalTeamSummary extends StatelessWidget {
                     'Damage dealt: ${side == 0 ? playerOneDamage : playerTwoDamage}  •  Healing: ${side == 0 ? playerOneHealing : playerTwoHealing}',
                     style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
+                  const SizedBox(height: 8),
+                  for (var i = 0; i < battle.teams[side].length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, bottom: 4),
+                      child: Text(
+                        '${battle.teams[side][i].character.name}: '
+                        '${BattlePerformance.fighterDamage(eventLog, side: side, index: i)} damage'
+                        ' • ${BattlePerformance.fighterHealing(eventLog, side: side, index: i)} healing',
+                        style: text.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                 ],
               );
             }),
