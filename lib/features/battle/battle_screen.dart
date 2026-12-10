@@ -65,6 +65,41 @@ String damagePreviewSummary({required int damage, required int targetHp}) {
   return 'Estimated damage: $damage • $outcome';
 }
 
+/// Describes only effects currently represented by the battle rules.
+/// Stun lasts until the affected fighter's next scheduled turn; guard lasts
+/// until the current round ends. Cooldown is shown separately from effects.
+List<String> fighterStatusEffectLabels(Fighter fighter) => [
+  if (fighter.stunned) 'STUN · NEXT TURN',
+  if (fighter.guarded) 'GUARD · THIS ROUND',
+  if (fighter.cooldown > 0) 'ABILITY · ${fighter.cooldown}T COOLDOWN',
+];
+
+class _StatusTag extends StatelessWidget {
+  const _StatusTag({required this.icon, required this.label, required this.color});
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 11, color: color),
+            const SizedBox(width: 3),
+            Text(label, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      );
+}
+
 class BattleScreen extends ConsumerWidget {
   const BattleScreen({super.key});
 
@@ -292,28 +327,25 @@ class _FighterBar extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                  if (fighter.stunned)
-                    const Text(
-                      'STUN',
-                      style: TextStyle(
-                        color: Colors.purpleAccent,
-                        fontSize: 10,
-                      ),
-                    ),
-                  if (fighter.guarded)
-                    const Text(
-                      '  GUARD',
-                      style: TextStyle(
-                        color: Colors.lightBlueAccent,
-                        fontSize: 10,
-                      ),
-                    ),
-                  if (fighter.cooldown > 0)
-                    Text(
-                      '  ${fighter.cooldown}T',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                ],
+              ),
+              Wrap(
+                spacing: 4,
+                runSpacing: 3,
+                children: [
+                  for (final status in fighterStatusEffectLabels(fighter))
+                    _StatusTag(
+                      icon: status.startsWith('STUN')
+                          ? Icons.flash_off_rounded
+                          : status.startsWith('GUARD')
+                              ? Icons.shield_rounded
+                              : Icons.hourglass_bottom_rounded,
+                      label: status,
+                      color: status.startsWith('STUN')
+                          ? Colors.purpleAccent
+                          : status.startsWith('GUARD')
+                              ? Colors.lightBlueAccent
+                              : colors.onSurfaceVariant,
                     ),
                 ],
               ),
