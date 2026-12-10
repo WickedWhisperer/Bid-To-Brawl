@@ -196,7 +196,7 @@ class _BiddingState extends State<_Bidding> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => widget.onBid(_bid),
-                child: Text('LOCK IN  $_bid CREDITS'),
+                child: const Text('Lock in bid'),
               ),
             ),
             TextButton(
