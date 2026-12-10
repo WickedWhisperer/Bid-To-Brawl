@@ -12,10 +12,34 @@ String _formatDate(DateTime d) =>
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
 
+  Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear match history?'),
+        content: const Text('This will permanently remove all saved match records from this device.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('CLEAR HISTORY'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(historyControllerProvider.notifier).clear();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyControllerProvider);
-    final hasRecords = history.value?.isNotEmpty ?? false;
+    final records = history.value ?? const <MatchRecord>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -24,8 +48,8 @@ class HistoryScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Clear history',
             icon: const Icon(Icons.delete_outline),
-            onPressed: hasRecords
-                ? () => ref.read(historyControllerProvider.notifier).clear()
+            onPressed: records.isNotEmpty
+                ? () => _confirmClear(context, ref)
                 : null,
           ),
         ],
@@ -34,14 +58,132 @@ class HistoryScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) =>
             Center(child: Text('Could not load history: $error')),
-        data: (records) => records.isEmpty
+        data: (items) => items.isEmpty
             ? const Center(child: Text('No matches yet. Play one!'))
-            : ListView.separated(
-                itemCount: records.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) => _RecordTile(record: records[i]),
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [
+                  _HistorySummary(records: items),
+                  const SizedBox(height: 16),
+                  Text(
+                    'RECENT MATCHES',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    _RecordTile(record: items[i]),
+                  ],
+                ],
               ),
       ),
+    );
+  }
+}
+
+class _HistorySummary extends StatelessWidget {
+  const _HistorySummary({required this.records});
+
+  final List<MatchRecord> records;
+
+  @override
+  Widget build(BuildContext context) {
+    final playerOneWins = records.where((r) => r.winner == 0).length;
+    final playerTwoWins = records.where((r) => r.winner == 1).length;
+    final draws = records.where((r) => r.winner == null).length;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'MATCH RECORD',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _StatValue(
+                    label: 'PLAYED',
+                    value: records.length.toString(),
+                    icon: Icons.sports_martial_arts_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: _StatValue(
+                    label: 'PLAYER 1',
+                    value: playerOneWins.toString(),
+                    icon: Icons.looks_one_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: _StatValue(
+                    label: 'PLAYER 2',
+                    value: playerTwoWins.toString(),
+                    icon: Icons.looks_two_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: _StatValue(
+                    label: 'DRAWS',
+                    value: draws.toString(),
+                    icon: Icons.handshake_outlined,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatValue extends StatelessWidget {
+  const _StatValue({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Icon(icon, size: 19, color: colors.secondary),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w900,
+                fontFeatures: const [],
+              ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontSize: 9,
+                letterSpacing: 0.4,
+              ),
+        ),
+      ],
     );
   }
 }
@@ -53,13 +195,47 @@ class _RecordTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      isThreeLine: true,
-      title: Text(record.resultLabel),
-      subtitle: Text(
-        '${_formatDate(record.playedAt)} · ${record.rounds} rounds\n'
-        'P1: ${record.teamOne.join(', ')}\n'
-        'P2: ${record.teamTwo.join(', ')}',
+    final colors = Theme.of(context).colorScheme;
+    final resultColor = record.winner == null
+        ? colors.secondary
+        : colors.primary;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    record.resultLabel,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: resultColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                ),
+                Text(
+                  '${record.rounds} rounds',
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _formatDate(record.playedAt),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+            ),
+            const Divider(height: 18),
+            Text('P1  ${record.teamOne.join(' · ')}'),
+            const SizedBox(height: 4),
+            Text('P2  ${record.teamTwo.join(' · ')}'),
+          ],
+        ),
       ),
     );
   }
