@@ -337,6 +337,27 @@ void elementalMatchupTests() {
     expect(result.state.teams[1][0].hp, 89);
   });
 
+
+  test('round and individual-turn attacks use the same elemental damage rules', () {
+    final first = BattleState.start(
+      [hero('water', element: Element.water, speed: 9)],
+      [hero('fire', element: Element.fire, speed: 1)],
+    );
+    final turnDamage = first.resolveTurn(attack(0)).events.first.amount;
+
+    final round = BattleState.start(
+      [hero('water', element: Element.water, speed: 9)],
+      [hero('fire', element: Element.fire, speed: 1)],
+    );
+    final roundDamage = round.resolveRound([
+      [attack(0)],
+      [defend],
+    ]).events.firstWhere((event) => event.type == BattleEventType.attack).amount;
+
+    expect(roundDamage, turnDamage);
+    expect(roundDamage, 23);
+  });
+
   test('unrelated elements keep normal damage', () {
     final state = BattleState.start(
       [hero('earth', element: Element.earth, speed: 9)],
