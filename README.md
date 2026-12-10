@@ -17,7 +17,7 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Screen transitions:** home, auction, and battle navigation use a shared short fade-and-slide transition for a smoother, consistent feel.
 - **UI polish:** battle team panels adapt to narrow screens, active fighters and health bars animate smoothly, and auction monster cards scale down on compact devices.
 - **Audio settings:** toggle battle sound effects, adjust their volume, and preview all six effects; preferences are saved locally.
-- **Match history:** completed matches are saved locally, with a win/draw summary, result filters, 7-day and 30-day date filters, monster-name search, newest/oldest sorting, and a recent-match list; clearing records requires confirmation.
+- **Match history:** completed matches are saved locally, with win/draw totals, player win rates, average match length, result filters, 7-day and 30-day date filters, monster-name search, newest/oldest sorting, and a recent-match list; clearing records requires confirmation.
 
 ## Free asset research
 
