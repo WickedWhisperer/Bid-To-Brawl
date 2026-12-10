@@ -365,6 +365,11 @@ class BattleArena extends FlameGame {
         _shake(target, strong: strong);
         _pulse(target, strong: strong);
         _float(target, '-${e.amount}', strong ? _amber : _red);
+        if (e.matchup == ElementalMatchup.strong) {
+          _float(target, 'SUPER EFFECTIVE!', _amber);
+        } else if (e.matchup == ElementalMatchup.weak) {
+          _float(target, 'RESISTED', _blue);
+        }
         if (strong) _float(actor, 'POWER STRIKE!', _amber);
         Sfx.play(strong ? 'power_strike.wav' : 'hit.wav');
       case BattleEventType.mend:
