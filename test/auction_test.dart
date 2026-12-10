@@ -5,6 +5,18 @@ import 'package:bid_to_brawl/domain/roster.dart';
 AuctionState newAuction() => AuctionState.start(pool: roster, seed: 42);
 
 void main() {
+  test('auction snapshots protect all collections from mutation', () {
+    final state = newAuction();
+    expect(() => state.lots.add(roster.first), throwsUnsupportedError);
+    expect(() => state.credits[0] = 0, throwsUnsupportedError);
+    expect(() => state.teams[0].add(roster.first), throwsUnsupportedError);
+
+    final next = state.resolve([30, 20]);
+    expect(() => next.lastResult!.bids[0] = 0, throwsUnsupportedError);
+    expect(state.teams[0], isEmpty);
+    expect(state.credits, [120, 120]);
+  });
+
   test('starts with 6 lots and 120 credits each', () {
     final a = newAuction();
     expect(a.lots.length, 6);
