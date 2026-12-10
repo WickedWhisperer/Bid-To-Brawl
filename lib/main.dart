@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/battle/sfx.dart';
 import 'features/home/home_screen.dart';
 
-void main() {
-  // ProviderScope is where Riverpod keeps all its state.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Sfx.loadSettings();
   runApp(const ProviderScope(child: BidToBrawlApp()));
 }
 
