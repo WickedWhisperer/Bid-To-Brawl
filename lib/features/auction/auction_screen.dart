@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/character_portrait.dart';
+import '../widgets/app_page_route.dart';
 import 'auction_team_needs.dart';
 import 'team_synergy_summary.dart';
 import '../../domain/synergy.dart';
