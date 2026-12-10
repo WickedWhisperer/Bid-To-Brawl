@@ -5,8 +5,7 @@ import '../widgets/character_portrait.dart';
 import 'auction_team_needs.dart';
 import 'team_synergy_summary.dart';
 import '../../domain/synergy.dart';
-import '../battle/battle_controller.dart';
-import '../battle/battle_screen.dart';
+import '../battle/battle_matchup_preview_screen.dart';
 import '../widgets/handoff_view.dart';
 import '../../domain/auction.dart';
 import '../../domain/character.dart';
@@ -92,9 +91,12 @@ class AuctionScreen extends ConsumerWidget {
             AuctionPhase.finished => _Finished(
               auction: auction,
               onStartBattle: () {
-                ref.read(battleControllerProvider.notifier).start();
                 Navigator.of(context).push(
-                  AppPageRoute<void>(builder: (_) => const BattleScreen()),
+                  AppPageRoute<void>(
+                    builder: (_) => BattleMatchupPreviewScreen(
+                      teams: auction.teams,
+                    ),
+                  ),
                 );
               },
             ),
