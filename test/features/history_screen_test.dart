@@ -30,7 +30,8 @@ void main() {
     tester,
   ) async {
 
-    _useTallViewport(tester);    final storage = MemoryHistoryStorage([
+    _useTallViewport(tester);
+    final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
       jsonEncode(_record(1, 2).toJson()),
       jsonEncode(_record(null, 3).toJson()),
@@ -73,7 +74,8 @@ void main() {
 
   testWidgets('history search finds monsters on either team and combines with result filter', (tester) async {
 
-    _useTallViewport(tester);    final storage = MemoryHistoryStorage([
+    _useTallViewport(tester);
+    final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
       jsonEncode(_record(1, 2).toJson()),
       jsonEncode(_record(null, 3).toJson()),
@@ -109,7 +111,8 @@ void main() {
 
   testWidgets('match history can switch between newest and oldest first', (tester) async {
 
-    _useTallViewport(tester);    final storage = MemoryHistoryStorage([
+    _useTallViewport(tester);
+    final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
       jsonEncode(_record(1, 2).toJson()),
       jsonEncode(_record(null, 3).toJson()),
@@ -171,7 +174,8 @@ void main() {
 
   testWidgets('history can be filtered by date range', (tester) async {
 
-    _useTallViewport(tester);    final now = DateTime.now();
+    _useTallViewport(tester);
+    final now = DateTime.now();
     final recent = MatchRecord(
       playedAt: now.subtract(const Duration(days: 2)),
       winner: 0,
