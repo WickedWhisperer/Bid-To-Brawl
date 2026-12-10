@@ -1,12 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/character.dart';
 import '../../domain/synergy.dart';
 import '../widgets/app_page_route.dart';
 import '../widgets/character_portrait.dart';
-import 'battle_screen.dart';
 import 'battle_controller.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'battle_screen.dart';
 
 /// A final side-by-side look at both auction teams before battle begins.
 class BattleMatchupPreviewScreen extends ConsumerWidget {
