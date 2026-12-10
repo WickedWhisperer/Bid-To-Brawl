@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bid_to_brawl/features/codex/monster_codex_screen.dart';
@@ -36,6 +36,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Support'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Solace'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('Glasswing'), findsOneWidget);
     expect(find.text('Solace'), findsOneWidget);

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/character_portrait.dart';
+import '../widgets/app_page_route.dart';
 import 'auction_team_needs.dart';
 import 'team_synergy_summary.dart';
 import '../../domain/synergy.dart';
@@ -195,7 +196,7 @@ class _BiddingState extends State<_Bidding> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => widget.onBid(_bid),
-                child: Text('LOCK IN  $_bid CREDITS'),
+                child: const Text('Lock in bid'),
               ),
             ),
             TextButton(
@@ -213,12 +214,10 @@ class _AuctionCreditStrip extends StatelessWidget {
   const _AuctionCreditStrip({
     required this.auction,
     required this.player,
-    this.compact = false,
   });
 
   final AuctionState auction;
   final int player;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +225,7 @@ class _AuctionCreditStrip extends StatelessWidget {
     final remaining = auction.credits[player];
     final total = auction.config.startingCredits;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 13, vertical: compact ? 8 : 11),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
@@ -240,23 +239,21 @@ class _AuctionCreditStrip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('PLAYER ${player + 1}  •  ${remaining} CREDITS',
+                Text('PLAYER ${player + 1}  •  $remaining CREDITS',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.6,
                   )),
-                if (!compact) ...[
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : remaining / total,
-                      minHeight: 6,
-                      backgroundColor: colors.surfaceContainerHighest,
-                      color: colors.tertiary,
-                    ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: total == 0 ? 0 : remaining / total,
+                    minHeight: 6,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    color: colors.tertiary,
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -442,7 +439,7 @@ class _Finished extends StatelessWidget {
         Expanded(
           child: ListView.separated(
             itemCount: 2,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, player) => _TeamColumn(
               player: player,
               auction: auction,

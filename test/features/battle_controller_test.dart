@@ -13,7 +13,13 @@ void finishAuction(ProviderContainer container) {
   while(ui().phase!=AuctionPhase.finished&&guard++<100) {
     switch(ui().phase) {
       case AuctionPhase.handoff: auction.ready();
-      case AuctionPhase.bidding: auction.submitBid(1);
+      case AuctionPhase.bidding:
+        final current = ui();
+        auction.submitBid(
+          current.auction.canBid(current.bidder)
+              ? current.auction.config.minBid
+              : 0,
+        );
       case AuctionPhase.reveal: auction.nextLot();
       case AuctionPhase.finished: break;
     }

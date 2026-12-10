@@ -143,8 +143,7 @@ class AuctionState {
     if (teams[0].length != teams[1].length) {
       return teams[0].length < teams[1].length ? 0 : 1;
     }
-    // Tie 2: teams are equal, so alternate. Equal teams only happen on even
-    // lot numbers (0, 2, 4), so we divide by 2 first to get 0, 1, 0.
+    // Tie 2: teams are equal, so alternate on each pair of lots.
     return (lotIndex ~/ 2) % 2;
   }
 }

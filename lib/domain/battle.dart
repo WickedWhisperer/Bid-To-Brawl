@@ -542,11 +542,12 @@ int _calculateDamage(
   bool guarded,
   int multiplier,
 ) {
-  final baseDamage = max(1, attacker.attack * 2 - defender.defense) * multiplier;
-  final damage = _applyMatchup(
+  final baseDamage = max(1, attacker.attack * 2 - defender.defense);
+  final matchedDamage = _applyMatchup(
     baseDamage,
     attacker.element.matchupAgainst(defender.element),
   );
+  final damage = matchedDamage * multiplier;
   return guarded ? max(1, damage ~/ 2) : damage;
 }
 
