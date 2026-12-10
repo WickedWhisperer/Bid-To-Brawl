@@ -261,7 +261,9 @@ void main() {
     ],team('b'));
     state=state.resolveTurn(ability(0)).state;
     expect(state.teams[0][0].cooldown,2);
-    for(var i=0;i<5;i++) state=state.resolveTurn(defend).state;
+    for (var i = 0; i < 5; i++) {
+      state = state.resolveTurn(defend).state;
+    }
     expect(state.teams[0][0].cooldown,2);
     state=state.resolveTurn(defend).state;
     expect(state.teams[0][0].cooldown,1);
