@@ -18,6 +18,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _filter = 'All';
+  String _dateFilter = 'All time';
   String _query = '';
   bool _oldestFirst = false;
 
@@ -52,9 +53,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       'Draws' => records.where((record) => record.winner == null).toList(),
       _ => records.toList(),
     };
+
+    final now = DateTime.now();
+    final cutoff = switch (_dateFilter) {
+      'Last 7 days' => now.subtract(const Duration(days: 7)),
+      'Last 30 days' => now.subtract(const Duration(days: 30)),
+      _ => null,
+    };
+    final dateFiltered = cutoff == null
+        ? resultFiltered
+        : resultFiltered.where((record) => !record.playedAt.isBefore(cutoff)).toList();
+
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return resultFiltered;
-    return resultFiltered.where((record) {
+    if (query.isEmpty) return dateFiltered;
+    return dateFiltered.where((record) {
       final teamNames = [...record.teamOne, ...record.teamTwo].join(' ');
       return teamNames.toLowerCase().contains(query);
     }).toList();
@@ -127,6 +139,27 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
           ],
         ),
+        const SizedBox(height: 12),
+        Text(
+          'DATE RANGE',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final range in const ['All time', 'Last 7 days', 'Last 30 days'])
+              ChoiceChip(
+                label: Text(range),
+                selected: _dateFilter == range,
+                onSelected: (_) => setState(() => _dateFilter = range),
+              ),
+          ],
+        ),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -154,7 +187,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               child: Text(
                 _query.trim().isNotEmpty
                     ? 'No matches found for that monster.'
-                    : 'No matches for this filter.',
+                    : _dateFilter != 'All time'
+                        ? 'No matches in this date range.'
+                        : 'No matches for this filter.',
               ),
             ),
           )
