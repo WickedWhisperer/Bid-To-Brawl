@@ -194,7 +194,7 @@ class _TeamPanel extends StatelessWidget {
 
   final BattleState battle;
   final int side;
-  final TurnEntry? active;
+  final ({int side, int index})? active;
 
   @override
   Widget build(BuildContext context) {
