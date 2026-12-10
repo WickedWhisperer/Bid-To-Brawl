@@ -216,7 +216,7 @@ class _CharacterCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              character.role.name.toUpperCase(),
+              '${character.element.symbol} ${character.element.label.toUpperCase()}  •  ${character.role.name.toUpperCase()}',
               style: text.labelSmall?.copyWith(
                 color: colors.primary,
                 fontWeight: FontWeight.bold,
@@ -405,7 +405,7 @@ class _TeamColumn extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(c.name, style: text.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                          Text(c.role.name.toUpperCase(), style: text.labelSmall?.copyWith(
+                          Text('${c.element.symbol} ${c.element.label.toUpperCase()}  •  ${c.role.name.toUpperCase()}', style: text.labelSmall?.copyWith(
                             color: colors.primary,
                             letterSpacing: 0.8,
                           )),
