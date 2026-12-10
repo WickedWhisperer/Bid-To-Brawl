@@ -47,6 +47,7 @@ void main() {
     expect(() => state.teams[0].removeAt(0), throwsUnsupportedError);
     expect(() => state.turnOrder.clear(), throwsUnsupportedError);
 
+    final active = state.activeTurn!;
     final result = state.resolveTurn(defend);
     expect(() => result.events.add(const BattleEvent(
       type: BattleEventType.attack,
@@ -54,7 +55,7 @@ void main() {
       actorIndex: 0,
     )), throwsUnsupportedError);
     expect(state.teams[0][0].hp, 100);
-    expect(result.state.teams[0][0].guarded, true);
+    expect(result.state.teams[active.side][active.index].guarded, true);
   });
 
   test('an attack deals attack x 2 minus defense', () {
