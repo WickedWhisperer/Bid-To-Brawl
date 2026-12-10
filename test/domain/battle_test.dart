@@ -262,7 +262,9 @@ void main() {
     state=state.resolveTurn(ability(0)).state;
     expect(state.teams[0][0].cooldown,2);
     for (var i = 0; i < 5; i++) {
-      state = state.resolveTurn(defend).state;
+      final active = state.activeTurn!;
+      final fighter = state.teams[active.side][active.index];
+      state = state.resolveTurn(fighter.stunned ? null : defend).state;
     }
     expect(state.teams[0][0].cooldown,2);
     state=state.resolveTurn(defend).state;
@@ -435,7 +437,7 @@ void elementalMatchupTests() {
     );
     final roundDamage = round.resolveRound([
       [attack(0)],
-      [defend],
+      [attack(0)],
     ]).events.firstWhere((event) => event.type == BattleEventType.attack).amount;
 
     expect(roundDamage, turnDamage);
