@@ -214,12 +214,10 @@ class _AuctionCreditStrip extends StatelessWidget {
   const _AuctionCreditStrip({
     required this.auction,
     required this.player,
-    this.compact = false,
   });
 
   final AuctionState auction;
   final int player;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +225,7 @@ class _AuctionCreditStrip extends StatelessWidget {
     final remaining = auction.credits[player];
     final total = auction.config.startingCredits;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 13, vertical: compact ? 8 : 11),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
@@ -246,18 +244,16 @@ class _AuctionCreditStrip extends StatelessWidget {
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.6,
                   )),
-                if (!compact) ...[
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : remaining / total,
-                      minHeight: 6,
-                      backgroundColor: colors.surfaceContainerHighest,
-                      color: colors.tertiary,
-                    ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: total == 0 ? 0 : remaining / total,
+                    minHeight: 6,
+                    backgroundColor: colors.surfaceContainerHighest,
+                    color: colors.tertiary,
                   ),
-                ],
+                ),
               ],
             ),
           ),
