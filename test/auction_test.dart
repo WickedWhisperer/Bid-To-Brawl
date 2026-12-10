@@ -5,10 +5,10 @@ import 'package:bid_to_brawl/domain/roster.dart';
 AuctionState newAuction() => AuctionState.start(pool: roster, seed: 42);
 
 void main() {
-  test('starts with 6 lots and 100 credits each', () {
+  test('starts with 6 lots and 120 credits each', () {
     final a = newAuction();
     expect(a.lots.length, 6);
-    expect(a.credits, [100, 100]);
+    expect(a.credits, [120, 120]);
     expect(a.isFinished, false);
   });
 
@@ -22,7 +22,7 @@ void main() {
     final a = newAuction().resolve([30, 20]);
     expect(a.lastResult!.winner, 0);
     expect(a.lastResult!.price, 30);
-    expect(a.credits, [70, 100]);
+    expect(a.credits, [90, 120]);
     expect(a.teams[0].length, 1);
     expect(a.teams[1], isEmpty);
   });
@@ -30,7 +30,7 @@ void main() {
   test('resolve does not change the old state', () {
     final a = newAuction();
     a.resolve([30, 20]);
-    expect(a.credits, [100, 100]);
+    expect(a.credits, [120, 120]);
     expect(a.lotIndex, 0);
   });
 
@@ -49,27 +49,41 @@ void main() {
   });
 
   test('must keep credits for the remaining empty slots', () {
-    expect(() => newAuction().resolve([99, 10]), throwsArgumentError);
-    expect(() => newAuction().resolve([98, 10]), returnsNormally);
+    expect(() => newAuction().resolve([111, 10]), throwsArgumentError);
+    expect(() => newAuction().resolve([110, 10]), returnsNormally);
   });
 
-  test('an eligible player cannot bid below the minimum', () {
-    expect(() => newAuction().resolve([0, 10]), throwsArgumentError);
+  test('players may pass, but nonzero bids must meet the minimum', () {
+    final a = newAuction().resolve([0, 10]);
+    expect(a.lastResult!.winner, 1);
+    expect(a.lastResult!.price, 10);
+    expect(a.credits, [120, 110]);
   });
 
   test('a full auction ends with 3 characters each', () {
     var a = newAuction();
     while (!a.isFinished) {
-      a = a.resolve([a.canBid(0) ? 1 : 0, a.canBid(1) ? 1 : 0]);
+      a = a.resolve([a.canBid(0) ? a.config.minBid : 0, a.canBid(1) ? a.config.minBid : 0]);
     }
     expect(a.teams[0].length, 3);
     expect(a.teams[1].length, 3);
   });
 
+  test('both players can pass and the tie-break awards the lot for free', () {
+    final a = newAuction().resolve([0, 0]);
+    expect(a.lastResult!.price, 0);
+    expect(a.lastResult!.winner, 0);
+    expect(a.credits, [120, 120]);
+  });
+
+  test('a positive bid below the minimum is rejected', () {
+    expect(() => newAuction().resolve([1, 10]), throwsArgumentError);
+  });
+
   test('cannot resolve after the auction is finished', () {
     var a = newAuction();
     while (!a.isFinished) {
-      a = a.resolve([a.canBid(0) ? 1 : 0, a.canBid(1) ? 1 : 0]);
+      a = a.resolve([a.canBid(0) ? a.config.minBid : 0, a.canBid(1) ? a.config.minBid : 0]);
     }
     expect(() => a.resolve([1, 1]), throwsStateError);
   });

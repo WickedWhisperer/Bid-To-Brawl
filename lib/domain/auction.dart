@@ -5,9 +5,9 @@ import 'character.dart';
 /// Tunable numbers for an auction.
 class AuctionConfig {
   const AuctionConfig({
-    this.startingCredits = 100,
+    this.startingCredits = 120,
     this.teamSize = 3,
-    this.minBid = 1,
+    this.minBid = 5,
   });
 
   final int startingCredits;
@@ -95,9 +95,10 @@ class AuctionState {
 
     for (var p = 0; p < 2; p++) {
       if (canBid(p)) {
-        if (bids[p] < config.minBid || bids[p] > maxBid(p)) {
+        if (bids[p] != 0 &&
+            (bids[p] < config.minBid || bids[p] > maxBid(p))) {
           throw ArgumentError(
-            'Player $p bid ${bids[p]}; allowed ${config.minBid}-${maxBid(p)}.',
+            'Player $p bid ${bids[p]}; allowed 0 (pass) or ${config.minBid}-${maxBid(p)}.',
           );
         }
       } else if (bids[p] != 0) {
