@@ -217,7 +217,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
           if (_isLoading)
             const Padding(
               padding: EdgeInsets.all(16),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: Text('Loading audio settings...')),
             ),
         ],
       ),
