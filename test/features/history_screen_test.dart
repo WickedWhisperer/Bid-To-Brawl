@@ -62,6 +62,41 @@ void main() {
     expect(find.text('No matches for this filter.'), findsNothing);
   });
 
+  testWidgets('history search finds monsters on either team and combines with result filter', (tester) async {
+    final storage = MemoryHistoryStorage([
+      jsonEncode(_record(0, 1).toJson()),
+      jsonEncode(_record(1, 2).toJson()),
+      jsonEncode(_record(null, 3).toJson()),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          historyStorageProvider.overrideWithValue(storage),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'tIdEbReAkEr');
+    await tester.pumpAndSettle();
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(find.text('Player 2 won'), findsOneWidget);
+    expect(find.text('Draw'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Player 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Player 2 won'), findsOneWidget);
+    expect(find.text('Player 1 won'), findsNothing);
+    expect(find.text('Draw'), findsNothing);
+    expect(find.text('3'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'not-a-monster');
+    await tester.pumpAndSettle();
+    expect(find.text('No matches found for that monster.'), findsOneWidget);
+  });
+
   testWidgets('match history can switch between newest and oldest first', (tester) async {
     final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
