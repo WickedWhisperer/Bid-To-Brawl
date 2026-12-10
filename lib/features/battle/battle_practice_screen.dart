@@ -160,7 +160,7 @@ class _BattlePracticeScreenState extends State<BattlePracticeScreen> {
                   : null,
               icon: const Icon(Icons.auto_awesome_rounded),
               label: Text(player.cooldown == 0
-                  ? '${_abilityName(_selected.role)}'
+                  ? _abilityName(_selected.role)
                   : '${_abilityName(_selected.role)} • ${player.cooldown}T cooldown'),
             ),
             const SizedBox(height: 8),
@@ -219,7 +219,7 @@ class _PracticeFighterCard extends StatelessWidget {
         Row(children: [
           Expanded(child: Text(name, style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w900))),
-          Text('${hp} / ${maxHp}', style: Theme.of(context).textTheme.labelMedium),
+          Text('$hp / $maxHp', style: Theme.of(context).textTheme.labelMedium),
         ]),
         const SizedBox(height: 8),
         LinearProgressIndicator(value: (hp / maxHp).clamp(0.0, 1.0)),
