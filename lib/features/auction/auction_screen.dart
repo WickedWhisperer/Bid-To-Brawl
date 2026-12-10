@@ -239,7 +239,7 @@ class _AuctionCreditStrip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('PLAYER ${player + 1}  •  ${remaining} CREDITS',
+                Text('PLAYER ${player + 1}  •  $remaining CREDITS',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.6,
@@ -439,7 +439,7 @@ class _Finished extends StatelessWidget {
         Expanded(
           child: ListView.separated(
             itemCount: 2,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, player) => _TeamColumn(
               player: player,
               auction: auction,
