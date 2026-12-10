@@ -145,6 +145,7 @@ void main() {
   });
 
   testWidgets('clearing history requires confirmation', (tester) async {
+    _useTallViewport(tester);
     final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
     ]);
