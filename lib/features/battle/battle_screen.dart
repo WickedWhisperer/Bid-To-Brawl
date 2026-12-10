@@ -155,64 +155,89 @@ class _TeamStatus extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stacked = constraints.maxWidth < 350;
-        return Flex(
-          direction: stacked ? Axis.vertical : Axis.horizontal,
+        final panels = [
+          for (var side = 0; side < 2; side++)
+            _TeamPanel(
+              battle: battle,
+              side: side,
+              active: active,
+            ),
+        ];
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < panels.length; i++) ...[
+                if (i > 0) const SizedBox(height: 6),
+                panels[i],
+              ],
+            ],
+          );
+        }
+        return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-        for (var side = 0; side < 2; side++)
-          Flexible(
-            child: Container(
-              margin: stacked
-                  ? const EdgeInsets.symmetric(vertical: 3)
-                  : const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: (side == 0
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.secondary)
-                      .withValues(alpha: active?.side == side ? 0.8 : 0.25),
-                  width: active?.side == side ? 1.6 : 1,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.shield_rounded,
-                        size: 16,
-                        color: side == 0
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.secondary,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'PLAYER ${side + 1}',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                  for (var index = 0;
-                      index < battle.teams[side].length;
-                      index++)
-                    _FighterBar(
-                      fighter: battle.teams[side][index],
-                      isActive: active?.side == side && active?.index == index,
-                    ),
-                ],
-              ),
-            ),
-          ),
-      ],
+            for (final panel in panels) Expanded(child: panel),
+          ],
         );
       },
+    );
+  }
+}
+
+class _TeamPanel extends StatelessWidget {
+  const _TeamPanel({
+    required this.battle,
+    required this.side,
+    required this.active,
+  });
+
+  final BattleState battle;
+  final int side;
+  final TurnEntry? active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: (side == 0 ? colors.primary : colors.secondary)
+              .withValues(alpha: active?.side == side ? 0.8 : 0.25),
+          width: active?.side == side ? 1.6 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.shield_rounded,
+                size: 16,
+                color: side == 0 ? colors.primary : colors.secondary,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'PLAYER ${side + 1}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ],
+          ),
+          for (var index = 0; index < battle.teams[side].length; index++)
+            _FighterBar(
+              fighter: battle.teams[side][index],
+              isActive: active?.side == side && active?.index == index,
+            ),
+        ],
+      ),
     );
   }
 }
