@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/character_portrait.dart';
 import 'auction_team_needs.dart';
+import 'team_synergy_summary.dart';
 import '../../domain/synergy.dart';
 import '../battle/battle_controller.dart';
 import '../battle/battle_screen.dart';
@@ -579,6 +580,8 @@ class _TeamColumn extends StatelessWidget {
                   ),
               ],
             ),
+          const SizedBox(height: 10),
+          TeamSynergySummary(team: team),
         ],
       ),
     );
