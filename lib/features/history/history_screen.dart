@@ -79,7 +79,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Widget _buildHistory(BuildContext context, List<MatchRecord> items) {
-    final visibleRecords = _filtered(items)
+    final visibleRecords = _filtered(items).toList()
       ..sort((a, b) => _oldestFirst
           ? a.playedAt.compareTo(b.playedAt)
           : b.playedAt.compareTo(a.playedAt));
