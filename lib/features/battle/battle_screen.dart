@@ -371,6 +371,13 @@ class _FighterBar extends StatelessWidget {
   }
 }
 
+String turnQueueEntryLabel(BattleState battle, int position) {
+  if (position < 0 || position >= battle.turnOrder.length) return '';
+  final slot = battle.turnOrder[position];
+  final fighter = battle.teams[slot.side][slot.index];
+  return 'P${slot.side + 1} ${fighter.character.name}';
+}
+
 class _TurnQueue extends StatelessWidget {
   const _TurnQueue({required this.battle});
 
@@ -378,60 +385,63 @@ class _TurnQueue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final upcoming = battle.turnOrder.take(4).toList();
-    if (upcoming.isEmpty) return const SizedBox.shrink();
+    final order = battle.turnOrder;
+    if (order.isEmpty) return const SizedBox.shrink();
+    final active = order.first;
+    final activeFighter = battle.teams[active.side][active.index];
+    final upcoming = order.skip(1).take(3).toList();
     final colors = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 10, left: 4, right: 4),
-      child: Row(
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10, left: 4, right: 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'TURN ORDER',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1,
-                ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: SingleChildScrollView(
+          Text('ACTING NOW', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.primary, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          const SizedBox(height: 4),
+          Row(children: [
+            Icon(Icons.bolt_rounded, color: colors.primary, size: 18),
+            const SizedBox(width: 6),
+            Expanded(child: Text(
+              'PLAYER ${active.side + 1}  •  ${activeFighter.character.name}',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+            )),
+            Text('SPD ${activeFighter.character.speed}',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+          ]),
+          if (upcoming.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Text('UP NEXT', style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+            const SizedBox(height: 5),
+            SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (var i = 0; i < upcoming.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: i == 0
-                            ? colors.primaryContainer
-                            : colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: i == 0
-                              ? colors.primary
-                              : colors.outlineVariant,
-                        ),
-                      ),
-                      child: Text(
-                        '${i + 1}. P${upcoming[i].side + 1} '
-                        '${battle.teams[upcoming[i].side][upcoming[i].index].character.name}'
-                        ' · SPD ${battle.teams[upcoming[i].side][upcoming[i].index].character.speed}',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontWeight: i == 0 ? FontWeight.bold : null,
-                            ),
-                      ),
+              child: Row(children: [
+                for (var i = 0; i < upcoming.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                  ],
+                    child: Text(
+                      '${i + 1}. ${turnQueueEntryLabel(battle, i + 1)}',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
                 ],
-              ),
+              ]),
             ),
-          ),
+          ],
         ],
       ),
     );
