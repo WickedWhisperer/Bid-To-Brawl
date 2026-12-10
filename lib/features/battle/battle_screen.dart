@@ -787,7 +787,7 @@ class _FinalTeamSummary extends StatelessWidget {
     final playerTwoDamage = BattlePerformance.damageDealt(eventLog, 1);
     final playerOneHealing = BattlePerformance.healingDone(eventLog, 0);
     final playerTwoHealing = BattlePerformance.healingDone(eventLog, 1);
-    final mvp = BattlePerformance.topDamageDealer(battle.teams, eventLog);
+    final mvp = BattlePerformance.topDamageDealer(eventLog);
     final rounds = battle.round > BattleState.maxRounds
         ? BattleState.maxRounds
         : battle.round;
@@ -836,6 +836,16 @@ class _FinalTeamSummary extends StatelessWidget {
               );
             }),
           ],
+          const SizedBox(height: 12),
+          Text(
+            mvp == null
+                ? 'MVP: No damage dealt'
+                : 'MVP: P${mvp.side + 1} ${battle.teams[mvp.side][mvp.index].character.name} • ${mvp.amount} damage',
+            style: text.labelLarge?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ],
       ),
     );
