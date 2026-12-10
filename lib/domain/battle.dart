@@ -40,6 +40,7 @@ class BattleEvent {
     this.targetSide,
     this.targetIndex,
     this.amount = 0,
+    this.matchup = ElementalMatchup.neutral,
   });
 
   final BattleEventType type;
@@ -50,6 +51,7 @@ class BattleEvent {
 
   /// Damage dealt or HP healed.
   final int amount;
+  final ElementalMatchup matchup;
 }
 
 /// A character during a battle: the fixed stats plus what changes.
@@ -226,10 +228,12 @@ class BattleState {
 
   void _turnHit(int side,int index,int enemy,int target,int multiplier,BattleEventType type,List<List<int>> hp,List<List<bool>> guarded,List<BattleEvent> events) {
     final attacker=teams[side][index].character, defender=teams[enemy][target].character;
-    var damage=max(1,attacker.attack*2-defender.defense)*multiplier;
+    final baseDamage=max(1,attacker.attack*2-defender.defense)*multiplier;
+    final matchup=attacker.element.matchupAgainst(defender.element);
+    var damage=_applyMatchup(baseDamage,matchup);
     if(guarded[enemy][target]) damage=max(1,damage~/2);
     hp[enemy][target]=max(0,hp[enemy][target]-damage);
-    events.add(BattleEvent(type:type,actorSide:side,actorIndex:index,targetSide:enemy,targetIndex:target,amount:damage));
+    events.add(BattleEvent(type:type,actorSide:side,actorIndex:index,targetSide:enemy,targetIndex:target,amount:damage,matchup:matchup));
     if(hp[enemy][target]==0) events.add(BattleEvent(type:BattleEventType.knockedOut,actorSide:enemy,actorIndex:target));
   }
 
@@ -277,7 +281,9 @@ class BattleState {
     ) {
       final attacker = teams[side][i].character;
       final defender = teams[enemy][target].character;
-      var damage = max(1, attacker.attack * 2 - defender.defense) * multiplier;
+      final baseDamage = max(1, attacker.attack * 2 - defender.defense) * multiplier;
+      final matchup = attacker.element.matchupAgainst(defender.element);
+      var damage = _applyMatchup(baseDamage, matchup);
       if (guarded[enemy][target]) damage = max(1, damage ~/ 2);
       hp[enemy][target] = max(0, hp[enemy][target] - damage);
       events.add(
@@ -288,6 +294,7 @@ class BattleState {
           targetSide: enemy,
           targetIndex: target,
           amount: damage,
+          matchup: matchup,
         ),
       );
       if (hp[enemy][target] == 0) {
@@ -490,3 +497,10 @@ class BattleState {
     }
   }
 }
+
+
+int _applyMatchup(int baseDamage, ElementalMatchup matchup) => switch (matchup) {
+  ElementalMatchup.strong => (baseDamage * 1.5).round(),
+  ElementalMatchup.weak => (baseDamage * 0.75).round(),
+  ElementalMatchup.neutral => baseDamage,
+};
