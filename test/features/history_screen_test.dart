@@ -62,6 +62,33 @@ void main() {
     expect(find.text('No matches for this filter.'), findsNothing);
   });
 
+  testWidgets('match history can switch between newest and oldest first', (tester) async {
+    final storage = MemoryHistoryStorage([
+      jsonEncode(_record(0, 1).toJson()),
+      jsonEncode(_record(1, 2).toJson()),
+      jsonEncode(_record(null, 3).toJson()),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          historyStorageProvider.overrideWithValue(storage),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final newest = find.text('2026-12-10 12:03');
+    final oldest = find.text('2026-12-10 12:01');
+    expect(tester.getTopLeft(newest).dy, lessThan(tester.getTopLeft(oldest).dy));
+
+    await tester.tap(find.text('Newest first'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(oldest).dy, lessThan(tester.getTopLeft(newest).dy));
+    expect(find.text('Oldest first'), findsOneWidget);
+  });
+
   testWidgets('clearing history requires confirmation', (tester) async {
     final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
