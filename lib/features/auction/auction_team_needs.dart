@@ -1,20 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/character.dart';
+import '../../domain/synergy.dart';
 
-/// A private bidding reminder showing which team roles are still missing.
+/// A private bidding reminder showing team roles and the value a lot could add.
 class AuctionTeamNeeds extends StatelessWidget {
-  const AuctionTeamNeeds({super.key, required this.team});
+  const AuctionTeamNeeds({
+    super.key,
+    required this.team,
+    this.candidate,
+  });
 
   final List<Character> team;
+  final Character? candidate;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final ownedRoles = team.map((character) => character.role).toSet();
-    const roles = Role.values;
-    final missingRoles = roles.where((role) => !ownedRoles.contains(role)).toList();
+    final missingRoles = Role.values
+        .where((role) => !ownedRoles.contains(role))
+        .toList();
+    final currentSynergies = activeSynergies(team);
+    final projectedSynergies = candidate == null
+        ? currentSynergies
+        : activeSynergies([...team, candidate!]);
+    final unlockedSynergies = projectedSynergies
+        .where((synergy) => !currentSynergies.contains(synergy))
+        .toList();
 
     return Container(
       width: double.infinity,
@@ -58,6 +72,39 @@ class AuctionTeamNeeds extends StatelessWidget {
               ),
             ],
           ),
+          if (currentSynergies.isNotEmpty || candidate != null) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, color: colors.outlineVariant),
+            const SizedBox(height: 8),
+            Text('TEAM SYNERGY', style: text.labelMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.7,
+            )),
+            if (currentSynergies.isNotEmpty)
+              for (final synergy in currentSynergies)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(
+                    'Active: ${synergy.name} — ${synergy.description}',
+                    style: text.bodySmall?.copyWith(color: colors.tertiary),
+                  ),
+                ),
+            if (candidate != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Text(
+                  unlockedSynergies.isEmpty
+                      ? 'Winning ${candidate!.name} will not unlock a new synergy.'
+                      : 'If you win ${candidate!.name}: ${unlockedSynergies.map((s) => '${s.name} (+${s.description})').join(', ')}',
+                  style: text.bodySmall?.copyWith(
+                    color: unlockedSynergies.isEmpty
+                        ? colors.onSurfaceVariant
+                        : colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );
