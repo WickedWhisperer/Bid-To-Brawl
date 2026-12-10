@@ -13,6 +13,7 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Monster Codex:** all eight monsters, stats, roles, elements, abilities, personalities and signature moves.
 - **Quick tutorial:** a skippable four-step guide to auctions, team roles, elemental matchups and individual turns.
 - **Battle presentation:** the Flame arena gives each monster a distinct attack motion and elemental trail, alongside hit feedback, floating combat text and sound effects.
+- **Audio settings:** toggle battle sound effects and adjust their volume; preferences are saved locally.
 - **Match history:** completed matches can be saved locally on the device.
 
 ## Free asset research
@@ -24,7 +25,7 @@ See [ASSET_SOURCES.md](ASSET_SOURCES.md) for CC0 character/effect packs, sound-e
 - Flutter and Dart
 - Riverpod for application state
 - Flame for the battle arena and effects
-- shared_preferences for local match history
+- shared_preferences for local settings and match history
 
 ## Run the project
 

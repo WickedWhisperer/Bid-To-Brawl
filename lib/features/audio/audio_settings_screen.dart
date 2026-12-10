@@ -12,6 +12,7 @@ class AudioSettingsScreen extends StatefulWidget {
 
 class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
   bool _soundEffectsEnabled = Sfx.enabled;
+  double _soundEffectsVolume = Sfx.volume;
   bool _isLoading = true;
 
   @override
@@ -22,19 +23,51 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
 
   Future<void> _loadSettings() async {
     final prefs = SharedPreferencesAsync();
-    final enabled = await prefs.getBool('sound_effects_enabled') ?? true;
-    Sfx.enabled = enabled;
-    if (!mounted) return;
-    setState(() {
-      _soundEffectsEnabled = enabled;
-      _isLoading = false;
-    });
+    try {
+      final enabled = await prefs.getBool('sound_effects_enabled') ?? true;
+      final volume = (await prefs.getDouble('sound_effects_volume') ?? 1.0)
+          .clamp(0.0, 1.0).toDouble();
+      Sfx.enabled = enabled;
+      Sfx.volume = volume;
+      if (!mounted) return;
+      setState(() {
+        _soundEffectsEnabled = enabled;
+        _soundEffectsVolume = volume;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _setSoundEffects(bool enabled) async {
     setState(() => _soundEffectsEnabled = enabled);
     Sfx.enabled = enabled;
-    await SharedPreferencesAsync().setBool('sound_effects_enabled', enabled);
+    try {
+      await SharedPreferencesAsync()
+          .setBool('sound_effects_enabled', enabled);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save audio setting.')),
+      );
+    }
+  }
+
+  Future<void> _setVolume(double volume) async {
+    final value = volume.clamp(0.0, 1.0);
+    setState(() => _soundEffectsVolume = value);
+    Sfx.volume = value;
+    try {
+      await SharedPreferencesAsync()
+          .setDouble('sound_effects_volume', value);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save audio volume.')),
+      );
+    }
   }
 
   @override
@@ -88,6 +121,46 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
                 _soundEffectsEnabled
                     ? 'Hits, abilities, guards and knockouts are enabled.'
                     : 'All battle sound effects are muted.',
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.tune_rounded),
+                      const SizedBox(width: 10),
+                      const Expanded(child: Text('Sound effects volume')),
+                      Text(
+                        '${(_soundEffectsVolume * 100).round()}%',
+                        style: TextStyle(
+                          color: colors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: _soundEffectsVolume,
+                    min: 0,
+                    max: 1,
+                    divisions: 10,
+                    label: '${(_soundEffectsVolume * 100).round()}%',
+                    onChanged: _isLoading ? null : _setVolume,
+                  ),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('MUTED'),
+                      Text('MAXIMUM'),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
