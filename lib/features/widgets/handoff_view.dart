@@ -73,18 +73,10 @@ class HandoffView extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                'PLAYER ${player + 1}',
-                style: text.labelLarge?.copyWith(
-                  color: accent,
-                  letterSpacing: 2.4,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "You're up",
+                "Player ${player + 1}, you're up",
                 textAlign: TextAlign.center,
                 style: text.headlineMedium?.copyWith(
+                  color: accent,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -0.5,
                 ),
