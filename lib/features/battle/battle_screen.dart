@@ -333,23 +333,19 @@ class _FighterBar extends StatelessWidget {
                 spacing: 4,
                 runSpacing: 3,
                 children: [
-                  if (fighter.stunned)
-                    const _StatusTag(
-                      icon: Icons.flash_off_rounded,
-                      label: 'STUN · NEXT TURN',
-                      color: Colors.purpleAccent,
-                    ),
-                  if (fighter.guarded)
-                    const _StatusTag(
-                      icon: Icons.shield_rounded,
-                      label: 'GUARD · THIS ROUND',
-                      color: Colors.lightBlueAccent,
-                    ),
-                  if (fighter.cooldown > 0)
+                  for (final status in fighterStatusEffectLabels(fighter))
                     _StatusTag(
-                      icon: Icons.hourglass_bottom_rounded,
-                      label: 'ABILITY · ${fighter.cooldown}T COOLDOWN',
-                      color: colors.onSurfaceVariant,
+                      icon: status.startsWith('STUN')
+                          ? Icons.flash_off_rounded
+                          : status.startsWith('GUARD')
+                              ? Icons.shield_rounded
+                              : Icons.hourglass_bottom_rounded,
+                      label: status,
+                      color: status.startsWith('STUN')
+                          ? Colors.purpleAccent
+                          : status.startsWith('GUARD')
+                              ? Colors.lightBlueAccent
+                              : colors.onSurfaceVariant,
                     ),
                 ],
               ),
