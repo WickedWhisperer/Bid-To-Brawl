@@ -249,6 +249,68 @@ void main() {
     state=state.resolveTurn(defend).state;
     expect(state.teams[0][0].cooldown,1);
   });
+
+  test('damage preview matches normal and power strike damage', () {
+    final state = BattleState.start(
+      [hero('water', role: Role.damage, element: Element.water, speed: 9)],
+      [hero('fire', element: Element.fire, speed: 1)],
+    );
+
+    final attackPreview = state.previewDamage(
+      side: 0,
+      index: 0,
+      target: 0,
+    );
+    expect(attackPreview, 23);
+    expect(state.resolveTurn(attack(0)).events.first.amount, attackPreview);
+
+    final strikeState = BattleState.start(
+      [hero('water', role: Role.damage, element: Element.water, speed: 9)],
+      [hero('fire', element: Element.fire, speed: 1)],
+    );
+    final strikePreview = strikeState.previewDamage(
+      side: 0,
+      index: 0,
+      target: 0,
+      powerStrike: true,
+    );
+    expect(strikePreview, 46);
+    expect(strikeState.resolveTurn(ability(0)).events.first.amount, strikePreview);
+  });
+
+  test('damage preview includes a target that has guarded this round', () {
+    var state = BattleState.start(
+      [hero('attacker', speed: 9)],
+      [hero('defender', speed: 10)],
+    );
+    state = state.resolveTurn(defend).state;
+
+    final preview = state.previewDamage(side: 0, index: 0, target: 0);
+    final result = state.resolveTurn(attack(0));
+
+    expect(preview, 7);
+    expect(result.events.first.amount, preview);
+  });
+
+  test('healing preview matches the amount a support ability restores', () {
+    var state = BattleState.start(
+      [
+        hero('healer', role: Role.support, speed: 8),
+        hero('ally', speed: 7),
+      ],
+      [
+        hero('enemy0', speed: 9),
+        hero('enemy1', speed: 5),
+      ],
+    );
+    state = state.resolveTurn(attack(1)).state;
+    final preview = state.previewHealing(side: 0, target: 1);
+    final result = state.resolveTurn(ability(1));
+
+    expect(preview, 15);
+    expect(result.events.first.amount, preview);
+    expect(result.state.teams[0][1].hp, 100);
+  });
 }
 
 

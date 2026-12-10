@@ -142,6 +142,28 @@ class BattleState {
   bool canUseAbility(int side, int index) =>
       teams[side][index].isAlive && teams[side][index].cooldown == 0;
 
+  /// Estimates damage using the same rules as a resolved attack.
+  int previewDamage({
+    required int side,
+    required int index,
+    required int target,
+    bool powerStrike = false,
+  }) {
+    final attacker = teams[side][index].character;
+    final defender = teams[1 - side][target];
+    return _calculateDamage(
+      attacker,
+      defender.character,
+      defender.guarded,
+      powerStrike ? 2 : 1,
+    );
+  }
+
+  int previewHealing({required int side, required int target}) {
+    final ally = teams[side][target];
+    return min(mendAmount, ally.character.maxHp - ally.hp);
+  }
+
   /// Who the given action needs as a target for the fighter at [index].
   TargetKind targetKind(int side, int index, ActionType type) {
     if (type == ActionType.attack) return TargetKind.enemy;
@@ -228,10 +250,8 @@ class BattleState {
 
   void _turnHit(int side,int index,int enemy,int target,int multiplier,BattleEventType type,List<List<int>> hp,List<List<bool>> guarded,List<BattleEvent> events) {
     final attacker=teams[side][index].character, defender=teams[enemy][target].character;
-    final baseDamage=max(1,attacker.attack*2-defender.defense)*multiplier;
     final matchup=attacker.element.matchupAgainst(defender.element);
-    var damage=_applyMatchup(baseDamage,matchup);
-    if(guarded[enemy][target]) damage=max(1,damage~/2);
+    final damage=_calculateDamage(attacker,defender,guarded[enemy][target],multiplier);
     hp[enemy][target]=max(0,hp[enemy][target]-damage);
     events.add(BattleEvent(type:type,actorSide:side,actorIndex:index,targetSide:enemy,targetIndex:target,amount:damage,matchup:matchup));
     if(hp[enemy][target]==0) events.add(BattleEvent(type:BattleEventType.knockedOut,actorSide:enemy,actorIndex:target));
@@ -498,6 +518,20 @@ class BattleState {
   }
 }
 
+
+int _calculateDamage(
+  Character attacker,
+  Character defender,
+  bool guarded,
+  int multiplier,
+) {
+  final baseDamage = max(1, attacker.attack * 2 - defender.defense) * multiplier;
+  final damage = _applyMatchup(
+    baseDamage,
+    attacker.element.matchupAgainst(defender.element),
+  );
+  return guarded ? max(1, damage ~/ 2) : damage;
+}
 
 int _applyMatchup(int baseDamage, ElementalMatchup matchup) => switch (matchup) {
   ElementalMatchup.strong => (baseDamage * 1.5).round(),

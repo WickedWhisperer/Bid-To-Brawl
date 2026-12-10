@@ -81,6 +81,7 @@ class BattleScreen extends ConsumerWidget {
             children: [
               if (ui.phase != BattlePhase.report) ...[
                 _TeamStatus(battle: battle),
+                if (ui.phase != BattlePhase.over) _TurnQueue(battle: battle),
                 const Divider(height: 24),
               ],
               Expanded(
@@ -127,6 +128,7 @@ class _TeamStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final active = battle.activeTurn;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -141,7 +143,13 @@ class _TeamStatus extends StatelessWidget {
                     'Player ${side + 1}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  for (final f in battle.teams[side]) _FighterBar(fighter: f),
+                  for (var index = 0;
+                      index < battle.teams[side].length;
+                      index++)
+                    _FighterBar(
+                      fighter: battle.teams[side][index],
+                      isActive: active?.side == side && active?.index == index,
+                    ),
                 ],
               ),
             ),
@@ -152,79 +160,421 @@ class _TeamStatus extends StatelessWidget {
 }
 
 class _FighterBar extends StatelessWidget {
-  const _FighterBar({required this.fighter});
+  const _FighterBar({required this.fighter, required this.isActive});
 
   final Fighter fighter;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
     final c = fighter.character;
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Opacity(
         opacity: fighter.isAlive ? 1 : 0.4,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              fighter.isAlive
-                  ? '${c.element.symbol} ${c.name}  ${fighter.hp}/${c.maxHp}'
-                  : '${c.element.symbol} ${c.name}  KO',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            LinearProgressIndicator(value: fighter.hp / c.maxHp),
-          ],
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          decoration: BoxDecoration(
+            color: isActive
+                ? colors.primary.withValues(alpha: 0.18)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: isActive
+                ? Border.all(color: colors.primary.withValues(alpha: 0.6))
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      fighter.isAlive
+                          ? '${c.element.symbol} ${c.name}  ${fighter.hp}/${c.maxHp}'
+                          : '${c.element.symbol} ${c.name}  KO',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  if (fighter.stunned)
+                    const Text(
+                      'STUN',
+                      style: TextStyle(
+                        color: Colors.purpleAccent,
+                        fontSize: 10,
+                      ),
+                    ),
+                  if (fighter.guarded)
+                    const Text(
+                      '  GUARD',
+                      style: TextStyle(
+                        color: Colors.lightBlueAccent,
+                        fontSize: 10,
+                      ),
+                    ),
+                  if (fighter.cooldown > 0)
+                    Text(
+                      '  ${fighter.cooldown}T',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: fighter.hp / c.maxHp,
+                  minHeight: 4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _TurnQueue extends StatelessWidget {
+  const _TurnQueue({required this.battle});
+
+  final BattleState battle;
+
+  @override
+  Widget build(BuildContext context) {
+    final upcoming = battle.turnOrder.take(4).toList();
+    if (upcoming.isEmpty) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, left: 4, right: 4),
+      child: Row(
+        children: [
+          Text(
+            'NEXT',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < upcoming.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: i == 0
+                            ? colors.primaryContainer
+                            : colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: i == 0
+                              ? colors.primary
+                              : colors.outlineVariant,
+                        ),
+                      ),
+                      child: Text(
+                        'P${upcoming[i].side + 1} '
+                        '${battle.teams[upcoming[i].side][upcoming[i].index].character.name}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: i == 0 ? FontWeight.bold : null,
+                            ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Choosing extends StatefulWidget {
-  const _Choosing({super.key,required this.battle,required this.side,required this.fighterIndex,required this.onConfirm});
+  const _Choosing({
+    super.key,
+    required this.battle,
+    required this.side,
+    required this.fighterIndex,
+    required this.onConfirm,
+  });
+
   final BattleState battle;
   final int side;
   final int fighterIndex;
   final ValueChanged<BattleAction> onConfirm;
-  @override State<_Choosing> createState()=>_ChoosingState();
+
+  @override
+  State<_Choosing> createState() => _ChoosingState();
 }
+
 class _ChoosingState extends State<_Choosing> {
   ActionType? _type;
   int? _target;
-  BattleState get _battle=>widget.battle;
-  Fighter get _fighter=>_battle.teams[widget.side][widget.fighterIndex];
+
+  BattleState get _battle => widget.battle;
+  Fighter get _fighter => _battle.teams[widget.side][widget.fighterIndex];
+
   void _pick(ActionType type) {
-    final kind=_battle.targetKind(widget.side,widget.fighterIndex,type);
-    final targetSide=kind==TargetKind.ally?widget.side:1-widget.side;
-    setState(() { _type=type; _target=kind==TargetKind.none?null:_battle.livingIndices(targetSide).first; });
+    final kind = _battle.targetKind(widget.side, widget.fighterIndex, type);
+    final targetSide = kind == TargetKind.ally ? widget.side : 1 - widget.side;
+    setState(() {
+      _type = type;
+      _target = kind == TargetKind.none
+          ? null
+          : _battle.livingIndices(targetSide).first;
+    });
   }
-  void _confirm()=>widget.onConfirm(BattleAction(_type!,target:_target));
-  @override Widget build(BuildContext context) {
-    final fighter=_fighter;
-    final kind=_type==null?TargetKind.none:_battle.targetKind(widget.side,widget.fighterIndex,_type!);
-    final targetSide=kind==TargetKind.ally?widget.side:1-widget.side;
-    final targets=kind==TargetKind.none?<int>[]:_battle.livingIndices(targetSide);
-    return Column(children:[
-      Text('Player ${widget.side+1}: ${fighter.character.name} turn',style:Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height:12),
-      Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[CharacterPortrait(character:fighter.character,size:82),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(fighter.character.name,style:Theme.of(context).textTheme.titleMedium),Text('${fighter.character.element.symbol} ${fighter.character.element.label.toUpperCase()}  •  ${fighter.character.role.name.toUpperCase()}  •  ${fighter.hp}/${fighter.character.maxHp} HP'),Text('Speed ${fighter.character.speed}  •  Ability: ${abilityName(fighter.character.role)}')]))]))),
-      const SizedBox(height:16),
-      Wrap(spacing:8,runSpacing:8,children:[for(final option in ActionType.values) ChoiceChip(label:Text(_optionLabel(option,fighter)),selected:_type==option,onSelected:option==ActionType.ability&&!_battle.canUseAbility(widget.side,widget.fighterIndex)?null:(_)=>_pick(option))]),
-      if(kind!=TargetKind.none) ...[const SizedBox(height:14),Text(kind==TargetKind.ally?'Choose an ally':'Choose an enemy'),Wrap(spacing:8,children:[for(final i in targets) ChoiceChip(label:Text('${_battle.teams[targetSide][i].character.element.symbol} ${_battle.teams[targetSide][i].character.name}'),selected:_target==i,onSelected:(_)=>setState(()=>_target=i))])],
-      if(kind==TargetKind.enemy && _target!=null) ...[
-        const SizedBox(height:8),
-        Text(
-          switch(fighter.character.element.matchupAgainst(_battle.teams[targetSide][_target!].character.element)) {
-            ElementalMatchup.strong => 'Strong matchup • +50% damage',
-            ElementalMatchup.weak => 'Resisted matchup • -25% damage',
-            ElementalMatchup.neutral => 'Neutral matchup • normal damage',
-          },
-          style:Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-      const Spacer(),
-      SizedBox(width:double.infinity,child:FilledButton(onPressed:_type!=null&&(kind==TargetKind.none||_target!=null)?_confirm:null,child:const Text('Lock in turn'))),
-    ]);
+
+  void _confirm() => widget.onConfirm(BattleAction(_type!, target: _target));
+
+  String _abilityHint(Role role) => switch (role) {
+        Role.tank => 'Protect your whole team until the round ends.',
+        Role.damage => 'Deal double damage to one enemy.',
+        Role.support => 'Restore up to ${BattleState.mendAmount} HP to an ally.',
+        Role.controller => 'Stun an enemy and make it lose its next turn.',
+      };
+
+  String _actionHint(ActionType type) => switch (type) {
+    ActionType.attack =>
+      "Deal damage using your monster's attack and element.",
+    ActionType.defend =>
+      'Halve incoming damage through the rest of the round.',
+    ActionType.ability => _abilityHint(_fighter.character.role),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final fighter = _fighter;
+    final kind = _type == null
+        ? TargetKind.none
+        : _battle.targetKind(widget.side, widget.fighterIndex, _type!);
+    final targetSide = kind == TargetKind.ally ? widget.side : 1 - widget.side;
+    final targets = kind == TargetKind.none
+        ? <int>[]
+        : _battle.livingIndices(targetSide);
+    final colors = Theme.of(context).colorScheme;
+    final isAbility = _type == ActionType.ability;
+    final powerStrike = isAbility && fighter.character.role == Role.damage;
+    final preview = kind == TargetKind.enemy &&
+            _target != null &&
+            (_type == ActionType.attack || powerStrike)
+        ? _battle.previewDamage(
+            side: widget.side,
+            index: widget.fighterIndex,
+            target: _target!,
+            powerStrike: powerStrike,
+          )
+        : null;
+    final healingPreview =
+        kind == TargetKind.ally && isAbility && _target != null
+            ? _battle.previewHealing(side: widget.side, target: _target!)
+            : null;
+    final matchup = kind == TargetKind.enemy && _target != null
+        ? fighter.character.element.matchupAgainst(
+            _battle.teams[targetSide][_target!].character.element,
+          )
+        : null;
+    final matchupLabel = switch (matchup) {
+      ElementalMatchup.strong => 'SUPER EFFECTIVE',
+      ElementalMatchup.weak => 'RESISTED',
+      ElementalMatchup.neutral => 'NEUTRAL MATCHUP',
+      null => '',
+    };
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'PLAYER ${widget.side + 1}  •  YOUR TURN',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.1,
+                ),
+          ),
+          const SizedBox(height: 10),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Card(
+              key: ValueKey(fighter.character.id),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    CharacterPortrait(
+                      character: fighter.character,
+                      size: 78,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            fighter.character.name,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          Text(
+                            '${fighter.character.element.symbol} '
+                            '${fighter.character.element.label} '
+                            '• ${fighter.character.role.name.toUpperCase()}',
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${fighter.hp}/${fighter.character.maxHp} HP'
+                            '  •  Speed ${fighter.character.speed}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('CHOOSE AN ACTION', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in ActionType.values)
+                ChoiceChip(
+                  avatar: Icon(
+                    switch (option) {
+                      ActionType.attack => Icons.flash_on_rounded,
+                      ActionType.defend => Icons.shield_rounded,
+                      ActionType.ability => Icons.auto_awesome_rounded,
+                    },
+                    size: 18,
+                  ),
+                  label: Text(_optionLabel(option, fighter)),
+                  selected: _type == option,
+                  onSelected: option == ActionType.ability &&
+                          !_battle.canUseAbility(
+                            widget.side,
+                            widget.fighterIndex,
+                          )
+                      ? null
+                      : (_) => _pick(option),
+                ),
+            ],
+          ),
+          if (isAbility) ...[
+            const SizedBox(height: 8),
+            Text(
+              _abilityHint(fighter.character.role),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+            ),
+          ] else if (_type != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _actionHint(_type!),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+            ),
+          ],
+          if (kind != TargetKind.none) ...[
+            const SizedBox(height: 16),
+            Text(
+              kind == TargetKind.ally ? 'CHOOSE AN ALLY' : 'CHOOSE AN ENEMY',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final i in targets)
+                  ChoiceChip(
+                    label: Text(
+                      '${_battle.teams[targetSide][i].character.element.symbol} '
+                      '${_battle.teams[targetSide][i].character.name} '
+                      '· ${_battle.teams[targetSide][i].hp} HP',
+                    ),
+                    selected: _target == i,
+                    onSelected: (_) => setState(() => _target = i),
+                  ),
+              ],
+            ),
+          ],
+          if (kind == TargetKind.enemy && _target != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '$matchupLabel'
+                '${preview == null ? '' : '  •  Estimated damage: $preview'}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+            ),
+          ],
+          if (healingPreview != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                healingPreview == 0
+                    ? 'This ally is already at full HP.'
+                    : 'Estimated healing: $healingPreview HP',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _type != null &&
+                    (kind == TargetKind.none || _target != null)
+                ? _confirm
+                : null,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Confirm action'),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
