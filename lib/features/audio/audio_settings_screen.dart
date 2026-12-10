@@ -26,7 +26,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
     try {
       final enabled = await prefs.getBool('sound_effects_enabled') ?? true;
       final volume = (await prefs.getDouble('sound_effects_volume') ?? 1.0)
-          .clamp(0.0, 1.0);
+          .clamp(0.0, 1.0).toDouble();
       Sfx.enabled = enabled;
       Sfx.volume = volume;
       if (!mounted) return;
