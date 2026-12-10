@@ -62,5 +62,17 @@ void main() {
     await pumpEventQueue();
     expect(container.read(historyControllerProvider).requireValue.length,1);
     expect((await storage.load()).length,1);
+
+    controller.start();
+    expect(ui().phase, anyOf(BattlePhase.handoff, BattlePhase.choosing));
+    expect(ui().battle.round, 1);
+    expect(ui().battle.turnId, 0);
+    for (final team in ui().battle.teams) {
+      for (final fighter in team) {
+        expect(fighter.hp, fighter.character.maxHp);
+      }
+    }
+    await pumpEventQueue();
+    expect((await storage.load()).length, 1);
   });
 }
