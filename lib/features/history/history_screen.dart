@@ -18,6 +18,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _filter = 'All';
+  String _query = '';
   bool _oldestFirst = false;
 
   Future<void> _confirmClear(BuildContext context) async {
@@ -44,12 +45,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     }
   }
 
-  List<MatchRecord> _filtered(List<MatchRecord> records) => switch (_filter) {
-    'Player 1' => records.where((record) => record.winner == 0).toList(),
-    'Player 2' => records.where((record) => record.winner == 1).toList(),
-    'Draws' => records.where((record) => record.winner == null).toList(),
-    _ => records,
-  };
+  List<MatchRecord> _filtered(List<MatchRecord> records) {
+    final resultFiltered = switch (_filter) {
+      'Player 1' => records.where((record) => record.winner == 0).toList(),
+      'Player 2' => records.where((record) => record.winner == 1).toList(),
+      'Draws' => records.where((record) => record.winner == null).toList(),
+      _ => records.toList(),
+    };
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return resultFiltered;
+    return resultFiltered.where((record) {
+      final teamNames = [...record.teamOne, ...record.teamTwo].join(' ');
+      return teamNames.toLowerCase().contains(query);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +88,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Widget _buildHistory(BuildContext context, List<MatchRecord> items) {
-    final visibleRecords = _filtered(items).toList()
+    final visibleRecords = _filtered(items)
       ..sort((a, b) => _oldestFirst
           ? a.playedAt.compareTo(b.playedAt)
           : b.playedAt.compareTo(a.playedAt));
@@ -87,6 +96,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         _HistorySummary(records: items),
+        const SizedBox(height: 16),
+        TextField(
+          decoration: const InputDecoration(
+            labelText: 'Search monsters',
+            hintText: 'Enter a monster name',
+            prefixIcon: Icon(Icons.search),
+            border: OutlineInputBorder(),
+          ),
+          onChanged: (value) => setState(() => _query = value),
+        ),
         const SizedBox(height: 16),
         Text(
           'FILTER RESULTS',
@@ -129,9 +148,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         ),
         const SizedBox(height: 8),
         if (visibleRecords.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: Text('No matches for this filter.')),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text(
+                _query.trim().isNotEmpty
+                    ? 'No matches found for that monster.'
+                    : 'No matches for this filter.',
+              ),
+            ),
           )
         else
           for (var i = 0; i < visibleRecords.length; i++) ...[
