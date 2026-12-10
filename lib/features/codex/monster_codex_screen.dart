@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Element;
 
 import '../../domain/character.dart';
 import '../../domain/roster.dart';
