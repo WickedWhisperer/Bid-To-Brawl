@@ -42,7 +42,12 @@ void main() {
         case AuctionPhase.handoff:
           controller.ready();
         case AuctionPhase.bidding:
-          controller.submitBid(1);
+          final current = ui();
+          controller.submitBid(
+            current.auction.canBid(current.bidder)
+                ? current.auction.config.minBid
+                : 0,
+          );
         case AuctionPhase.reveal:
           controller.nextLot();
         case AuctionPhase.finished:
