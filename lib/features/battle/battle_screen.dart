@@ -723,15 +723,20 @@ class _FinalTeamSummary extends StatelessWidget {
                   .where((fighter) => fighter.isAlive)
                   .map((fighter) => fighter.character.name)
                   .join(' · ');
-            Text(
-              'PLAYER ${side + 1}  •  ${battle.totalHp(side)} HP remaining',
-              style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              survivingNames.isEmpty ? 'No monsters remaining' : survivingNames,
-              style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-            ),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PLAYER ${side + 1}  •  ${battle.totalHp(side)} HP remaining',
+                    style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    survivingNames.isEmpty ? 'No monsters remaining' : survivingNames,
+                    style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              );
             }),
           ],
         ],
