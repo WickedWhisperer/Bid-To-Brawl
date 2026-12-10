@@ -78,6 +78,8 @@ void main() {
     );
     await tester.tap(secondCompare);
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1200));
+    await tester.pumpAndSettle();
     expect(find.text('MONSTER COMPARISON'), findsOneWidget);
     expect(find.text('NAME'), findsOneWidget);
     expect(find.text('VALUE'), findsOneWidget);
