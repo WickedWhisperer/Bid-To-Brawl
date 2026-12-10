@@ -15,6 +15,17 @@ const tank = Character(
   baseValue: 30,
 );
 
+const damage = Character(
+  id: 'damage',
+  name: 'Emberwolf',
+  role: Role.damage,
+  maxHp: 80,
+  attack: 18,
+  defense: 4,
+  speed: 9,
+  baseValue: 30,
+);
+
 void main() {
   testWidgets('shows missing roles for the current team', (tester) async {
     await tester.pumpWidget(
@@ -28,8 +39,7 @@ void main() {
   testWidgets('confirms when all roles are represented', (tester) async {
     const team = [
       tank,
-      Character(id: 'damage', name: 'Emberwolf', role: Role.damage,
-        maxHp: 80, attack: 18, defense: 4, speed: 9, baseValue: 30),
+      damage,
       Character(id: 'support', name: 'Solace', role: Role.support,
         maxHp: 90, attack: 8, defense: 7, speed: 6, baseValue: 30),
       Character(id: 'controller', name: 'Nightjar', role: Role.controller,
@@ -41,5 +51,30 @@ void main() {
     );
 
     expect(find.text('You have all four roles covered.'), findsOneWidget);
+  });
+
+  testWidgets('previews the synergy a candidate would unlock', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AuctionTeamNeeds(team: [tank], candidate: damage)),
+      ),
+    );
+
+    expect(
+      find.textContaining('If you win Emberwolf: Vanguard'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('+2 attack'), findsOneWidget);
+  });
+
+  testWidgets('shows active synergies and avoids duplicate unlock notices', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AuctionTeamNeeds(team: [tank, damage], candidate: damage)),
+      ),
+    );
+
+    expect(find.textContaining('Active: Vanguard'), findsOneWidget);
+    expect(find.textContaining('will not unlock a new synergy'), findsOneWidget);
   });
 }
