@@ -70,17 +70,14 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MonsterCodexScreen()));
     await tester.tap(find.byKey(const ValueKey('compare-tidebreaker')));
     await tester.pumpAndSettle();
-    final secondCompare = find.byKey(const ValueKey('compare-quarry'));
-    await tester.scrollUntilVisible(
-      secondCompare,
-      360,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(secondCompare);
+    final list = find.byType(ListView);
+    await tester.drag(list, const Offset(0, -700));
     await tester.pumpAndSettle();
+    final secondCompare = find.byKey(const ValueKey('compare-quarry'));
+    expect(secondCompare, findsOneWidget);
     await tester.tap(secondCompare);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('MONSTER COMPARISON'));
+    await tester.drag(list, const Offset(0, 1000));
     await tester.pumpAndSettle();
     expect(find.text('MONSTER COMPARISON'), findsOneWidget);
     expect(find.text('NAME'), findsOneWidget);
