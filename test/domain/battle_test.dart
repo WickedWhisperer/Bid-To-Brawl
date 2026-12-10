@@ -399,7 +399,6 @@ void main() {
 
 
   test('battle performance totals damage and healing and identifies the MVP', () {
-    final state = BattleState.start(team('a'), team('b'));
     final events = [
       const BattleEvent(
         type: BattleEventType.attack,
@@ -443,7 +442,6 @@ void main() {
   });
 
   test('battle performance has no MVP when no damage was dealt', () {
-    final state = BattleState.start(team('a'), team('b'));
     expect(
       BattlePerformance.topDamageDealer(const []),
       isNull,
