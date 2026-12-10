@@ -4,8 +4,16 @@ import '../../domain/character.dart';
 import '../../domain/roster.dart';
 import '../widgets/character_portrait.dart';
 
-class MonsterCodexScreen extends StatelessWidget {
+class MonsterCodexScreen extends StatefulWidget {
   const MonsterCodexScreen({super.key});
+
+  @override
+  State<MonsterCodexScreen> createState() => _MonsterCodexScreenState();
+}
+
+class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
+  String _query = '';
+  Role? _roleFilter;
 
   static const _signatureMoves = <String, String>{
     'tidebreaker': 'Tidal Break — sweeps forward in a rising water arc.',
@@ -38,6 +46,12 @@ class MonsterCodexScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final query = _query.trim().toLowerCase();
+    final filteredRoster = roster.where((character) {
+      final matchesName = character.name.toLowerCase().contains(query);
+      final matchesRole = _roleFilter == null || character.role == _roleFilter;
+      return matchesName && matchesRole;
+    }).toList();
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
@@ -60,7 +74,45 @@ class MonsterCodexScreen extends StatelessWidget {
             style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 14),
-          for (final character in roster) ...[
+          TextField(
+            decoration: const InputDecoration(
+              labelText: 'Search monsters',
+              hintText: 'Enter a monster name',
+              prefixIcon: Icon(Icons.search),
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: 12),
+          Text('FILTER BY ROLE', style: text.labelMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+          )),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('All'),
+                selected: _roleFilter == null,
+                onSelected: (_) => setState(() => _roleFilter = null),
+              ),
+              for (final role in Role.values)
+                ChoiceChip(
+                  label: Text(role.name[0].toUpperCase() + role.name.substring(1)),
+                  selected: _roleFilter == role,
+                  onSelected: (_) => setState(() => _roleFilter = role),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (filteredRoster.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: Text('No monsters match your search.')),
+            ),
+          for (final character in filteredRoster) ...[
             _MonsterEntry(
               character: character,
               personality: _personalities[character.id]!,
