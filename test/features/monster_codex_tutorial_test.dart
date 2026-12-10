@@ -75,6 +75,8 @@ void main() {
     await tester.pumpAndSettle();
     final secondCompare = find.byKey(const ValueKey('compare-quarry'));
     expect(secondCompare, findsOneWidget);
+    await tester.ensureVisible(secondCompare);
+    await tester.pumpAndSettle();
     await tester.tap(secondCompare);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('MONSTER COMPARISON'));
