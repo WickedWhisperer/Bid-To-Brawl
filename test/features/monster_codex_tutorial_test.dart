@@ -68,7 +68,10 @@ void main() {
 
   testWidgets('Codex compares two selected monsters side by side', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: MonsterCodexScreen()));
-    await tester.tap(find.byKey(const ValueKey('compare-tidebreaker')));
+    final firstCompare = find.byKey(const ValueKey('compare-tidebreaker'));
+    await tester.ensureVisible(firstCompare);
+    await tester.pumpAndSettle();
+    await tester.tap(firstCompare);
     await tester.pumpAndSettle();
     final list = find.byType(ListView);
     await tester.drag(list, const Offset(0, -700));
