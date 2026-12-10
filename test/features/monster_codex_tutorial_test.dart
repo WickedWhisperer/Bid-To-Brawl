@@ -67,23 +67,21 @@ void main() {
   });
 
   testWidgets('Codex compares two selected monsters side by side', (tester) async {
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(const MaterialApp(home: MonsterCodexScreen()));
     final firstCompare = find.byKey(const ValueKey('compare-tidebreaker'));
-    await tester.ensureVisible(firstCompare);
-    await tester.pumpAndSettle();
-    await tester.tap(firstCompare);
-    await tester.pumpAndSettle();
-    final list = find.byType(ListView);
-    await tester.drag(list, const Offset(0, -700));
-    await tester.pumpAndSettle();
     final secondCompare = find.byKey(const ValueKey('compare-quarry'));
+    expect(firstCompare, findsOneWidget);
     expect(secondCompare, findsOneWidget);
-    await tester.ensureVisible(secondCompare);
+
+    await tester.tap(firstCompare);
     await tester.pumpAndSettle();
     await tester.tap(secondCompare);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('MONSTER COMPARISON'));
-    await tester.pumpAndSettle();
+
     expect(find.text('MONSTER COMPARISON'), findsOneWidget);
     expect(find.text('NAME'), findsOneWidget);
     expect(find.text('VALUE'), findsOneWidget);
