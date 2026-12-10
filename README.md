@@ -9,7 +9,7 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Character auction:** players secretly submit bids during alternating turns. The auction reveals the winner and assigns the character to that player's team.
 - **Team building:** collect characters with Tank, Damage, Support, and Controller roles.
 - **Team synergies:** role combinations provide small team bonuses.
-- **Turn-based battles:** fighters act according to their speed; the upcoming turn queue shows player, monster, position, and speed so both players can plan ahead. Fighters use attacks, abilities, healing, shields, and status effects.
+- **Turn-based battles:** fighters act according to their speed; the upcoming turn queue shows player, monster, position, and speed so both players can plan ahead. Fighters use attacks, abilities, healing, shields, and status effects. After a match, players can immediately rematch with the same teams.
 - **Monster Codex:** all eight monsters, stats, roles, elements, abilities, personalities and signature moves.
 - **Quick tutorial:** a skippable four-step guide to auctions, team roles, elemental matchups and individual turns.
 - **Battle presentation:** the Flame arena gives each monster a distinct attack motion and elemental trail, alongside hit feedback, floating combat text and sound effects.
