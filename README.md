@@ -10,8 +10,14 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Team building:** collect characters with Tank, Damage, Support, and Controller roles.
 - **Team synergies:** role combinations provide small team bonuses.
 - **Turn-based battles:** fighters act according to their speed and use attacks, abilities, healing, shields, and status effects.
-- **Battle presentation:** the arena is rendered with Flame, including character sprites, idle movement, hit feedback, floating combat text, and sound effects.
+- **Monster Codex:** all eight monsters, stats, roles, elements, abilities, personalities and signature moves.
+- **Quick tutorial:** a skippable four-step guide to auctions, team roles, elemental matchups and individual turns.
+- **Battle presentation:** the Flame arena gives each monster a distinct attack motion and elemental trail, alongside hit feedback, floating combat text and sound effects.
 - **Match history:** completed matches can be saved locally on the device.
+
+## Free asset research
+
+See [ASSET_SOURCES.md](ASSET_SOURCES.md) for CC0 character/effect packs, sound-effect libraries and loopable fantasy soundtrack candidates. Third-party audio is not bundled until its exact file and license have been checked.
 
 ## Tech stack
 
