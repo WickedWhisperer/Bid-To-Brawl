@@ -22,7 +22,7 @@ void main() {
     final a = newAuction().resolve([30, 20]);
     expect(a.lastResult!.winner, 0);
     expect(a.lastResult!.price, 30);
-    expect(a.credits, [70, 100]);
+    expect(a.credits, [90, 120]);
     expect(a.teams[0].length, 1);
     expect(a.teams[1], isEmpty);
   });
@@ -49,8 +49,8 @@ void main() {
   });
 
   test('must keep credits for the remaining empty slots', () {
-    expect(() => newAuction().resolve([99, 10]), throwsArgumentError);
-    expect(() => newAuction().resolve([98, 10]), returnsNormally);
+    expect(() => newAuction().resolve([111, 10]), throwsArgumentError);
+    expect(() => newAuction().resolve([110, 10]), returnsNormally);
   });
 
   test('players may pass, but nonzero bids must meet the minimum', () {
@@ -60,7 +60,7 @@ void main() {
   test('a full auction ends with 3 characters each', () {
     var a = newAuction();
     while (!a.isFinished) {
-      a = a.resolve([a.canBid(0) ? 1 : 0, a.canBid(1) ? 1 : 0]);
+      a = a.resolve([a.canBid(0) ? a.config.minBid : 0, a.canBid(1) ? a.config.minBid : 0]);
     }
     expect(a.teams[0].length, 3);
     expect(a.teams[1].length, 3);
