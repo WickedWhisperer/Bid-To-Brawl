@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart' show Scrollable;
+import 'package:material_ui/material_ui.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bid_to_brawl/data/history_storage.dart';
