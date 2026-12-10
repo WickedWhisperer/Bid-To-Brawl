@@ -651,15 +651,32 @@ class _Report extends StatefulWidget {
 
 class _ReportState extends State<_Report> {
   bool _done = false;
+  BattleEvent? _currentEvent;
 
   // Created once per action (thanks to the key) so a rebuild never restarts it.
   late final BattleArena _arena = BattleArena(
     before: widget.before,
     events: widget.events,
+    onEvent: (event) {
+      if (mounted) setState(() => _currentEvent = event);
+    },
     onFinished: () {
       if (mounted) setState(() => _done = true);
     },
   );
+
+  Color _eventColor(BuildContext context, BattleEvent? event) {
+    if (event == null) return Theme.of(context).colorScheme.primary;
+    if (event.matchup == ElementalMatchup.strong) return Colors.amber;
+    if (event.matchup == ElementalMatchup.weak) return Colors.lightBlueAccent;
+    return switch (event.type) {
+      BattleEventType.mend => Colors.lightGreenAccent,
+      BattleEventType.stun || BattleEventType.stunned => Colors.purpleAccent,
+      BattleEventType.knockedOut => Colors.redAccent,
+      BattleEventType.defend || BattleEventType.shieldWall => Colors.lightBlueAccent,
+      _ => Theme.of(context).colorScheme.primary,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -667,9 +684,35 @@ class _ReportState extends State<_Report> {
       children: [
         Expanded(child: GameWidget(game: _arena)),
         const SizedBox(height: 8),
-        // A short text log of the same events, for reading along.
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: Container(
+            key: ValueKey(_currentEvent),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: _eventColor(context, _currentEvent).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _eventColor(context, _currentEvent).withValues(alpha: 0.55),
+              ),
+            ),
+            child: Text(
+              _currentEvent == null
+                  ? 'THE ARENA AWAKENS'
+                  : describeEvent(_currentEvent!, widget.battle),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: _eventColor(context, _currentEvent),
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // The complete match-to-date log remains available beneath the live narration.
         SizedBox(
-          height: 90,
+          height: 72,
           child: ListView(
             children: [
               for (final e in widget.eventLog)

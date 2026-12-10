@@ -161,11 +161,13 @@ class BattleArena extends FlameGame {
     required this.before,
     required this.events,
     required this.onFinished,
+    required this.onEvent,
   });
 
   final BattleState before;
   final List<BattleEvent> events;
   final VoidCallback onFinished;
+  final void Function(BattleEvent event) onEvent;
 
   final List<List<FighterSprite>> _sprites = [[], []];
   int _nextEvent = 0;
@@ -357,6 +359,7 @@ class BattleArena extends FlameGame {
 
     if (_nextEvent < events.length) {
       final event = events[_nextEvent++];
+      onEvent(event);
       _play(event);
       _wait = _pause(event);
     } else {
