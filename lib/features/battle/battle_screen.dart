@@ -303,7 +303,7 @@ class _TurnQueue extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            'NEXT',
+            'TURN ORDER',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: colors.onSurfaceVariant,
                   fontWeight: FontWeight.bold,
@@ -335,8 +335,9 @@ class _TurnQueue extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        'P${upcoming[i].side + 1} '
-                        '${battle.teams[upcoming[i].side][upcoming[i].index].character.name}',
+                        '${i + 1}. P${upcoming[i].side + 1} '
+                        '${battle.teams[upcoming[i].side][upcoming[i].index].character.name}'
+                        ' · SPD ${battle.teams[upcoming[i].side][upcoming[i].index].character.speed}',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               fontWeight: i == 0 ? FontWeight.bold : null,
                             ),
