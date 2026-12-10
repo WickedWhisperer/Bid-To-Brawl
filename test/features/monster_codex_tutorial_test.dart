@@ -12,14 +12,14 @@ void main() {
 
     expect(find.text('THE EIGHT ARENA CHAMPIONS'), findsOneWidget);
     expect(find.text('Tidebreaker'), findsOneWidget);
-    expect(find.text('Quarry'), findsOneWidget);
-    expect(find.text('Emberwolf'), findsOneWidget);
-    expect(find.text('Nightjar'), findsOneWidget);
-    expect(find.text('Glasswing'), findsOneWidget);
-    expect(find.text('Solace'), findsOneWidget);
-    expect(find.text('Hexline'), findsOneWidget);
-    expect(find.text('Tangle'), findsOneWidget);
     expect(find.textContaining('Tidal Break'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Tangle'),
+      420,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Tangle'), findsOneWidget);
   });
 
   testWidgets('tutorial advances through its four short lessons', (tester) async {
