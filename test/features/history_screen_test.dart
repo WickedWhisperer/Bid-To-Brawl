@@ -157,4 +157,49 @@ void main() {
     expect(find.text('No matches yet. Play one!'), findsOneWidget);
     expect(await storage.load(), isEmpty);
   });
+
+  testWidgets('history can be filtered by date range', (tester) async {
+    final now = DateTime.now();
+    final recent = MatchRecord(
+      playedAt: now.subtract(const Duration(days: 2)),
+      winner: 0,
+      rounds: 5,
+      teamOne: const ['Tidebreaker'],
+      teamTwo: const ['Quarry'],
+    );
+    final older = MatchRecord(
+      playedAt: now.subtract(const Duration(days: 20)),
+      winner: 1,
+      rounds: 8,
+      teamOne: const ['Emberwolf'],
+      teamTwo: const ['Nightjar'],
+    );
+    final storage = MemoryHistoryStorage([
+      jsonEncode(recent.toJson()),
+      jsonEncode(older.toJson()),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          historyStorageProvider.overrideWithValue(storage),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(find.text('Player 2 won'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Last 7 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(find.text('Player 2 won'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Last 30 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(find.text('Player 2 won'), findsOneWidget);
+  });
 }
