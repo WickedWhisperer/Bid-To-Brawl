@@ -86,7 +86,6 @@ class BattlePerformance {
 
   /// Returns the highest damage dealer; ties go to the first fighter in the log.
   static ({int side, int index, int amount})? topDamageDealer(
-    List<List<Fighter>> teams,
     List<BattleEvent> events,
   ) {
     final totals = <(int, int), int>{};
