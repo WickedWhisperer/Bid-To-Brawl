@@ -32,6 +32,11 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('MATCH HISTORY'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('MATCH HISTORY'));
     await tester.pumpAndSettle();
 
