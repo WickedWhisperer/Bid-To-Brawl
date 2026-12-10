@@ -11,7 +11,7 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Auction team guidance:** during each private bid, see your drafted roles and which roles are still missing.
 - **Team synergies:** role combinations provide small team bonuses.
 - **Turn-based battles:** a readable battle log keeps the full action history visible as the fight progresses. Fighters act according to their speed; the upcoming turn queue shows player, monster, position, and speed so both players can plan ahead. Fighters use attacks, abilities, healing, shields, and status effects. After a match, players see a recap of the battle length, each team's remaining HP and surviving monsters, and can immediately rematch with the same teams.
-- **Monster Codex:** all eight monsters, stats, roles, elements, abilities, personalities and signature moves.
+- **Monster Codex:** all eight monsters, stats, roles, elements, abilities, personalities and signature moves, with name search and role filters.
 - **Quick tutorial:** a skippable four-step guide to auctions, team roles, elemental matchups and individual turns.
 - **Battle presentation:** the Flame arena gives each monster a distinct attack motion and elemental trail. A live narration banner announces each action in sync with its animation, while the full action history stays visible below; hit feedback, floating combat text and sound effects reinforce key moments.
 - **Audio settings:** toggle battle sound effects, adjust their volume, and preview all six effects; preferences are saved locally.

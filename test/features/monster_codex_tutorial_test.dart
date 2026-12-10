@@ -22,6 +22,26 @@ void main() {
     expect(find.text('Tangle'), findsOneWidget);
   });
 
+  testWidgets('Codex search and role filter narrow the monster list', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: MonsterCodexScreen()),
+    );
+
+    await tester.enterText(find.byType(TextField), 'night');
+    await tester.pumpAndSettle();
+    expect(find.text('Nightjar'), findsOneWidget);
+    expect(find.text('Tidebreaker'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Support'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Glasswing'), findsOneWidget);
+    expect(find.text('Solace'), findsOneWidget);
+    expect(find.text('Emberwolf'), findsNothing);
+  });
+
   testWidgets('tutorial advances through its four short lessons', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: TutorialScreen()),
