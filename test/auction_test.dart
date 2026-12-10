@@ -17,6 +17,12 @@ void main() {
     expect(state.credits, [120, 120]);
   });
 
+  test('recap calculates each player\'s total auction spend', () {
+    var auction = newAuction().resolve([30, 20]).resolve([10, 15]);
+    expect(auctionCreditsSpent(auction, 0), 30);
+    expect(auctionCreditsSpent(auction, 1), 35);
+  });
+
   test('starts with 6 lots and 120 credits each', () {
     final a = newAuction();
     expect(a.lots.length, 6);
