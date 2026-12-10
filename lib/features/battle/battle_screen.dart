@@ -38,9 +38,10 @@ String describeEvent(BattleEvent e, BattleState battle) {
       : name(e.targetSide!, e.targetIndex!);
 
   return switch (e.type) {
-    BattleEventType.attack => '$actor hits $target for ${e.amount}',
+    BattleEventType.attack =>
+      '$actor hits $target for ${e.amount}${_matchupNote(e.matchup)}',
     BattleEventType.powerStrike =>
-      '$actor power-strikes $target for ${e.amount}',
+      '$actor power-strikes $target for ${e.amount}${_matchupNote(e.matchup)}',
     BattleEventType.mend => '$actor heals $target for ${e.amount}',
     BattleEventType.stun => '$actor stuns $target',
     BattleEventType.stunned => '$actor is stunned and loses its turn',
@@ -49,6 +50,12 @@ String describeEvent(BattleEvent e, BattleState battle) {
     BattleEventType.knockedOut => '$actor is knocked out!',
   };
 }
+
+String _matchupNote(ElementalMatchup matchup) => switch (matchup) {
+  ElementalMatchup.strong => ' • SUPER EFFECTIVE',
+  ElementalMatchup.weak => ' • RESISTED',
+  ElementalMatchup.neutral => '',
+};
 
 class BattleScreen extends ConsumerWidget {
   const BattleScreen({super.key});
@@ -161,8 +168,8 @@ class _FighterBar extends StatelessWidget {
           children: [
             Text(
               fighter.isAlive
-                  ? '${c.name}  ${fighter.hp}/${c.maxHp}'
-                  : '${c.name}  KO',
+                  ? '${c.element.symbol} ${c.name}  ${fighter.hp}/${c.maxHp}'
+                  : '${c.element.symbol} ${c.name}  KO',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             LinearProgressIndicator(value: fighter.hp / c.maxHp),
@@ -200,7 +207,7 @@ class _ChoosingState extends State<_Choosing> {
     return Column(children:[
       Text('Player ${widget.side+1}: ${fighter.character.name} turn',style:Theme.of(context).textTheme.titleLarge),
       const SizedBox(height:12),
-      Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[CharacterPortrait(character:fighter.character,size:82),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(fighter.character.name,style:Theme.of(context).textTheme.titleMedium),Text('${fighter.character.role.name.toUpperCase()}  •  ${fighter.hp}/${fighter.character.maxHp} HP'),Text('Speed ${fighter.character.speed}  •  Ability: ${abilityName(fighter.character.role)}')]))]))),
+      Card(child:Padding(padding:const EdgeInsets.all(16),child:Row(children:[CharacterPortrait(character:fighter.character,size:82),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(fighter.character.name,style:Theme.of(context).textTheme.titleMedium),Text('${fighter.character.element.symbol} ${fighter.character.element.label.toUpperCase()}  •  ${fighter.character.role.name.toUpperCase()}  •  ${fighter.hp}/${fighter.character.maxHp} HP'),Text('Speed ${fighter.character.speed}  •  Ability: ${abilityName(fighter.character.role)}')]))]))),
       const SizedBox(height:16),
       Wrap(spacing:8,runSpacing:8,children:[for(final option in ActionType.values) ChoiceChip(label:Text(_optionLabel(option,fighter)),selected:_type==option,onSelected:option==ActionType.ability&&!_battle.canUseAbility(widget.side,widget.fighterIndex)?null:(_)=>_pick(option))]),
       if(kind!=TargetKind.none) ...[const SizedBox(height:14),Text(kind==TargetKind.ally?'Choose an ally':'Choose an enemy'),Wrap(spacing:8,children:[for(final i in targets) ChoiceChip(label:Text(_battle.teams[targetSide][i].character.name),selected:_target==i,onSelected:(_)=>setState(()=>_target=i))])],
