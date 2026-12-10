@@ -15,13 +15,17 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Quick tutorial:** a skippable four-step guide to auctions, team roles, elemental matchups and individual turns.
 - **Battle presentation:** the Flame arena gives each monster a distinct attack motion and elemental trail. A live narration banner announces each action in sync with its animation, while the full action history stays visible below; hit feedback, floating combat text and sound effects reinforce key moments.
 - **Screen transitions:** home, auction, and battle navigation use a shared short fade-and-slide transition for a smoother, consistent feel.
-- **UI polish:** battle team panels adapt to narrow screens, active fighters and health bars animate smoothly, and auction monster cards scale down on compact devices.
+- **UI polish:** a shared dark arena theme now unifies typography, layered surfaces, buttons, inputs, chips, dialogs and progress indicators. Monster portraits use illuminated frames, the game hub has a stronger hero treatment, and player handoffs use player-colored presentation cards. Battle team panels adapt to narrow screens, active fighters and health bars animate smoothly, and auction monster cards scale down on compact devices.
 - **Audio settings:** toggle battle sound effects, adjust their volume, and preview all six effects; preferences are saved locally.
 - **Match history:** completed matches are saved locally, with win/draw totals, player win rates, average match length, result filters, 7-day and 30-day date filters, monster-name search, newest/oldest sorting, and a recent-match list; clearing records requires confirmation.
 
 ## Free asset research
 
 See [ASSET_SOURCES.md](ASSET_SOURCES.md) for CC0 character/effect packs, sound-effect libraries and loopable fantasy soundtrack candidates. Third-party audio is not bundled until its exact file and license have been checked.
+
+## Visual direction
+
+The interface follows Flutter Material 3 theming and the layered game-UI approach used in the [Flutter Casual Games Toolkit](https://flutter.dev/games) and [Flame GameWidget overlays](https://docs.flame-engine.org/latest/flame/game_widget.html). The battle arena remains an original Flame-rendered scene; these references inform presentation patterns rather than copied art or layouts.
 
 ## Tech stack
 
