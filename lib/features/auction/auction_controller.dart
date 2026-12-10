@@ -57,15 +57,41 @@ class AuctionController extends Notifier<AuctionUiState> {
   void newGame() => state = _freshGame();
 
   /// The current bidder has the phone and is ready.
-  void ready() => state = state.copyWith(phase: AuctionPhase.bidding);
+  void ready() {
+    if (state.phase != AuctionPhase.handoff) {
+      throw StateError('A player can only get ready during handoff.');
+    }
+    state = state.copyWith(phase: AuctionPhase.bidding);
+  }
 
   /// The current bidder locks in [amount].
   void submitBid(int amount) {
-    final bids = List<int>.of(state.bids)..[state.bidder] = amount;
-    final next = state.bidder + 1;
+    if (state.phase != AuctionPhase.bidding) {
+      throw StateError('A bid can only be submitted during bidding.');
+    }
+
+    final auction = state.auction;
+    final bidder = state.bidder;
+    if (bidder < 0 || bidder > 1) {
+      throw StateError('The current bidder is invalid.');
+    }
+
+    if (auction.canBid(bidder)) {
+      if (amount != 0 &&
+          (amount < auction.config.minBid || amount > auction.maxBid(bidder))) {
+        throw ArgumentError(
+          'Bid must be 0 (pass) or between ${auction.config.minBid} and ${auction.maxBid(bidder)}.',
+        );
+      }
+    } else if (amount != 0) {
+      throw ArgumentError('A player with a full team must pass.');
+    }
+
+    final bids = List<int>.of(state.bids)..[bidder] = amount;
+    final next = bidder + 1;
 
     // Player 2 still has to bid (and is allowed to).
-    if (next < 2 && state.auction.canBid(next)) {
+    if (next < 2 && auction.canBid(next)) {
       state = state.copyWith(
         bids: bids,
         bidder: next,
@@ -76,7 +102,7 @@ class AuctionController extends Notifier<AuctionUiState> {
 
     // Everyone who can bid has bid: sell the lot.
     state = state.copyWith(
-      auction: state.auction.resolve(bids),
+      auction: auction.resolve(bids),
       bids: const [0, 0],
       phase: AuctionPhase.reveal,
     );
@@ -84,6 +110,10 @@ class AuctionController extends Notifier<AuctionUiState> {
 
   /// Move on after the reveal.
   void nextLot() {
+    if (state.phase != AuctionPhase.reveal) {
+      throw StateError('The next lot is only available after a reveal.');
+    }
+
     final auction = state.auction;
     if (auction.isFinished) {
       state = state.copyWith(phase: AuctionPhase.finished);
