@@ -8,14 +8,15 @@ import '../auction/auction_controller.dart';
 enum BattlePhase { handoff, choosing, report, over }
 
 class BattleUiState {
-  const BattleUiState({required this.battle,required this.before,required this.phase,required this.side,required this.events});
+  const BattleUiState({required this.battle,required this.before,required this.phase,required this.side,required this.events,required this.eventLog});
   final BattleState battle;
   final BattleState before;
   final BattlePhase phase;
   final int side;
   final List<BattleEvent> events;
+  final List<BattleEvent> eventLog;
   int get activeIndex => battle.activeTurn?.index ?? 0;
-  BattleUiState copyWith({BattleState? battle,BattleState? before,BattlePhase? phase,int? side,List<BattleEvent>? events}) => BattleUiState(battle:battle??this.battle,before:before??this.before,phase:phase??this.phase,side:side??this.side,events:events??this.events);
+  BattleUiState copyWith({BattleState? battle,BattleState? before,BattlePhase? phase,int? side,List<BattleEvent>? events,List<BattleEvent>? eventLog}) => BattleUiState(battle:battle??this.battle,before:before??this.before,phase:phase??this.phase,side:side??this.side,events:events??this.events,eventLog:eventLog??this.eventLog);
 }
 
 class BattleController extends Notifier<BattleUiState> {
@@ -25,7 +26,7 @@ class BattleController extends Notifier<BattleUiState> {
     final teams=ref.read(auctionControllerProvider).auction.teams;
     final battle=BattleState.start(applySynergies(teams[0]),applySynergies(teams[1]));
     final first=battle.activeTurn!;
-    return BattleUiState(battle:battle,before:battle,phase:BattlePhase.handoff,side:first.side,events:const[]);
+    return BattleUiState(battle:battle,before:battle,phase:BattlePhase.handoff,side:first.side,events:const[],eventLog:const[]);
   }
   void start()=>state=_freshBattle();
   void ready() {
@@ -39,7 +40,7 @@ class BattleController extends Notifier<BattleUiState> {
     final before=state.battle;
     final actor=before.activeTurn!;
     final result=before.resolveTurn(action);
-    state=state.copyWith(before:before,battle:result.state,events:result.events,phase:BattlePhase.report,side:actor.side);
+    state=state.copyWith(before:before,battle:result.state,events:result.events,eventLog:[...state.eventLog,...result.events],phase:BattlePhase.report,side:actor.side);
   }
   void nextRound() {
     final battle=state.battle;
