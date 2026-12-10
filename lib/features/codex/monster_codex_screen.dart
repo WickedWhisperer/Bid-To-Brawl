@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Element;
 
 import '../../domain/character.dart';
 import '../../domain/roster.dart';
@@ -14,6 +14,7 @@ class MonsterCodexScreen extends StatefulWidget {
 class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
   String _query = '';
   Role? _roleFilter;
+  Element? _elementFilter;
 
   static const _signatureMoves = <String, String>{
     'tidebreaker': 'Tidal Break — sweeps forward in a rising water arc.',
@@ -50,7 +51,9 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
     final filteredRoster = roster.where((character) {
       final matchesName = character.name.toLowerCase().contains(query);
       final matchesRole = _roleFilter == null || character.role == _roleFilter;
-      return matchesName && matchesRole;
+      final matchesElement =
+          _elementFilter == null || character.element == _elementFilter;
+      return matchesName && matchesRole && matchesElement;
     }).toList();
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
@@ -61,7 +64,7 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           Text(
-            'THE EIGHT ARENA CHAMPIONS',
+            'ARENA CHAMPIONS',
             style: text.labelLarge?.copyWith(
               color: colors.primary,
               letterSpacing: 1.5,
@@ -103,6 +106,30 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
                   label: Text(role.name[0].toUpperCase() + role.name.substring(1)),
                   selected: _roleFilter == role,
                   onSelected: (_) => setState(() => _roleFilter = role),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('FILTER BY ELEMENT', style: text.labelMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+          )),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              ChoiceChip(
+                label: const Text('All'),
+                selected: _elementFilter == null,
+                onSelected: (_) => setState(() => _elementFilter = null),
+              ),
+              for (final element in Element.values)
+                ChoiceChip(
+                  label: Text('${element.symbol} ${element.label}'),
+                  selected: _elementFilter == element,
+                  onSelected: (_) => setState(() => _elementFilter = element),
                 ),
             ],
           ),

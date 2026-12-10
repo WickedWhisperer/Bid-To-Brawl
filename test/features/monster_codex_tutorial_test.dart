@@ -10,7 +10,7 @@ void main() {
       const MaterialApp(home: MonsterCodexScreen()),
     );
 
-    expect(find.text('THE EIGHT ARENA CHAMPIONS'), findsOneWidget);
+    expect(find.text('ARENA CHAMPIONS'), findsOneWidget);
     expect(find.text('Tidebreaker'), findsOneWidget);
     expect(find.textContaining('Tidal Break'), findsOneWidget);
 
@@ -44,6 +44,25 @@ void main() {
 
     expect(find.text('Glasswing'), findsOneWidget);
     expect(find.text('Solace'), findsOneWidget);
+    expect(find.text('Emberwolf'), findsNothing);
+  });
+
+  testWidgets('Codex element filter narrows the monster list', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: MonsterCodexScreen()),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '🔥 Fire'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Emberwolf'), findsOneWidget);
+    expect(find.text('Nightjar'), findsNothing);
+    expect(find.text('Tidebreaker'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '💧 Water'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidebreaker'), findsOneWidget);
     expect(find.text('Emberwolf'), findsNothing);
   });
 
