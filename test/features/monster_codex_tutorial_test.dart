@@ -68,14 +68,15 @@ void main() {
 
   testWidgets('Codex compares two selected monsters side by side', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: MonsterCodexScreen()));
-    await tester.tap(find.text('Compare').first);
+    await tester.tap(find.byKey(const ValueKey('compare-tidebreaker')));
     await tester.pumpAndSettle();
+    final secondCompare = find.byKey(const ValueKey('compare-quarry'));
     await tester.scrollUntilVisible(
-      find.text('Quarry'),
+      secondCompare,
       360,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Compare').first);
+    await tester.tap(secondCompare);
     await tester.pumpAndSettle();
     expect(find.text('MONSTER COMPARISON'), findsOneWidget);
     expect(find.text('NAME'), findsOneWidget);
