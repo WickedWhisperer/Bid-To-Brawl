@@ -18,6 +18,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _filter = 'All';
+  bool _oldestFirst = false;
 
   Future<void> _confirmClear(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -78,7 +79,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Widget _buildHistory(BuildContext context, List<MatchRecord> items) {
-    final visibleRecords = _filtered(items);
+    final visibleRecords = _filtered(items)
+      ..sort((a, b) => _oldestFirst
+          ? a.playedAt.compareTo(b.playedAt)
+          : b.playedAt.compareTo(a.playedAt));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
@@ -105,12 +109,23 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        Text(
-          'RECENT MATCHES',
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.bold,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'RECENT MATCHES',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() => _oldestFirst = !_oldestFirst),
+              icon: Icon(_oldestFirst ? Icons.arrow_upward : Icons.arrow_downward),
+              label: Text(_oldestFirst ? 'Oldest first' : 'Newest first'),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         if (visibleRecords.isEmpty)
