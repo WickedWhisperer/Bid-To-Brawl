@@ -47,6 +47,19 @@ void main() {
     expect(find.text('Player 2 won'), findsOneWidget);
     expect(find.text('Draw'), findsOneWidget);
     expect(find.textContaining('Tidebreaker'), findsNWidgets(3));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Player 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(find.text('Player 2 won'), findsNothing);
+    expect(find.text('Draw'), findsNothing);
+    expect(find.text('3'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Draws'));
+    await tester.pumpAndSettle();
+    expect(find.text('Draw'), findsOneWidget);
+    expect(find.text('Player 1 won'), findsNothing);
+    expect(find.text('No matches for this filter.'), findsNothing);
   });
 
   testWidgets('clearing history requires confirmation', (tester) async {
