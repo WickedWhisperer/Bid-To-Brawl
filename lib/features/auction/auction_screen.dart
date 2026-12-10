@@ -10,7 +10,6 @@ import '../widgets/handoff_view.dart';
 import '../../domain/auction.dart';
 import '../../domain/character.dart';
 import 'auction_controller.dart';
-import '../widgets/app_page_route.dart';
 
 class AuctionScreen extends ConsumerWidget {
   const AuctionScreen({super.key});
