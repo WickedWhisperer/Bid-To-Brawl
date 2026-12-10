@@ -328,6 +328,71 @@ void main() {
     expect(result.events.first.amount, preview);
     expect(result.state.teams[0][1].hp, 100);
   });
+
+  test('a knockout removes the fighter from the remaining turn queue', () {
+    final state = BattleState.start(
+      [hero('fast', speed: 10)],
+      [hero('fragile', hp: 1, speed: 1)],
+    );
+
+    final result = state.resolveTurn(attack(0));
+
+    expect(result.state.teams[1][0].hp, 0);
+    expect(result.state.activeTurn, isNull);
+    expect(result.state.isOver, true);
+    expect(result.state.winner, 0);
+    expect(
+      result.events.any((event) => event.type == BattleEventType.knockedOut),
+      true,
+    );
+  });
+
+  test('equal-speed turn order alternates which side acts first', () {
+    var state = BattleState.start(
+      [hero('a0'), hero('a1')],
+      [hero('b0'), hero('b1')],
+    );
+
+    expect(state.activeTurn, (side: 1, index: 0));
+    for (var i = 0; i < 4; i++) {
+      state = state.resolveTurn(defend).state;
+    }
+
+    expect(state.round, 2);
+    expect(state.activeTurn, (side: 0, index: 0));
+  });
+
+  test('mending a full-health ally previews and reports zero healing', () {
+    final state = BattleState.start(
+      [
+        hero('healer', role: Role.support, speed: 10),
+        hero('healthy', speed: 1),
+      ],
+      [hero('enemy', speed: 5), hero('enemy2', speed: 4)],
+    );
+
+    expect(state.previewHealing(side: 0, target: 1), 0);
+    final result = state.resolveTurn(ability(1));
+
+    expect(result.events.single.type, BattleEventType.mend);
+    expect(result.events.single.amount, 0);
+    expect(result.state.teams[0][1].hp, 100);
+  });
+
+  test('a stunned fighter cannot submit an action instead of skipping', () {
+    var state = BattleState.start(
+      [hero('controller', role: Role.controller, speed: 10)],
+      [hero('target', speed: 1)],
+    );
+    state = state.resolveTurn(ability(0)).state;
+
+    expect(
+      () => state.resolveTurn(defend),
+      throwsArgumentError,
+    );
+    expect(state.teams[1][0].stunned, true);
+  });
+
 }
 
 
