@@ -143,9 +143,7 @@ class AuctionState {
     if (teams[0].length != teams[1].length) {
       return teams[0].length < teams[1].length ? 0 : 1;
     }
-    // Tie 2: teams are equal, so alternate. Equal teams only happen on even
-    // Alternate the winner on every tied lot so equal bids distribute
-    // the roster evenly between the two players.
-    return lotIndex % 2;
+    // Tie 2: teams are equal, so alternate on each pair of lots.
+    return (lotIndex ~/ 2) % 2;
   }
 }
