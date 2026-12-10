@@ -14,7 +14,7 @@ Players take turns bidding for characters, build their teams, and battle using c
 - **Quick tutorial:** a skippable four-step guide to auctions, team roles, elemental matchups and individual turns.
 - **Battle presentation:** the Flame arena gives each monster a distinct attack motion and elemental trail, alongside hit feedback, floating combat text and sound effects.
 - **Audio settings:** toggle battle sound effects, adjust their volume, and preview all six effects; preferences are saved locally.
-- **Match history:** completed matches are saved locally, with a win/draw summary, result filters, monster-name search, newest/oldest sorting, and a recent-match list; clearing records requires confirmation.
+- **Match history:** completed matches are saved locally, with a win/draw summary, result filters, 7-day and 30-day date filters, monster-name search, newest/oldest sorting, and a recent-match list; clearing records requires confirmation.
 
 ## Free asset research
 
