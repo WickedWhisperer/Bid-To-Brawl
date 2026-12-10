@@ -11,6 +11,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     Sfx.enabled = true;
+    Sfx.volume = 1.0;
   });
 
   testWidgets('audio setting updates and persists the sound effect toggle', (tester) async {
@@ -28,5 +29,22 @@ void main() {
     expect(Sfx.enabled, isFalse);
     final prefs = SharedPreferencesAsync();
     expect(await prefs.getBool('sound_effects_enabled'), isFalse);
+  });
+
+  testWidgets('volume slider updates and persists sound effect volume', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: AudioSettingsScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Slider), findsOneWidget);
+    expect(Sfx.volume, 1.0);
+
+    await tester.tapAt(tester.getCenter(find.byType(Slider)) - const Offset(90, 0));
+    await tester.pumpAndSettle();
+
+    expect(Sfx.volume, lessThan(1.0));
+    final prefs = SharedPreferencesAsync();
+    expect(await prefs.getDouble('sound_effects_volume'), Sfx.volume);
   });
 }
