@@ -384,8 +384,7 @@ class BattleArena extends FlameGame {
       case BattleEventType.attack:
       case BattleEventType.powerStrike:
         final strong = e.type == BattleEventType.powerStrike;
-        _lunge(actor, e.actorSide, strong: strong);
-        _impactPose(actor, strong: strong);
+        _signatureAttack(actor, e.actorSide, strong: strong);
         target!.takeDamage(e.amount);
         _burst(target, strong ? _abilityColor(actor) : _red, large: strong);
         _shake(target, strong: strong);
@@ -433,6 +432,98 @@ class BattleArena extends FlameGame {
       case BattleEventType.knockedOut:
         _float(actor, 'KNOCKED OUT!', _red);
         Sfx.play('ko.wav');
+    }
+  }
+
+  /// Character-specific choreography makes basic and charged attacks readable
+  /// from movement alone, before the elemental impact effect appears.
+  void _signatureAttack(FighterSprite fighter, int side, {required bool strong}) {
+    final direction = side == 0 ? 1.0 : -1.0;
+    final reach = strong ? 58.0 : 40.0;
+    final picture = fighter._picture;
+
+    switch (fighter.characterId) {
+      case 'tidebreaker':
+        picture.add(SequenceEffect([
+          MoveEffect.by(Vector2(direction * reach * 0.55, -15), EffectController(duration: 0.11, curve: Curves.easeOut)),
+          MoveEffect.by(Vector2(direction * reach * 0.45, 15), EffectController(duration: 0.13, curve: Curves.easeIn)),
+        ]));
+        picture.add(ScaleEffect.by(Vector2(0.18, -0.08), EffectController(duration: 0.12, alternate: true)));
+        _signatureRings(fighter, const Color(0xFF42B8FF), 3, 15);
+      case 'quarry':
+        picture.add(SequenceEffect([
+          ScaleEffect.by(Vector2(0.12, -0.2), EffectController(duration: 0.10, curve: Curves.easeIn)),
+          MoveEffect.by(Vector2(direction * reach, -2), EffectController(duration: 0.12, curve: Curves.easeOut)),
+          ScaleEffect.by(Vector2(-0.12, 0.2), EffectController(duration: 0.14, curve: Curves.bounceOut)),
+        ]));
+        _signatureRings(fighter, const Color(0xFFB0A79B), 2, 24);
+      case 'emberwolf':
+        picture.add(MoveEffect.by(Vector2(direction * reach, -25), EffectController(duration: 0.18, alternate: true, curve: Curves.easeOut)));
+        picture.add(ScaleEffect.by(Vector2(0.25, -0.13), EffectController(duration: 0.12, alternate: true)));
+        _signatureRings(fighter, const Color(0xFFFF7043), 1, 22);
+      case 'nightjar':
+        picture.add(SequenceEffect([
+          FadeEffect.to(0.18, EffectController(duration: 0.07)),
+          MoveEffect.by(Vector2(direction * reach, -7), EffectController(duration: 0.05)),
+          FadeEffect.to(1, EffectController(duration: 0.07)),
+          MoveEffect.by(Vector2(-direction * reach, 7), EffectController(duration: 0.13)),
+        ]));
+        _signatureRings(fighter, const Color(0xFF9B72CF), 2, 13);
+      case 'glasswing':
+        picture.add(SequenceEffect([
+          MoveEffect.by(Vector2(direction * reach * 0.45, -19), EffectController(duration: 0.10, curve: Curves.easeOut)),
+          MoveEffect.by(Vector2(direction * reach * 0.55, 10), EffectController(duration: 0.10)),
+          MoveEffect.by(Vector2(-direction * reach, 9), EffectController(duration: 0.14, curve: Curves.easeIn)),
+        ]));
+        picture.add(ScaleEffect.by(Vector2(0.16, -0.12), EffectController(duration: 0.10, alternate: true)));
+        _signatureRings(fighter, const Color(0xFF80CBC4), 4, 10);
+      case 'solace':
+        picture.add(SequenceEffect([
+          MoveEffect.by(Vector2(0, -20), EffectController(duration: 0.12, curve: Curves.easeOut)),
+          MoveEffect.by(Vector2(direction * reach, 0), EffectController(duration: 0.12)),
+          MoveEffect.by(Vector2(-direction * reach, 20), EffectController(duration: 0.16, curve: Curves.easeIn)),
+        ]));
+        picture.add(ScaleEffect.by(Vector2.all(0.18), EffectController(duration: 0.16, alternate: true)));
+        _signatureRings(fighter, const Color(0xFFFFE082), 3, 20);
+      case 'hexline':
+        picture.add(SequenceEffect([
+          FadeEffect.to(0.12, EffectController(duration: 0.06)),
+          MoveEffect.by(Vector2(direction * reach * 0.75, -4), EffectController(duration: 0.04)),
+          FadeEffect.to(1, EffectController(duration: 0.06)),
+          MoveEffect.by(Vector2(-direction * reach * 0.75, 4), EffectController(duration: 0.16)),
+        ]));
+        picture.add(ScaleEffect.by(Vector2(0.12, 0.12), EffectController(duration: 0.12, alternate: true)));
+        _signatureRings(fighter, const Color(0xFFB388FF), 3, 14);
+      case 'tangle':
+        picture.add(SequenceEffect([
+          ScaleEffect.by(Vector2(-0.28, 0.18), EffectController(duration: 0.10, curve: Curves.easeIn)),
+          MoveEffect.by(Vector2(direction * reach, -3), EffectController(duration: 0.12, curve: Curves.easeOut)),
+          ScaleEffect.by(Vector2(0.28, -0.18), EffectController(duration: 0.12, curve: Curves.easeOut)),
+        ]));
+        _signatureRings(fighter, const Color(0xFF9CCC65), 2, 19);
+      default:
+        _lunge(fighter, side, strong: strong);
+        _impactPose(fighter, strong: strong);
+    }
+  }
+
+  /// Expanding concentric rings give each creature a distinct elemental trail.
+  void _signatureRings(FighterSprite fighter, Color color, int count, double radius) {
+    for (var i = 0; i < count; i++) {
+      final ring = CircleComponent(
+        radius: radius * (0.72 + i * 0.18),
+        position: fighter.position + Vector2(0, (i - (count - 1) / 2) * 5),
+        anchor: Anchor.center,
+        paint: Paint()
+          ..color = color.withValues(alpha: 0.72 - i * 0.1)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = i.isEven ? 3 : 1.5,
+      );
+      add(ring);
+      ring.add(SequenceEffect([
+        ScaleEffect.to(Vector2.all(2.25 + i * 0.12), EffectController(duration: 0.28 + i * 0.035)),
+        RemoveEffect(),
+      ]));
     }
   }
 
