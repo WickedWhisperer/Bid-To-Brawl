@@ -9,10 +9,17 @@ String _two(int n) => n.toString().padLeft(2, '0');
 String _formatDate(DateTime d) =>
     '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}';
 
-class HistoryScreen extends ConsumerWidget {
+class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
 
-  Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  String _filter = 'All';
+
+  Future<void> _confirmClear(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -36,8 +43,15 @@ class HistoryScreen extends ConsumerWidget {
     }
   }
 
+  List<MatchRecord> _filtered(List<MatchRecord> records) => switch (_filter) {
+    'Player 1' => records.where((record) => record.winner == 0).toList(),
+    'Player 2' => records.where((record) => record.winner == 1).toList(),
+    'Draws' => records.where((record) => record.winner == null).toList(),
+    _ => records,
+  };
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final history = ref.watch(historyControllerProvider);
     final records = history.value ?? const <MatchRecord>[];
 
@@ -48,9 +62,7 @@ class HistoryScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Clear history',
             icon: const Icon(Icons.delete_outline),
-            onPressed: records.isNotEmpty
-                ? () => _confirmClear(context, ref)
-                : null,
+            onPressed: records.isNotEmpty ? () => _confirmClear(context) : null,
           ),
         ],
       ),
@@ -60,26 +72,58 @@ class HistoryScreen extends ConsumerWidget {
             Center(child: Text('Could not load history: $error')),
         data: (items) => items.isEmpty
             ? const Center(child: Text('No matches yet. Play one!'))
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                children: [
-                  _HistorySummary(records: items),
-                  const SizedBox(height: 16),
-                  Text(
-                    'RECENT MATCHES',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    _RecordTile(record: items[i]),
-                  ],
-                ],
-              ),
+            : _buildHistory(context, items),
       ),
+    );
+  }
+
+  Widget _buildHistory(BuildContext context, List<MatchRecord> items) {
+    final visibleRecords = _filtered(items);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        _HistorySummary(records: items),
+        const SizedBox(height: 16),
+        Text(
+          'FILTER RESULTS',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final filter in const ['All', 'Player 1', 'Player 2', 'Draws'])
+              ChoiceChip(
+                label: Text(filter),
+                selected: _filter == filter,
+                onSelected: (_) => setState(() => _filter = filter),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'RECENT MATCHES',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: 8),
+        if (visibleRecords.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(child: Text('No matches for this filter.')),
+          )
+        else
+          for (var i = 0; i < visibleRecords.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            _RecordTile(record: visibleRecords[i]),
+          ],
+      ],
     );
   }
 }
