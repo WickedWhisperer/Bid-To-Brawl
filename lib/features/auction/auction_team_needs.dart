@@ -95,7 +95,7 @@ class AuctionTeamNeeds extends StatelessWidget {
                 child: Text(
                   unlockedSynergies.isEmpty
                       ? 'Winning ${candidate!.name} will not unlock a new synergy.'
-                      : 'If you win ${candidate!.name}: ${unlockedSynergies.map((s) => '${s.name} (+${s.description})').join(', ')}',
+                      : 'If you win ${candidate!.name}: ${unlockedSynergies.map((s) => '${s.name} — ${s.description}').join(', ')}',
                   style: text.bodySmall?.copyWith(
                     color: unlockedSynergies.isEmpty
                         ? colors.onSurfaceVariant
