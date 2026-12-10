@@ -13,7 +13,7 @@ void main() {
     await tester.tap(attackButton);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('damage'), findsOneWidget);
+    expect(find.textContaining('Attack dealt'), findsOneWidget);
   });
 
   testWidgets('practice ability changes with the selected monster role', (tester) async {
