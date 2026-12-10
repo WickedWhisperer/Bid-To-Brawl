@@ -29,6 +29,35 @@ class AuctionScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Restart auction',
+            icon: const Icon(Icons.restart_alt_rounded),
+            onPressed: () async {
+              final restart = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Restart the auction?'),
+                  content: const Text(
+                    'All bids, purchased monsters and spent credits will be reset. '
+                    'Both players will start again with a fresh lot order. Are you sure?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Keep bidding'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('Yes, restart'),
+                    ),
+                  ],
+                ),
+              );
+              if (restart == true && context.mounted) controller.newGame();
+            },
+          ),
+        ],
         title: Text(
           ui.phase == AuctionPhase.finished
               ? 'Auction complete'
@@ -94,7 +123,11 @@ class _Bidding extends StatefulWidget {
 }
 
 class _BiddingState extends State<_Bidding> {
-  late int _bid = widget.auction.config.minBid;
+  late int _bid = _clamp(
+    widget.auction.currentLot.baseValue,
+    widget.auction.config.minBid,
+    widget.auction.maxBid(widget.player),
+  );
 
   int get _min => widget.auction.config.minBid;
   int get _max => widget.auction.maxBid(widget.player);
@@ -115,7 +148,13 @@ class _BiddingState extends State<_Bidding> {
           children: [
             Text('Player ${widget.player + 1}', style: text.headlineMedium),
             const SizedBox(height: 4),
-            Text('Credits: ${a.credits[widget.player]}  |  Max bid: $_max'),
+            _AuctionCreditStrip(auction: a, player: widget.player),
+            const SizedBox(height: 12),
+            Text('YOUR SECRET BID', style: text.labelLarge?.copyWith(
+              color: Theme.of(context).colorScheme.secondary,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.5,
+            )),
             const SizedBox(height: 16),
             _CharacterCard(character: a.currentLot),
             const SizedBox(height: 24),
@@ -124,7 +163,7 @@ class _BiddingState extends State<_Bidding> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (final d in const [-10, -1, 1, 10])
+                for (final d in const [-50, -10, 10, 25, 50])
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: OutlinedButton(
@@ -134,13 +173,84 @@ class _BiddingState extends State<_Bidding> {
                   ),
               ],
             ),
+            const SizedBox(height: 8),
+            Text(
+              'Suggested value: ${a.currentLot.baseValue} credits  •  Maximum: $_max',
+              style: text.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => widget.onBid(_bid),
-              child: const Text('Lock in bid'),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => widget.onBid(_bid),
+                child: Text('LOCK IN  $_bid CREDITS'),
+              ),
+            ),
+            TextButton(
+              onPressed: () => widget.onBid(0),
+              child: const Text('Pass on this monster'),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AuctionCreditStrip extends StatelessWidget {
+  const _AuctionCreditStrip({
+    required this.auction,
+    required this.player,
+    this.compact = false,
+  });
+
+  final AuctionState auction;
+  final int player;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final remaining = auction.credits[player];
+    final total = auction.config.startingCredits;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 13, vertical: compact ? 8 : 11),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.secondary.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.account_balance_wallet_rounded, color: colors.tertiary, size: 19),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('PLAYER ${player + 1}  •  ${remaining} CREDITS',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                  )),
+                if (!compact) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: total == 0 ? 0 : remaining / total,
+                      minHeight: 6,
+                      backgroundColor: colors.surfaceContainerHighest,
+                      color: colors.tertiary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -337,9 +447,10 @@ class _Finished extends StatelessWidget {
             label: const Text('Start battle'),
           ),
         ),
-        TextButton(
+        TextButton.icon(
           onPressed: onRestart,
-          child: const Text('Re-run auction'),
+          icon: const Icon(Icons.replay_rounded),
+          label: const Text('Re-run auction'),
         ),
       ],
     );
