@@ -257,8 +257,13 @@ class BattleState {
     if(hp[enemy][target]==0) events.add(BattleEvent(type:BattleEventType.knockedOut,actorSide:enemy,actorIndex:target));
   }
 
-  /// Plays one round. [actions] has one list per side, one entry per fighter.
-  /// Entries for knocked-out fighters are ignored (use null).
+  /// Plays a complete simultaneous-choice round.
+  ///
+  /// Kept for compatibility with round-based callers and domain tests. The
+  /// live game uses [resolveTurn]; both paths share [_calculateDamage] so
+  /// elemental, defense, and multiplier rules cannot drift apart.
+  /// [actions] has one list per side, one entry per fighter. Entries for
+  /// knocked-out fighters are ignored (use null).
   RoundResult resolveRound(List<List<BattleAction?>> actions) {
     if (isOver) throw StateError('The battle is already over.');
     if (actions.length != 2) throw ArgumentError('Need one list per side.');
@@ -301,10 +306,13 @@ class BattleState {
     ) {
       final attacker = teams[side][i].character;
       final defender = teams[enemy][target].character;
-      final baseDamage = max(1, attacker.attack * 2 - defender.defense) * multiplier;
       final matchup = attacker.element.matchupAgainst(defender.element);
-      var damage = _applyMatchup(baseDamage, matchup);
-      if (guarded[enemy][target]) damage = max(1, damage ~/ 2);
+      final damage = _calculateDamage(
+        attacker,
+        defender,
+        guarded[enemy][target],
+        multiplier,
+      );
       hp[enemy][target] = max(0, hp[enemy][target] - damage);
       events.add(
         BattleEvent(
