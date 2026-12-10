@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/character_portrait.dart';
+import 'auction_team_needs.dart';
 import '../../domain/synergy.dart';
 import '../battle/battle_controller.dart';
 import '../battle/battle_screen.dart';
@@ -156,6 +157,8 @@ class _BiddingState extends State<_Bidding> {
             )),
             const SizedBox(height: 16),
             _CharacterCard(character: a.currentLot),
+            const SizedBox(height: 12),
+            AuctionTeamNeeds(team: a.teams[widget.player]),
             const SizedBox(height: 24),
             Text('$_bid', style: text.displayMedium),
             const SizedBox(height: 8),
