@@ -147,3 +147,7 @@ class AuctionState {
     return (lotIndex ~/ 2) % 2;
   }
 }
+
+/// Credits spent by a player across the completed and current draft.
+int auctionCreditsSpent(AuctionState auction, int player) =>
+    auction.config.startingCredits - auction.credits[player];
