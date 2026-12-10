@@ -10,6 +10,7 @@ import 'package:flame/text.dart';
 import 'package:flutter/painting.dart' show FontWeight, TextStyle;
 
 import '../../domain/battle.dart';
+import '../../domain/character.dart';
 
 const _white = Color(0xFFFFFFFF);
 const _red = Color(0xFFFF5252);
