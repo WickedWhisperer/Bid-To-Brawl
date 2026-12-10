@@ -66,6 +66,36 @@ void main() {
     expect(find.text('Emberwolf'), findsNothing);
   });
 
+  testWidgets('Codex compares two selected monsters side by side', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: MonsterCodexScreen()));
+
+    final firstCompare = find.byKey(const ValueKey('compare-tidebreaker'));
+    await tester.ensureVisible(firstCompare);
+    await tester.pumpAndSettle();
+    await tester.tap(firstCompare);
+    await tester.pumpAndSettle();
+
+    final secondCompare = find.byKey(const ValueKey('compare-quarry'));
+    await tester.scrollUntilVisible(
+      secondCompare,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(secondCompare);
+    await tester.pumpAndSettle();
+    await tester.tap(secondCompare);
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('MONSTER COMPARISON'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('MONSTER COMPARISON'), findsOneWidget);
+    expect(find.text('NAME'), findsOneWidget);
+    expect(find.text('VALUE'), findsOneWidget);
+  });
+
   testWidgets('tutorial advances through its four short lessons', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: TutorialScreen()),

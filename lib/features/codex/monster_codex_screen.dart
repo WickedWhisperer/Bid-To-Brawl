@@ -15,6 +15,17 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
   String _query = '';
   Role? _roleFilter;
   Element? _elementFilter;
+  final Set<String> _comparisonIds = <String>{};
+
+  void _toggleComparison(Character character) {
+    setState(() {
+      if (_comparisonIds.contains(character.id)) {
+        _comparisonIds.remove(character.id);
+      } else if (_comparisonIds.length < 2) {
+        _comparisonIds.add(character.id);
+      }
+    });
+  }
 
   static const _signatureMoves = <String, String>{
     'tidebreaker': 'Tidal Break — sweeps forward in a rising water arc.',
@@ -55,6 +66,7 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
           _elementFilter == null || character.element == _elementFilter;
       return matchesName && matchesRole && matchesElement;
     }).toList();
+    final selectedForComparison = roster.where((c) => _comparisonIds.contains(c.id)).toList();
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
@@ -134,6 +146,8 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          Text('COMPARE MONSTERS  •  SELECT UP TO 2 (${_comparisonIds.length}/2)'),
+          const SizedBox(height: 10),
           if (filteredRoster.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
@@ -145,11 +159,62 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
               personality: _personalities[character.id]!,
               signature: _signatureMoves[character.id]!,
               ability: _ability(character),
+              isSelected: _comparisonIds.contains(character.id),
+              canSelect: _comparisonIds.length < 2 || _comparisonIds.contains(character.id),
+              onCompare: () => _toggleComparison(character),
             ),
             const SizedBox(height: 12),
           ],
+          if (_comparisonIds.length == 2)
+            _MonsterComparison(characters: selectedForComparison),
         ],
       ),
+    );
+  }
+}
+
+
+class _MonsterComparison extends StatelessWidget {
+  const _MonsterComparison({required this.characters});
+
+  final List<Character> characters;
+
+  @override
+  Widget build(BuildContext context) {
+    if (characters.length != 2) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    final first = characters[0];
+    final second = characters[1];
+
+    Widget row(String label, String a, String b) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        Expanded(child: Text(a, textAlign: TextAlign.center)),
+        SizedBox(width: 58, child: Text(label, textAlign: TextAlign.center,
+          style: TextStyle(color: colors.primary, fontWeight: FontWeight.w900))),
+        Expanded(child: Text(b, textAlign: TextAlign.center)),
+      ]),
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.4)),
+      ),
+      child: Column(children: [
+        const Text('MONSTER COMPARISON'),
+        row('NAME', first.name, second.name),
+        row('ROLE', first.role.name.toUpperCase(), second.role.name.toUpperCase()),
+        row('ELEMENT', first.element.label, second.element.label),
+        row('HP', '${first.maxHp}', '${second.maxHp}'),
+        row('ATK', '${first.attack}', '${second.attack}'),
+        row('DEF', '${first.defense}', '${second.defense}'),
+        row('SPD', '${first.speed}', '${second.speed}'),
+        row('VALUE', '${first.baseValue}', '${second.baseValue}'),
+      ]),
     );
   }
 }
@@ -160,12 +225,18 @@ class _MonsterEntry extends StatelessWidget {
     required this.personality,
     required this.signature,
     required this.ability,
+    required this.isSelected,
+    required this.canSelect,
+    required this.onCompare,
   });
 
   final Character character;
   final String personality;
   final String signature;
   final String ability;
+  final bool isSelected;
+  final bool canSelect;
+  final VoidCallback onCompare;
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +289,16 @@ class _MonsterEntry extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 13),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: ValueKey('compare-${character.id}'),
+              onPressed: canSelect ? onCompare : null,
+              icon: Icon(isSelected ? Icons.check_circle : Icons.compare_arrows),
+              label: Text(isSelected ? 'Selected' : 'Compare'),
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               stat('HP', character.maxHp, Icons.favorite_rounded),
