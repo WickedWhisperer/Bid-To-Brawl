@@ -168,7 +168,23 @@ class _BiddingState extends State<_Bidding> {
             ),
             const SizedBox(height: 24),
             Text('$_bid', style: text.displayMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Text(
+              'ADJUST YOUR BID',
+              style: text.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
+            ),
+            Slider(
+              min: _min.toDouble(),
+              max: _max.toDouble(),
+              value: _bid.toDouble(),
+              divisions: (_max - _min).clamp(1, 100).toInt(),
+              label: '$_bid credits',
+              onChanged: (value) => setState(() => _bid = value.round()),
+            ),
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 6,
