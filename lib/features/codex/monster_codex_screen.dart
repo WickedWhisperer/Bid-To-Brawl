@@ -146,10 +146,7 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          if (_comparisonIds.length == 2)
-            _MonsterComparison(characters: selectedForComparison)
-          else
-            Text('COMPARE MONSTERS  •  SELECT UP TO 2 (${_comparisonIds.length}/2)'),
+          Text('COMPARE MONSTERS  •  SELECT UP TO 2 (${_comparisonIds.length}/2)'),
           const SizedBox(height: 10),
           if (filteredRoster.isEmpty)
             const Padding(
@@ -168,6 +165,8 @@ class _MonsterCodexScreenState extends State<MonsterCodexScreen> {
             ),
             const SizedBox(height: 12),
           ],
+          if (_comparisonIds.length == 2)
+            _MonsterComparison(characters: selectedForComparison),
         ],
       ),
     );
