@@ -152,59 +152,92 @@ class _TeamStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = battle.activeTurn;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var side = 0; side < 2; side++)
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: (side == 0
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.secondary)
-                      .withValues(alpha: active?.side == side ? 0.8 : 0.25),
-                  width: active?.side == side ? 1.6 : 1,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 350;
+        final panels = [
+          for (var side = 0; side < 2; side++)
+            _TeamPanel(
+              battle: battle,
+              side: side,
+              active: active,
+            ),
+        ];
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < panels.length; i++) ...[
+                if (i > 0) const SizedBox(height: 6),
+                panels[i],
+              ],
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final panel in panels) Expanded(child: panel),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TeamPanel extends StatelessWidget {
+  const _TeamPanel({
+    required this.battle,
+    required this.side,
+    required this.active,
+  });
+
+  final BattleState battle;
+  final int side;
+  final ({int side, int index})? active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: (side == 0 ? colors.primary : colors.secondary)
+              .withValues(alpha: active?.side == side ? 0.8 : 0.25),
+          width: active?.side == side ? 1.6 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.shield_rounded,
+                size: 16,
+                color: side == 0 ? colors.primary : colors.secondary,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'PLAYER ${side + 1}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.shield_rounded,
-                        size: 16,
-                        color: side == 0
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.secondary,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'PLAYER ${side + 1}',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                  for (var index = 0;
-                      index < battle.teams[side].length;
-                      index++)
-                    _FighterBar(
-                      fighter: battle.teams[side][index],
-                      isActive: active?.side == side && active?.index == index,
-                    ),
-                ],
-              ),
-            ),
+            ],
           ),
-      ],
+          for (var index = 0; index < battle.teams[side].length; index++)
+            _FighterBar(
+              fighter: battle.teams[side][index],
+              isActive: active?.side == side && active?.index == index,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -224,8 +257,9 @@ class _FighterBar extends StatelessWidget {
       child: Opacity(
         opacity: fighter.isAlive ? 1 : 0.4,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
           decoration: BoxDecoration(
             color: isActive
                 ? colors.primary.withValues(alpha: 0.18)
@@ -279,8 +313,14 @@ class _FighterBar extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
-                  value: fighter.hp / c.maxHp,
-                  minHeight: 4,
+                  value: (fighter.hp / c.maxHp).clamp(0.0, 1.0),
+                  minHeight: 5,
+                  backgroundColor: colors.surfaceContainerHighest,
+                  color: fighter.hp / c.maxHp <= 0.25
+                      ? Colors.redAccent
+                      : fighter.hp / c.maxHp <= 0.5
+                          ? Colors.amber
+                          : Colors.lightGreen,
                 ),
               ),
             ],

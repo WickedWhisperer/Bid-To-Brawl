@@ -320,7 +320,10 @@ class _CharacterCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          CharacterPortrait(character: character, size: 142),
+          CharacterPortrait(
+            character: character,
+            size: MediaQuery.sizeOf(context).width < 380 ? 112 : 142,
+          ),
           const SizedBox(height: 10),
           Text(
             character.name,
