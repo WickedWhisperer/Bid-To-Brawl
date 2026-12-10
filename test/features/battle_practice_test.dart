@@ -7,38 +7,27 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: BattlePracticeScreen()));
 
     expect(find.text('PRACTICE MATCHUP'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Attack'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Attack'));
+    final attackButton = find.widgetWithText(FilledButton, 'Attack');
+    await tester.ensureVisible(attackButton);
+    await tester.pumpAndSettle();
+    await tester.tap(attackButton);
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.textContaining('damage'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.textContaining('damage'), findsOneWidget);
   });
 
   testWidgets('practice ability changes with the selected monster role', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: BattlePracticeScreen()));
 
-    await tester.scrollUntilVisible(
-      find.text('Solace'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Solace'));
+    final solaceChip = find.widgetWithText(ChoiceChip, 'Solace');
+    await tester.ensureVisible(solaceChip);
+    await tester.pumpAndSettle();
+    await tester.tap(solaceChip);
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Mend'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Mend'), findsOneWidget);
+    final mendButton = find.widgetWithText(OutlinedButton, 'Mend');
+    await tester.ensureVisible(mendButton);
+    await tester.pumpAndSettle();
+    expect(mendButton, findsOneWidget);
   });
 }
