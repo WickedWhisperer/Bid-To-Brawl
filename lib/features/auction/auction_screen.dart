@@ -434,6 +434,52 @@ class _Reveal extends StatelessWidget {
   }
 }
 
+class _AuctionRecap extends StatelessWidget {
+  const _AuctionRecap({required this.auction});
+
+  final AuctionState auction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('AUCTION RECAP', style: text.labelLarge?.copyWith(
+          color: colors.primary, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(height: 8),
+        for (var player = 0; player < 2; player++) ...[
+          if (player > 0) const Divider(height: 14),
+          Row(children: [
+            Expanded(child: Text('PLAYER ${player + 1}', style: text.titleSmall?.copyWith(fontWeight: FontWeight.w900))),
+            Text('${auction.teams[player].length} / ${auction.config.teamSize} monsters',
+              style: text.labelMedium),
+          ]),
+          const SizedBox(height: 4),
+          Wrap(spacing: 12, runSpacing: 4, children: [
+            Text('Spent: ${auctionCreditsSpent(auction, player)}'),
+            Text('Remaining: ${auction.credits[player]}'),
+            Text('Roles: ${auction.teams[player].map((c) => c.role).toSet().length}'),
+            Text('Avg / monster: ${auction.teams[player].isEmpty ? 0 : (auctionCreditsSpent(auction, player) / auction.teams[player].length).round()}'),
+          ]),
+          const SizedBox(height: 4),
+          Text(
+            auction.teams[player].map((c) => c.name).join('  •  '),
+            style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
 class _Finished extends StatelessWidget {
   const _Finished({
     required this.auction,
@@ -452,6 +498,8 @@ class _Finished extends StatelessWidget {
         const SizedBox(height: 5),
         const Text('Review your line-up and team bonuses before battle.'),
         const SizedBox(height: 14),
+        _AuctionRecap(auction: auction),
+        const SizedBox(height: 12),
         Expanded(
           child: ListView.separated(
             itemCount: 2,
