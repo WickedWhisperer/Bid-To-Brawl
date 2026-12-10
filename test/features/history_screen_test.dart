@@ -1,0 +1,85 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:bid_to_brawl/data/history_storage.dart';
+import 'package:bid_to_brawl/domain/match_record.dart';
+import 'package:bid_to_brawl/features/history/history_controller.dart';
+import 'package:bid_to_brawl/features/history/history_screen.dart';
+
+MatchRecord _record(int? winner, int minute) => MatchRecord(
+  playedAt: DateTime(2026, 12, 10, 12, minute),
+  winner: winner,
+  rounds: 4 + minute,
+  teamOne: const ['Tidebreaker', 'Quarry'],
+  teamTwo: const ['Emberwolf', 'Nightjar'],
+);
+
+void main() {
+  testWidgets('history shows match totals and recent match details', (
+    tester,
+  ) async {
+    final storage = MemoryHistoryStorage([
+      jsonEncode(_record(0, 1).toJson()),
+      jsonEncode(_record(1, 2).toJson()),
+      jsonEncode(_record(null, 3).toJson()),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          historyStorageProvider.overrideWithValue(storage),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MATCH RECORD'), findsOneWidget);
+    expect(find.text('PLAYED'), findsOneWidget);
+    expect(find.text('PLAYER 1'), findsOneWidget);
+    expect(find.text('PLAYER 2'), findsOneWidget);
+    expect(find.text('DRAWS'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(find.text('Player 2 won'), findsOneWidget);
+    expect(find.text('Draw'), findsOneWidget);
+    expect(find.textContaining('Tidebreaker'), findsNWidgets(3));
+  });
+
+  testWidgets('clearing history requires confirmation', (tester) async {
+    final storage = MemoryHistoryStorage([
+      jsonEncode(_record(0, 1).toJson()),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          historyStorageProvider.overrideWithValue(storage),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Clear history'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clear match history?'), findsOneWidget);
+    await tester.tap(find.text('CANCEL'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Player 1 won'), findsOneWidget);
+    expect(await storage.load(), hasLength(1));
+
+    await tester.tap(find.byTooltip('Clear history'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CLEAR HISTORY'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No matches yet. Play one!'), findsOneWidget);
+    expect(await storage.load(), isEmpty);
+  });
+}
