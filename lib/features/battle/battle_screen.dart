@@ -57,6 +57,14 @@ String _matchupNote(ElementalMatchup matchup) => switch (matchup) {
   ElementalMatchup.neutral => '',
 };
 
+/// Summarizes the predicted damage and whether it will knock out the target.
+String damagePreviewSummary({required int damage, required int targetHp}) {
+  final outcome = damage >= targetHp
+      ? 'KNOCKOUT'
+      : '${targetHp - damage} HP remaining';
+  return 'Estimated damage: $damage • $outcome';
+}
+
 class BattleScreen extends ConsumerWidget {
   const BattleScreen({super.key});
 
@@ -624,7 +632,7 @@ class _ChoosingState extends State<_Choosing> {
               ),
               child: Text(
                 '$matchupLabel'
-                '${preview == null ? '' : '  •  Estimated damage: $preview'}',
+                '${preview == null ? '' : '  •  ${damagePreviewSummary(damage: preview, targetHp: _battle.teams[targetSide][_target!].hp)}'}',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.bold,
