@@ -77,7 +77,7 @@ void main() {
     expect(secondCompare, findsOneWidget);
     await tester.tap(secondCompare);
     await tester.pumpAndSettle();
-    await tester.drag(list, const Offset(0, 1000));
+    await tester.ensureVisible(find.text('MONSTER COMPARISON'));
     await tester.pumpAndSettle();
     expect(find.text('MONSTER COMPARISON'), findsOneWidget);
     expect(find.text('NAME'), findsOneWidget);
