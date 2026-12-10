@@ -7,6 +7,7 @@ import '../history/history_screen.dart';
 import '../codex/monster_codex_screen.dart';
 import '../tutorial/tutorial_screen.dart';
 import '../audio/audio_settings_screen.dart';
+import '../widgets/app_page_route.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -79,9 +80,7 @@ class HomeScreen extends ConsumerWidget {
                       onPressed: () {
                         ref.read(auctionControllerProvider.notifier).newGame();
                         Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const AuctionScreen(),
-                          ),
+                          AppPageRoute<void>(builder: (_) => const AuctionScreen()),
                         );
                       },
                       icon: const Icon(Icons.sports_martial_arts_rounded),
@@ -89,74 +88,42 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                            side: BorderSide(color: colors.secondary.withValues(alpha: 0.55)),
-                          ),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MonsterCodexScreen(),
-                            ),
-                          ),
-                          icon: const Icon(Icons.auto_stories_rounded),
-                          label: const Text('MONSTER CODEX'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 15),
-                        side: BorderSide(color: colors.onSurface.withValues(alpha: 0.3)),
+                        side: BorderSide(color: colors.secondary.withValues(alpha: 0.55)),
                       ),
                       onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const TutorialScreen(),
-                        ),
+                        AppPageRoute<void>(builder: (_) => const MonsterCodexScreen()),
                       ),
-                      icon: const Icon(Icons.school_rounded),
-                      label: const Text('HOW TO PLAY'),
+                      icon: const Icon(Icons.auto_stories_rounded),
+                      label: const Text('MONSTER CODEX'),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        side: BorderSide(color: colors.onSurface.withValues(alpha: 0.3)),
-                      ),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const HistoryScreen(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.history_rounded),
-                      label: const Text('MATCH HISTORY'),
+                  _HomeAction(
+                    label: 'HOW TO PLAY',
+                    icon: Icons.school_rounded,
+                    onPressed: () => Navigator.of(context).push(
+                      AppPageRoute<void>(builder: (_) => const TutorialScreen()),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 15),
-                        side: BorderSide(color: colors.onSurface.withValues(alpha: 0.3)),
-                      ),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AudioSettingsScreen(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.volume_up_rounded),
-                      label: const Text('AUDIO SETTINGS'),
+                  _HomeAction(
+                    label: 'MATCH HISTORY',
+                    icon: Icons.history_rounded,
+                    onPressed: () => Navigator.of(context).push(
+                      AppPageRoute<void>(builder: (_) => const HistoryScreen()),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _HomeAction(
+                    label: 'AUDIO SETTINGS',
+                    icon: Icons.volume_up_rounded,
+                    onPressed: () => Navigator.of(context).push(
+                      AppPageRoute<void>(builder: (_) => const AudioSettingsScreen()),
                     ),
                   ),
                   const SizedBox(height: 30),
@@ -172,6 +139,35 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HomeAction extends StatelessWidget {
+  const _HomeAction({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          side: BorderSide(color: colors.onSurface.withValues(alpha: 0.3)),
+        ),
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
       ),
     );
   }
