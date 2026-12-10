@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/game.dart';
 import 'package:flame/text.dart';
+import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/painting.dart' show FontWeight, TextStyle;
 
 import '../../domain/battle.dart';
@@ -30,7 +31,8 @@ class FighterSprite extends PositionComponent {
     required this.hp,
     required this.faceLeft,
     required this.characterId,
-  }) : super(size: Vector2.all(80), anchor: Anchor.center);
+  })  : _displayedHp = hp.toDouble(),
+        super(size: Vector2.all(80), anchor: Anchor.center);
 
   final Sprite art;
   final String name;
@@ -38,6 +40,8 @@ class FighterSprite extends PositionComponent {
   final bool faceLeft;
   final String characterId;
   int hp;
+  double _displayedHp;
+  bool _knockoutPlayed = false;
 
   final Paint _paint = Paint();
   final Random _random = Random();
@@ -53,11 +57,32 @@ class FighterSprite extends PositionComponent {
 
   void heal(int amount) => hp = min(maxHp, hp + amount);
 
-  /// A knocked-out fighter fades and stops bobbing.
+  /// A knocked-out fighter fades and shrinks instead of disappearing instantly.
   void _refreshLook() {
-    if (!isAlive) {
-      _picture.opacity = 0.3;
+    if (!isAlive && !_knockoutPlayed) {
+      _knockoutPlayed = true;
       _bob?.pause();
+      _picture.add(
+        FadeEffect.to(
+          0.24,
+          EffectController(duration: 0.38, curve: Curves.easeOut),
+        ),
+      );
+      _picture.add(
+        ScaleEffect.to(
+          Vector2.all(0.72),
+          EffectController(duration: 0.38, curve: Curves.easeOutBack),
+        ),
+      );
+    }
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _displayedHp += (hp - _displayedHp) * min(1, dt * 9);
+    if ((hp - _displayedHp).abs() < 0.15) {
+      _displayedHp = hp.toDouble();
     }
   }
 
@@ -120,7 +145,7 @@ class FighterSprite extends PositionComponent {
     );
 
     // HP bar under the picture.
-    final fraction = hp <= 0 ? 0.0 : hp / maxHp;
+    final fraction = (_displayedHp / maxHp).clamp(0.0, 1.0);
     _paint.color = const Color(0xFF333333);
     canvas.drawRect(Rect.fromLTWH(0, height + 6, width, 6), _paint);
     _paint.color = fraction <= 0.25
@@ -367,9 +392,9 @@ class BattleArena extends FlameGame {
         _pulse(target, strong: strong);
         _float(target, '-${e.amount}', strong ? _amber : _red);
         if (e.matchup == ElementalMatchup.strong) {
-          _float(target, 'SUPER EFFECTIVE!', _amber);
+          _float(target, 'SUPER EFFECTIVE!', _amber, offset: Vector2(0, -22));
         } else if (e.matchup == ElementalMatchup.weak) {
-          _float(target, 'RESISTED', _blue);
+          _float(target, 'RESISTED', _blue, offset: Vector2(0, -22));
         }
         if (strong) _float(actor, 'POWER STRIKE!', _amber);
         Sfx.play(strong ? 'power_strike.wav' : 'hit.wav');
@@ -523,11 +548,16 @@ class BattleArena extends FlameGame {
   }
 
   /// Text that drifts upward, then removes itself.
-  void _float(FighterSprite at, String text, Color color) {
+  void _float(
+    FighterSprite at,
+    String text,
+    Color color, {
+    Vector2? offset,
+  }) {
     final label = TextComponent(
       text: text,
       anchor: Anchor.center,
-      position: at.position + Vector2(0, -at.height / 2 - 14),
+      position: at.position + Vector2(0, -at.height / 2 - 14) + (offset ?? Vector2.zero()),
       priority: 10,
       textRenderer: TextPaint(
         style: TextStyle(
