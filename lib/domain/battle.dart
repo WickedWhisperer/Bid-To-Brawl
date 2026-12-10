@@ -71,7 +71,8 @@ class Fighter {
 
 /// The new state plus what happened to get there.
 class RoundResult {
-  const RoundResult(this.state, this.events);
+  RoundResult(this.state, List<BattleEvent> events)
+    : events = List<BattleEvent>.unmodifiable(events);
 
   final BattleState state;
   final List<BattleEvent> events;
@@ -79,7 +80,15 @@ class RoundResult {
 
 /// A snapshot of the battle. Never edited: [resolveRound] returns a new one.
 class BattleState {
-  const BattleState._({required this.teams, required this.round, this.turnOrder = const [], this.turnId = 0});
+  BattleState._({
+    required List<List<Fighter>> teams,
+    required this.round,
+    List<({int side, int index})> turnOrder = const [],
+    this.turnId = 0,
+  }) : teams = List<List<Fighter>>.unmodifiable(
+         teams.map((team) => List<Fighter>.unmodifiable(team)),
+       ),
+       turnOrder = List<({int side, int index})>.unmodifiable(turnOrder);
 
   static const maxRounds = 20;
   static const abilityCooldown = 2;

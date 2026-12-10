@@ -20,12 +20,12 @@ class AuctionConfig {
 
 /// What happened when one lot was sold.
 class LotResult {
-  const LotResult({
+  LotResult({
     required this.character,
     required this.winner,
     required this.price,
-    required this.bids,
-  });
+    required List<int> bids,
+  }) : bids = List<int>.unmodifiable(bids);
 
   final Character character;
   final int winner; // 0 or 1
@@ -35,14 +35,18 @@ class LotResult {
 
 /// A snapshot of the auction. Never edited: [resolve] returns a new one.
 class AuctionState {
-  const AuctionState._({
+  AuctionState._({
     required this.config,
-    required this.lots,
+    required List<Character> lots,
     required this.lotIndex,
-    required this.credits,
-    required this.teams,
+    required List<int> credits,
+    required List<List<Character>> teams,
     this.lastResult,
-  });
+  }) : lots = List<Character>.unmodifiable(lots),
+       credits = List<int>.unmodifiable(credits),
+       teams = List<List<Character>>.unmodifiable(
+         teams.map((team) => List<Character>.unmodifiable(team)),
+       );
 
   /// Starts an auction. The same [seed] always gives the same lot order.
   factory AuctionState.start({

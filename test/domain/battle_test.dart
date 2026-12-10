@@ -41,6 +41,23 @@ List<BattleAction?> allDefend() => [defend, defend, defend];
 
 void main() {
   elementalMatchupTests();
+  test('battle snapshots protect nested teams, turn order, and events', () {
+    final state = newBattle();
+    expect(() => state.teams.add([]), throwsUnsupportedError);
+    expect(() => state.teams[0].removeAt(0), throwsUnsupportedError);
+    expect(() => state.turnOrder.clear(), throwsUnsupportedError);
+
+    final active = state.activeTurn!;
+    final result = state.resolveTurn(defend);
+    expect(() => result.events.add(const BattleEvent(
+      type: BattleEventType.attack,
+      actorSide: 0,
+      actorIndex: 0,
+    )), throwsUnsupportedError);
+    expect(state.teams[0][0].hp, 100);
+    expect(result.state.teams[active.side][active.index].guarded, true);
+  });
+
   test('an attack deals attack x 2 minus defense', () {
     final r = newBattle().resolveRound([
       [attack(0), defend, defend],
