@@ -84,6 +84,28 @@ class BattlePerformance {
           event.actorSide == side && event.type == BattleEventType.mend)
       .fold(0, (total, event) => total + event.amount);
 
+  static int fighterDamage(
+    List<BattleEvent> events, {
+    required int side,
+    required int index,
+  }) => events
+      .where((event) =>
+          event.actorSide == side &&
+          event.actorIndex == index &&
+          _isDamageEvent(event))
+      .fold(0, (total, event) => total + event.amount);
+
+  static int fighterHealing(
+    List<BattleEvent> events, {
+    required int side,
+    required int index,
+  }) => events
+      .where((event) =>
+          event.actorSide == side &&
+          event.actorIndex == index &&
+          event.type == BattleEventType.mend)
+      .fold(0, (total, event) => total + event.amount);
+
   /// Returns the highest damage dealer; ties go to the first fighter in the log.
   static ({int side, int index, int amount})? topDamageDealer(
     List<BattleEvent> events,
