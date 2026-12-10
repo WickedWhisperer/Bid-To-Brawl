@@ -213,6 +213,12 @@ class _HistorySummary extends StatelessWidget {
     final playerOneWins = records.where((r) => r.winner == 0).length;
     final playerTwoWins = records.where((r) => r.winner == 1).length;
     final draws = records.where((r) => r.winner == null).length;
+    final total = records.length;
+    final playerOneRate = total == 0 ? 0 : (playerOneWins / total * 100).round();
+    final playerTwoRate = total == 0 ? 0 : (playerTwoWins / total * 100).round();
+    final averageRounds = total == 0
+        ? 0.0
+        : records.fold<int>(0, (sum, record) => sum + record.rounds) / total;
 
     return Card(
       child: Padding(
@@ -256,6 +262,40 @@ class _HistorySummary extends StatelessWidget {
                     label: 'DRAWS',
                     value: draws.toString(),
                     icon: Icons.handshake_outlined,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 28),
+            Text(
+              'MATCH INSIGHTS',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _StatValue(
+                    label: 'P1 WIN RATE',
+                    value: '$playerOneRate%',
+                    icon: Icons.trending_up_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: _StatValue(
+                    label: 'P2 WIN RATE',
+                    value: '$playerTwoRate%',
+                    icon: Icons.trending_up_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: _StatValue(
+                    label: 'AVG ROUNDS',
+                    value: averageRounds.toStringAsFixed(1),
+                    icon: Icons.timer_outlined,
                   ),
                 ),
               ],

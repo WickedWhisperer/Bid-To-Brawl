@@ -52,6 +52,12 @@ void main() {
     expect(find.text('PLAYER 1'), findsOneWidget);
     expect(find.text('PLAYER 2'), findsOneWidget);
     expect(find.text('DRAWS'), findsOneWidget);
+    expect(find.text('MATCH INSIGHTS'), findsOneWidget);
+    expect(find.text('P1 WIN RATE'), findsOneWidget);
+    expect(find.text('P2 WIN RATE'), findsOneWidget);
+    expect(find.text('AVG ROUNDS'), findsOneWidget);
+    expect(find.text('33%'), findsNWidgets(2));
+    expect(find.text('6.0'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     expect(find.text('Player 1 won'), findsOneWidget);
     expect(find.text('Player 2 won'), findsOneWidget);
@@ -139,6 +145,7 @@ void main() {
   });
 
   testWidgets('clearing history requires confirmation', (tester) async {
+    _useTallViewport(tester);
     final storage = MemoryHistoryStorage([
       jsonEncode(_record(0, 1).toJson()),
     ]);
