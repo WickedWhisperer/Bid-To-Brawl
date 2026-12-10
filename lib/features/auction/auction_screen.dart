@@ -94,7 +94,6 @@ class AuctionScreen extends ConsumerWidget {
                   MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
                 );
               },
-              onRestart: controller.newGame,
             ),
           },
         ),
@@ -160,8 +159,10 @@ class _BiddingState extends State<_Bidding> {
             const SizedBox(height: 24),
             Text('$_bid', style: text.displayMedium),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 for (final d in const [-50, -10, 10, 25, 50])
                   Padding(
@@ -412,12 +413,10 @@ class _Finished extends StatelessWidget {
   const _Finished({
     required this.auction,
     required this.onStartBattle,
-    required this.onRestart,
   });
 
   final AuctionState auction;
   final VoidCallback onStartBattle;
-  final VoidCallback onRestart;
 
   @override
   Widget build(BuildContext context) {
@@ -446,11 +445,6 @@ class _Finished extends StatelessWidget {
             icon: const Icon(Icons.sports_martial_arts_rounded),
             label: const Text('Start battle'),
           ),
-        ),
-        TextButton.icon(
-          onPressed: onRestart,
-          icon: const Icon(Icons.replay_rounded),
-          label: const Text('Re-run auction'),
         ),
       ],
     );
