@@ -123,6 +123,7 @@ class BattleScreen extends ConsumerWidget {
                         onNext: controller.nextRound,
                       ),
                       BattlePhase.over => _Over(
+                        battle: battle,
                         winner: battle.winner,
                         onRematch: controller.start,
                         onBack: () =>
@@ -135,6 +136,7 @@ class BattleScreen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -685,9 +687,61 @@ class _ReportState extends State<_Report> {
   }
 }
 
-class _Over extends StatelessWidget {
-  const _Over({required this.winner, required this.onRematch, required this.onBack});
+class _FinalTeamSummary extends StatelessWidget {
+  const _FinalTeamSummary({required this.battle});
 
+  final BattleState battle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final rounds = battle.round > BattleState.maxRounds
+        ? BattleState.maxRounds
+        : battle.round;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('FINAL BATTLE RECAP',
+              style: text.labelLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1)),
+          const SizedBox(height: 8),
+          Text('Battle length: $rounds rounds', style: text.bodySmall),
+          const SizedBox(height: 10),
+          for (var side = 0; side < 2; side++) ...[
+            if (side > 0) const SizedBox(height: 8),
+            Text(
+              'PLAYER ${side + 1}  •  ${battle.totalHp(side)} HP remaining',
+              style: text.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              battle.teams[side]
+                  .where((fighter) => fighter.isAlive)
+                  .map((fighter) => fighter.character.name)
+                  .join(' · ')
+                  .ifEmpty('No monsters remaining'),
+              style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Over extends StatelessWidget {
+  const _Over({required this.battle, required this.winner, required this.onRematch, required this.onBack});
+
+  final BattleState battle;
   final int? winner;
   final VoidCallback onRematch;
   final VoidCallback onBack;
@@ -698,7 +752,8 @@ class _Over extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Center(
-      child: Container(
+      child: SingleChildScrollView(
+        child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
@@ -743,7 +798,9 @@ class _Over extends StatelessWidget {
                 color: colors.onSurface.withValues(alpha: 0.7),
               ),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 18),
+            _FinalTeamSummary(battle: battle),
+            const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -768,6 +825,7 @@ class _Over extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
