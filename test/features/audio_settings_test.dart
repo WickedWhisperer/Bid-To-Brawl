@@ -47,4 +47,30 @@ void main() {
     final prefs = SharedPreferencesAsync();
     expect(await prefs.getDouble('sound_effects_volume'), Sfx.volume);
   });
+  testWidgets('sound previews are available and respect the mute toggle', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: AudioSettingsScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    for (final label in [
+      'Hit',
+      'Power Strike',
+      'Mend',
+      'Stun',
+      'Guard',
+      'Knockout',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    final hitPreview = find.widgetWithText(OutlinedButton, 'Hit');
+    expect(tester.widget<OutlinedButton>(hitPreview).onPressed, isNotNull);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<OutlinedButton>(hitPreview).onPressed, isNull);
+  });
+
 }

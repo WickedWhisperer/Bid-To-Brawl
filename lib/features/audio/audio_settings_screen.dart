@@ -164,6 +164,56 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'SOUND PREVIEWS',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Tap a sample to hear how each battle effect sounds at your current volume.',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final effect in [
+                        (label: 'Hit', file: 'hit.wav'),
+                        (label: 'Power Strike', file: 'power_strike.wav'),
+                        (label: 'Mend', file: 'mend.wav'),
+                        (label: 'Stun', file: 'stun.wav'),
+                        (label: 'Guard', file: 'guard.wav'),
+                        (label: 'Knockout', file: 'ko.wav'),
+                      ])
+                        OutlinedButton.icon(
+                          onPressed: _isLoading ||
+                                  !_soundEffectsEnabled ||
+                                  _soundEffectsVolume <= 0
+                              ? null
+                              : () => Sfx.play(effect.file),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: Text(effect.label),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
           if (_isLoading)
             const Padding(
               padding: EdgeInsets.all(16),
