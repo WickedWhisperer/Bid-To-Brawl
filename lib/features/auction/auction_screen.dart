@@ -158,7 +158,10 @@ class _BiddingState extends State<_Bidding> {
             const SizedBox(height: 16),
             _CharacterCard(character: a.currentLot),
             const SizedBox(height: 12),
-            AuctionTeamNeeds(\n              team: a.teams[widget.player],\n              candidate: a.currentLot,\n            ),
+            AuctionTeamNeeds(
+              team: a.teams[widget.player],
+              candidate: a.currentLot,
+            ),
             const SizedBox(height: 24),
             Text('$_bid', style: text.displayMedium),
             const SizedBox(height: 8),
