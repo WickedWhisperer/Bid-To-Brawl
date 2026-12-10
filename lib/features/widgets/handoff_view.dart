@@ -96,7 +96,7 @@ class HandoffView extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onReady,
                   icon: const Icon(Icons.sports_martial_arts_rounded),
-                  label: const Text('I\'M READY'),
+                  label: const Text('Ready'),
                 ),
               ),
               const SizedBox(height: 10),
