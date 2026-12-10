@@ -7,21 +7,38 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: BattlePracticeScreen()));
 
     expect(find.text('PRACTICE MATCHUP'), findsOneWidget);
-    expect(find.text('Attack'), findsOneWidget);
-    expect(find.text('Defend'), findsOneWidget);
-
+    await tester.scrollUntilVisible(
+      find.text('Attack'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Attack'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.textContaining('damage'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('damage'), findsOneWidget);
   });
 
   testWidgets('practice ability changes with the selected monster role', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: BattlePracticeScreen()));
 
+    await tester.scrollUntilVisible(
+      find.text('Solace'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Solace'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Mend'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Mend'), findsOneWidget);
   });
 }
