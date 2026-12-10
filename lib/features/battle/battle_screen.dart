@@ -120,6 +120,7 @@ class BattleScreen extends ConsumerWidget {
                         before: ui.before,
                         battle: battle,
                         events: ui.events,
+                        eventLog: ui.eventLog,
                         onNext: controller.nextRound,
                       ),
                       BattlePhase.over => _Over(
@@ -634,12 +635,14 @@ class _Report extends StatefulWidget {
     required this.before,
     required this.battle,
     required this.events,
+    required this.eventLog,
     required this.onNext,
   });
 
   final BattleState before;
   final BattleState battle;
   final List<BattleEvent> events;
+  final List<BattleEvent> eventLog;
   final VoidCallback onNext;
 
   @override
@@ -669,7 +672,7 @@ class _ReportState extends State<_Report> {
           height: 90,
           child: ListView(
             children: [
-              for (final e in widget.events)
+              for (final e in widget.eventLog)
                 Text(
                   describeEvent(e, widget.battle),
                   style: Theme.of(context).textTheme.bodySmall,

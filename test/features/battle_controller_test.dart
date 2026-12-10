@@ -33,11 +33,16 @@ void main() {
     controller.submitAction(const BattleAction(ActionType.defend));
     expect(ui().phase,BattlePhase.report);
     expect(ui().battle.turnId,1);
+    expect(ui().eventLog, ui().events);
+    final firstTurnLog = ui().eventLog;
     controller.nextRound();
     final next=ui().battle.activeTurn!;
     expect(next.side==first.side,ui().phase==BattlePhase.choosing);
     expect(next.side!=first.side,ui().phase==BattlePhase.handoff);
     expect(ui().phase,isNot(BattlePhase.report));
+    controller.ready();
+    controller.submitAction(const BattleAction(ActionType.defend));
+    expect(ui().eventLog.length, greaterThan(firstTurnLog.length));
   });
 
   test('a full match reaches its round limit and saves history', () async {
@@ -67,6 +72,7 @@ void main() {
     expect(ui().phase, anyOf(BattlePhase.handoff, BattlePhase.choosing));
     expect(ui().battle.round, 1);
     expect(ui().battle.turnId, 0);
+    expect(ui().eventLog, isEmpty);
     for (final team in ui().battle.teams) {
       for (final fighter in team) {
         expect(fighter.hp, fighter.character.maxHp);
