@@ -60,14 +60,14 @@ void main() {
     addTearDown(container.dispose);
     final controller = container.read(auctionControllerProvider.notifier);
 
-    expect(controller.submitBid, throwsA(isA<StateError>()));
+    expect(() => controller.submitBid(10), throwsA(isA<StateError>()));
     expect(controller.nextLot, throwsA(isA<StateError>()));
 
     controller.ready();
     expect(controller.ready, throwsA(isA<StateError>()));
 
     controller.submitBid(30);
-    expect(controller.submitBid, throwsA(isA<StateError>()));
+    expect(() => controller.submitBid(10), throwsA(isA<StateError>()));
   });
 
   test('rejects bids outside the legal range without changing state', () {
