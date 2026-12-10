@@ -32,7 +32,7 @@ class Sfx {
     final prefs = SharedPreferencesAsync();
     try {
       enabled = await prefs.getBool(_settingsKey) ?? true;
-      volume = (await prefs.getDouble(_volumeKey) ?? 1.0).clamp(0.0, 1.0);
+      volume = (await prefs.getDouble(_volumeKey) ?? 1.0).clamp(0.0, 1.0).toDouble();
     } catch (e) {
       debugPrint('Sfx settings load failed: $e');
     }
