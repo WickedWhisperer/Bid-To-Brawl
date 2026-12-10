@@ -24,7 +24,7 @@ class HomeScreen extends ConsumerWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF242039), Color(0xFF11111B), Color(0xFF090A10)],
+            colors: [Color(0xFF1C2948), Color(0xFF10182A), Color(0xFF090C18)],
           ),
         ),
         child: SafeArea(
@@ -51,14 +51,50 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  Icon(Icons.local_fire_department_rounded, size: 66, color: colors.primary),
-                  const SizedBox(height: 12),
+                  Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          colors.primary.withValues(alpha: 0.24),
+                          colors.secondary.withValues(alpha: 0.10),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: colors.primary.withValues(alpha: 0.58),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.primary.withValues(alpha: 0.16),
+                          blurRadius: 34,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 66,
+                      color: colors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   Text(
                     'BID TO BRAWL',
                     textAlign: TextAlign.center,
                     style: text.displaySmall?.copyWith(
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 2.2,
+                      letterSpacing: 2.8,
+                      shadows: [
+                        Shadow(
+                          color: colors.primary.withValues(alpha: 0.18),
+                          blurRadius: 24,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),
