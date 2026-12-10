@@ -69,6 +69,41 @@ class Fighter {
   bool get isAlive => hp > 0;
 }
 
+/// Match statistics derived from the battle event log.
+class BattlePerformance {
+  static bool _isDamageEvent(BattleEvent event) =>
+      event.type == BattleEventType.attack ||
+      event.type == BattleEventType.powerStrike;
+
+  static int damageDealt(List<BattleEvent> events, int side) => events
+      .where((event) => event.actorSide == side && _isDamageEvent(event))
+      .fold(0, (total, event) => total + event.amount);
+
+  static int healingDone(List<BattleEvent> events, int side) => events
+      .where((event) =>
+          event.actorSide == side && event.type == BattleEventType.mend)
+      .fold(0, (total, event) => total + event.amount);
+
+  /// Returns the highest damage dealer; ties go to the first fighter in the log.
+  static ({int side, int index, int amount})? topDamageDealer(
+    List<List<Fighter>> teams,
+    List<BattleEvent> events,
+  ) {
+    final totals = <(int, int), int>{};
+    for (final event in events) {
+      if (_isDamageEvent(event)) {
+        final key = (event.actorSide, event.actorIndex);
+        totals[key] = (totals[key] ?? 0) + event.amount;
+      }
+    }
+    if (totals.isEmpty) return null;
+    final best = totals.entries.reduce(
+      (current, next) => next.value > current.value ? next : current,
+    );
+    return (side: best.key.$1, index: best.key.$2, amount: best.value);
+  }
+}
+
 /// The new state plus what happened to get there.
 class RoundResult {
   RoundResult(this.state, List<BattleEvent> events)
