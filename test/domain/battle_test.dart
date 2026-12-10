@@ -435,6 +435,10 @@ void main() {
     expect(BattlePerformance.damageDealt(events, 1), 21);
     expect(BattlePerformance.healingDone(events, 0), 12);
     expect(BattlePerformance.healingDone(events, 1), 0);
+    expect(BattlePerformance.fighterDamage(events, side: 0, index: 1), 25);
+    expect(BattlePerformance.fighterDamage(events, side: 1, index: 0), 21);
+    expect(BattlePerformance.fighterHealing(events, side: 0, index: 2), 12);
+    expect(BattlePerformance.fighterHealing(events, side: 0, index: 1), 0);
     expect(
       BattlePerformance.topDamageDealer(events),
       (side: 0, index: 1, amount: 25),
