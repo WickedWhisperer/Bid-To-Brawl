@@ -33,31 +33,37 @@ class CharacterPortrait extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.04),
+      padding: EdgeInsets.all(size * 0.035),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.16),
+        borderRadius: BorderRadius.circular(size * 0.2),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            colors.primary.withValues(alpha: 0.24),
+            colors.secondary.withValues(alpha: 0.22),
+            colors.primary.withValues(alpha: 0.12),
             colors.surfaceContainerHighest,
           ],
         ),
         border: Border.all(
-          color: colors.primary.withValues(alpha: 0.42),
-          width: 1.2,
+          color: colors.secondary.withValues(alpha: 0.48),
+          width: 1.35,
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.primary.withValues(alpha: 0.10),
-            blurRadius: 12,
+            color: colors.secondary.withValues(alpha: 0.13),
+            blurRadius: size * 0.16,
             spreadRadius: 1,
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: size * 0.12,
+            offset: Offset(0, size * 0.055),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.12),
+        borderRadius: BorderRadius.circular(size * 0.16),
         child: flip ? Transform.flip(flipX: true, child: image) : image,
       ),
     );
