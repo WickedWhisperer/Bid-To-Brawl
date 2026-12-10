@@ -54,7 +54,10 @@ void main() {
   });
 
   test('players may pass, but nonzero bids must meet the minimum', () {
-    expect(() => newAuction().resolve([0, 10]), returnsNormally);
+    final a = newAuction().resolve([0, 10]);
+    expect(a.lastResult!.winner, 1);
+    expect(a.lastResult!.price, 10);
+    expect(a.credits, [120, 110]);
   });
 
   test('a full auction ends with 3 characters each', () {
@@ -80,7 +83,7 @@ void main() {
   test('cannot resolve after the auction is finished', () {
     var a = newAuction();
     while (!a.isFinished) {
-      a = a.resolve([a.canBid(0) ? 1 : 0, a.canBid(1) ? 1 : 0]);
+      a = a.resolve([a.canBid(0) ? a.config.minBid : 0, a.canBid(1) ? a.config.minBid : 0]);
     }
     expect(() => a.resolve([1, 1]), throwsStateError);
   });
