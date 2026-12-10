@@ -450,6 +450,7 @@ class BattleArena extends FlameGame {
         ]));
         picture.add(ScaleEffect.by(Vector2(0.18, -0.08), EffectController(duration: 0.12, alternate: true)));
         _signatureRings(fighter, const Color(0xFF42B8FF), 3, 15);
+        break;
       case 'quarry':
         picture.add(SequenceEffect([
           ScaleEffect.by(Vector2(0.12, -0.2), EffectController(duration: 0.10, curve: Curves.easeIn)),
@@ -457,10 +458,12 @@ class BattleArena extends FlameGame {
           ScaleEffect.by(Vector2(-0.12, 0.2), EffectController(duration: 0.14, curve: Curves.bounceOut)),
         ]));
         _signatureRings(fighter, const Color(0xFFB0A79B), 2, 24);
+        break;
       case 'emberwolf':
         picture.add(MoveEffect.by(Vector2(direction * reach, -25), EffectController(duration: 0.18, alternate: true, curve: Curves.easeOut)));
         picture.add(ScaleEffect.by(Vector2(0.25, -0.13), EffectController(duration: 0.12, alternate: true)));
         _signatureRings(fighter, const Color(0xFFFF7043), 1, 22);
+        break;
       case 'nightjar':
         picture.add(SequenceEffect([
           FadeEffect.to(0.18, EffectController(duration: 0.07)),
@@ -469,6 +472,7 @@ class BattleArena extends FlameGame {
           MoveEffect.by(Vector2(-direction * reach, 7), EffectController(duration: 0.13)),
         ]));
         _signatureRings(fighter, const Color(0xFF9B72CF), 2, 13);
+        break;
       case 'glasswing':
         picture.add(SequenceEffect([
           MoveEffect.by(Vector2(direction * reach * 0.45, -19), EffectController(duration: 0.10, curve: Curves.easeOut)),
@@ -477,6 +481,7 @@ class BattleArena extends FlameGame {
         ]));
         picture.add(ScaleEffect.by(Vector2(0.16, -0.12), EffectController(duration: 0.10, alternate: true)));
         _signatureRings(fighter, const Color(0xFF80CBC4), 4, 10);
+        break;
       case 'solace':
         picture.add(SequenceEffect([
           MoveEffect.by(Vector2(0, -20), EffectController(duration: 0.12, curve: Curves.easeOut)),
@@ -485,6 +490,7 @@ class BattleArena extends FlameGame {
         ]));
         picture.add(ScaleEffect.by(Vector2.all(0.18), EffectController(duration: 0.16, alternate: true)));
         _signatureRings(fighter, const Color(0xFFFFE082), 3, 20);
+        break;
       case 'hexline':
         picture.add(SequenceEffect([
           FadeEffect.to(0.12, EffectController(duration: 0.06)),
@@ -494,6 +500,7 @@ class BattleArena extends FlameGame {
         ]));
         picture.add(ScaleEffect.by(Vector2(0.12, 0.12), EffectController(duration: 0.12, alternate: true)));
         _signatureRings(fighter, const Color(0xFFB388FF), 3, 14);
+        break;
       case 'tangle':
         picture.add(SequenceEffect([
           ScaleEffect.by(Vector2(-0.28, 0.18), EffectController(duration: 0.10, curve: Curves.easeIn)),
@@ -501,6 +508,7 @@ class BattleArena extends FlameGame {
           ScaleEffect.by(Vector2(0.28, -0.18), EffectController(duration: 0.12, curve: Curves.easeOut)),
         ]));
         _signatureRings(fighter, const Color(0xFF9CCC65), 2, 19);
+        break;
       default:
         _lunge(fighter, side, strong: strong);
         _impactPose(fighter, strong: strong);
