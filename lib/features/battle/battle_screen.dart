@@ -138,7 +138,6 @@ class BattleScreen extends ConsumerWidget {
             ],
           ),
         ),
-        ),
       ),
     );
   }
