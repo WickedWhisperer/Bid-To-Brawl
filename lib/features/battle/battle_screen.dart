@@ -126,6 +126,7 @@ class BattleScreen extends ConsumerWidget {
                       BattlePhase.over => _Over(
                         battle: battle,
                         winner: battle.winner,
+                        eventLog: ui.eventLog,
                         onRematch: controller.start,
                         onBack: () =>
                             Navigator.of(context)
@@ -773,14 +774,20 @@ class _ReportState extends State<_Report> {
 }
 
 class _FinalTeamSummary extends StatelessWidget {
-  const _FinalTeamSummary({required this.battle});
+  const _FinalTeamSummary({required this.battle, required this.eventLog});
 
   final BattleState battle;
+  final List<BattleEvent> eventLog;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    final playerOneDamage = BattlePerformance.damageDealt(eventLog, 0);
+    final playerTwoDamage = BattlePerformance.damageDealt(eventLog, 1);
+    final playerOneHealing = BattlePerformance.healingDone(eventLog, 0);
+    final playerTwoHealing = BattlePerformance.healingDone(eventLog, 1);
+    final mvp = BattlePerformance.topDamageDealer(eventLog);
     final rounds = battle.round > BattleState.maxRounds
         ? BattleState.maxRounds
         : battle.round;
@@ -820,10 +827,25 @@ class _FinalTeamSummary extends StatelessWidget {
                     survivingNames.isEmpty ? 'No monsters remaining' : survivingNames,
                     style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Damage dealt: ${side == 0 ? playerOneDamage : playerTwoDamage}  •  Healing: ${side == 0 ? playerOneHealing : playerTwoHealing}',
+                    style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  ),
                 ],
               );
             }),
           ],
+          const SizedBox(height: 12),
+          Text(
+            mvp == null
+                ? 'MVP: No damage dealt'
+                : 'MVP: P${mvp.side + 1} ${battle.teams[mvp.side][mvp.index].character.name} • ${mvp.amount} damage',
+            style: text.labelLarge?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ],
       ),
     );
@@ -831,10 +853,11 @@ class _FinalTeamSummary extends StatelessWidget {
 }
 
 class _Over extends StatelessWidget {
-  const _Over({required this.battle, required this.winner, required this.onRematch, required this.onBack});
+  const _Over({required this.battle, required this.winner, required this.eventLog, required this.onRematch, required this.onBack});
 
   final BattleState battle;
   final int? winner;
+  final List<BattleEvent> eventLog;
   final VoidCallback onRematch;
   final VoidCallback onBack;
 
@@ -891,7 +914,7 @@ class _Over extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            _FinalTeamSummary(battle: battle),
+            _FinalTeamSummary(battle: battle, eventLog: eventLog),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
