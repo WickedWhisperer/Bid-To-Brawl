@@ -437,7 +437,7 @@ void main() {
     expect(BattlePerformance.healingDone(events, 0), 12);
     expect(BattlePerformance.healingDone(events, 1), 0);
     expect(
-      BattlePerformance.topDamageDealer(state.teams, events),
+      BattlePerformance.topDamageDealer(events),
       (side: 0, index: 1, amount: 25),
     );
   });
@@ -445,7 +445,7 @@ void main() {
   test('battle performance has no MVP when no damage was dealt', () {
     final state = BattleState.start(team('a'), team('b'));
     expect(
-      BattlePerformance.topDamageDealer(state.teams, const []),
+      BattlePerformance.topDamageDealer(const []),
       isNull,
     );
   });
