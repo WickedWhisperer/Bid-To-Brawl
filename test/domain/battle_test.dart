@@ -397,6 +397,59 @@ void main() {
     expect(state.teams[1][0].stunned, true);
   });
 
+
+  test('battle performance totals damage and healing and identifies the MVP', () {
+    final state = BattleState.start(team('a'), team('b'));
+    final events = [
+      const BattleEvent(
+        type: BattleEventType.attack,
+        actorSide: 0,
+        actorIndex: 1,
+        amount: 17,
+      ),
+      const BattleEvent(
+        type: BattleEventType.powerStrike,
+        actorSide: 1,
+        actorIndex: 0,
+        amount: 21,
+      ),
+      const BattleEvent(
+        type: BattleEventType.mend,
+        actorSide: 0,
+        actorIndex: 2,
+        amount: 12,
+      ),
+      const BattleEvent(
+        type: BattleEventType.attack,
+        actorSide: 0,
+        actorIndex: 1,
+        amount: 8,
+      ),
+      const BattleEvent(
+        type: BattleEventType.knockedOut,
+        actorSide: 1,
+        actorIndex: 2,
+      ),
+    ];
+
+    expect(BattlePerformance.damageDealt(events, 0), 25);
+    expect(BattlePerformance.damageDealt(events, 1), 21);
+    expect(BattlePerformance.healingDone(events, 0), 12);
+    expect(BattlePerformance.healingDone(events, 1), 0);
+    expect(
+      BattlePerformance.topDamageDealer(state.teams, events),
+      (side: 0, index: 1, amount: 25),
+    );
+  });
+
+  test('battle performance has no MVP when no damage was dealt', () {
+    final state = BattleState.start(team('a'), team('b'));
+    expect(
+      BattlePerformance.topDamageDealer(state.teams, const []),
+      isNull,
+    );
+  });
+
 }
 
 
