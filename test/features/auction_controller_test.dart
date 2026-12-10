@@ -54,4 +54,32 @@ void main() {
     expect(ui().auction.teams[0].length, 3);
     expect(ui().auction.teams[1].length, 3);
   });
+
+  test('rejects actions that do not match the current phase', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(auctionControllerProvider.notifier);
+
+    expect(controller.submitBid, throwsA(isA<StateError>()));
+    expect(controller.nextLot, throwsA(isA<StateError>()));
+
+    controller.ready();
+    expect(controller.ready, throwsA(isA<StateError>()));
+
+    controller.submitBid(30);
+    expect(controller.submitBid, throwsA(isA<StateError>()));
+  });
+
+  test('rejects bids outside the legal range without changing state', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(auctionControllerProvider.notifier);
+    final before = container.read(auctionControllerProvider);
+
+    controller.ready();
+    expect(() => controller.submitBid(4), throwsArgumentError);
+    expect(() => controller.submitBid(121), throwsArgumentError);
+    expect(container.read(auctionControllerProvider).bids, before.bids);
+    expect(container.read(auctionControllerProvider).phase, AuctionPhase.bidding);
+  });
 }
