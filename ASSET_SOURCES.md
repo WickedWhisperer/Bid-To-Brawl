@@ -6,7 +6,7 @@ Research checked 10 December 2026. The game currently uses original illustrated 
 
 - [Kenney asset library](https://kenney.nl/assets) — Kenney states that assets on its asset pages are CC0 and may be used commercially without attribution. Best fit: small supporting effects, arena props, icons and UI details. Its clean, friendly art style is closer to the current cartoon presentation than realistic fantasy packs. Check the individual pack page and retain its included license file.
 - [Kenney Roguelike Characters](https://kenney.nl/assets/roguelike-characters) — 450 CC0 character sprites, but they are small 16px-grid, front-facing sprites without walk cycles. Useful for a separate pixel-art mode or tiny NPCs; not a good direct replacement for the current large illustrated monsters.
-- [KayKit CC0 packs](https://kaylousberg.com/game-assets) — worth browsing for stylized fantasy props and effects. Verify the specific pack's license file before importing; do not assume every third-party pack has the same terms.
+- [KayKit Adventurers Character Pack](https://kaylousberg.itch.io/kaykit-adventurers) — the free tier contains five rigged, animated low-poly 3D characters and 25+ accessories under CC0. The style and 3D format do not match this 2D illustrated game, so it is a better reference for a possible future 3D prototype than a direct import. The [creator's license file](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/blob/main/LICENSE.txt) confirms CC0.
 
 ## Sound effects
 
@@ -18,12 +18,12 @@ Research checked 10 December 2026. The game currently uses original illustrated 
 
 ## Actual battle soundtrack candidates
 
-1. **[Determined Pursuit — Emma_MA](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop)** — CC0/public domain, loopable, orchestral strings and horns with driving drums. Best overall fit for the fantasy arena: energetic and dramatic without sounding like a retro arcade loop.
-2. **[Hope (Orchestral Battle Music) — MintoDog](https://opengameart.org/content/hopeorchestral-battle-music)** — CC0, loopable OGG/FLAC, brighter orchestral fantasy tone. Good alternative if the game should feel heroic rather than ominous.
+1. **[Hope (Orchestral Battle Music) — MintoDog](https://opengameart.org/content/hopeorchestral-battle-music)** — CC0, loopable OGG/FLAC, brighter orchestral fantasy tone. Best first audition for the current colourful monster roster; the original page explicitly describes it as loopable orchestral battle music and offers a 2.2 MB OGG.
+2. **[Determined Pursuit — Emma_MA](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop)** — CC0/public domain, loopable, orchestral strings and horns with driving drums. Stronger, more urgent option if the arena should feel more intense.
 3. **[Heartfelt Battle — request](https://opengameart.org/content/heartfelt-battle-loopable-fantasy-stringspianohorn)** — CC0, loopable intro/loop/outro OGG files, strings/piano/horn. A more emotional, cinematic option.
 4. **[Fairy Battles — MintoDog](https://opengameart.org/content/fairy-battles)** — CC0 and loopable, but its fairy/synth character may suit Glasswing better than the whole game.
 
-**Recommendation:** audition Determined Pursuit first as the main battle loop; use Hope as the alternate. Keep the existing SFX until replacement clips are auditioned in-game and balanced. A short, original menu theme can be added later so the menu and arena have distinct musical identities.
+**Recommendation:** audition Hope first as the main battle loop; use Determined Pursuit as the higher-intensity alternate. Keep the existing SFX until replacement clips are auditioned in-game and balanced. A short, original menu theme can be added later so the menu and arena have distinct musical identities.
 
 ## License and integration rules
 
