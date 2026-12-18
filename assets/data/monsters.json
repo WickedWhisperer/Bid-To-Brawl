@@ -1,0 +1,156 @@
+[
+  {
+    "id": "pyroclaw",
+    "name": "Pyroclaw",
+    "element": "fire",
+    "role": "Striker",
+    "flavorTitle": "Born in shattered caldera glass.",
+    "bio": "A proud, hot-headed drake that prowls cracked volcanic plateaus. It builds heat inside its chest plates before unleashing blistering single-target strikes. Auction veterans prize it for melting Nature tanks quickly.",
+    "hp": 300,
+    "atk": 120,
+    "spd": 98,
+    "stam": 100,
+    "moveIds": [
+      "ember_claw",
+      "cinder_wave",
+      "heat_surge",
+      "magma_rend"
+    ],
+    "isBoss": false,
+    "permanentStunImmune": false,
+    "isPlayable": true,
+    "spritePath": "assets/images/monsters/pyroclaw.png"
+  },
+  {
+    "id": "tideguard",
+    "name": "Tideguard",
+    "element": "water",
+    "role": "Tank / Support",
+    "flavorTitle": "The living breakwater of the ruins.",
+    "bio": "Carved from coral stone and swirling sea mist, Tideguard refuses to budge when friends are under attack. Though slow to act, its tidal shields and healing springs win long battles. It quietly naps whenever waves stop lapping at its boots.",
+    "hp": 420,
+    "atk": 82,
+    "spd": 74,
+    "stam": 100,
+    "moveIds": [
+      "aqua_bash",
+      "riptide_sweep",
+      "tidal_bulwark",
+      "spring_mending"
+    ],
+    "isBoss": false,
+    "permanentStunImmune": false,
+    "isPlayable": true,
+    "spritePath": "assets/images/monsters/tideguard.png"
+  },
+  {
+    "id": "briarhide",
+    "name": "Briarhide",
+    "element": "nature",
+    "role": "Bruiser",
+    "flavorTitle": "A mossy rampart with a heavy swing.",
+    "bio": "Covered in tangled roots and iron-hard bark, Briarhide turns every clash into a battle of endurance. It shrugs off chip damage while growing stronger between rounds. Birds regularly nest in its horns before realizing it walks around.",
+    "hp": 360,
+    "atk": 102,
+    "spd": 88,
+    "stam": 100,
+    "moveIds": [
+      "thorn_jab",
+      "bramble_barrage",
+      "wild_growth",
+      "ironwood_slam"
+    ],
+    "isBoss": false,
+    "permanentStunImmune": false,
+    "isPlayable": true,
+    "spritePath": "assets/images/monsters/briarhide.png"
+  },
+  {
+    "id": "luxwing",
+    "name": "Luxwing",
+    "element": "light",
+    "role": "Controller",
+    "flavorTitle": "First to strike, fastest to blind.",
+    "bio": "A sleek solar owl that rides high thermal currents above floating sanctums. Luxwing dives before anyone else can react, locking down key threats with blinding flashes. Bidders often overpay just to claim the first turn of every round.",
+    "hp": 270,
+    "atk": 92,
+    "spd": 115,
+    "stam": 100,
+    "moveIds": [
+      "sun_dart",
+      "radiant_gust",
+      "blinding_flare",
+      "solar_lance"
+    ],
+    "isBoss": false,
+    "permanentStunImmune": false,
+    "isPlayable": true,
+    "spritePath": "assets/images/monsters/luxwing.png"
+  },
+  {
+    "id": "vexshade",
+    "name": "Vexshade",
+    "element": "dark",
+    "role": "Debuffer / AoE",
+    "flavorTitle": "Grins brightest when the lights go out.",
+    "bio": "A mischievous wisp wrapped in torn twilight cloaks that lingers around auction vaults. It softens entire squads with wide shadow waves and cursed burns. Keep an eye on your Gold pouch whenever Vexshade floats too close.",
+    "hp": 280,
+    "atk": 108,
+    "spd": 104,
+    "stam": 100,
+    "moveIds": [
+      "gloom_swipe",
+      "dread_mist",
+      "cinder_hex",
+      "eclipse_fang"
+    ],
+    "isBoss": false,
+    "permanentStunImmune": false,
+    "isPlayable": true,
+    "spritePath": "assets/images/monsters/vexshade.png"
+  },
+  {
+    "id": "cinderdart",
+    "name": "Cinderdart",
+    "element": "fire",
+    "role": "Glass Cannon",
+    "flavorTitle": "One clean shot is all it needs.",
+    "bio": "Built like a coiled flare-bug, Cinderdart trades armor for pure, reckless firepower. Left unchecked with Empower, it can knock out nearly any target in a single lunge. Protect it well, because a stiff breeze can send it tumbling.",
+    "hp": 245,
+    "atk": 132,
+    "spd": 108,
+    "stam": 100,
+    "moveIds": [
+      "spark_sting",
+      "flare_volley",
+      "blaze_focus",
+      "inferno_pike"
+    ],
+    "isBoss": false,
+    "permanentStunImmune": false,
+    "isPlayable": true,
+    "spritePath": "assets/images/monsters/cinderdart.png"
+  },
+  {
+    "id": "dreadmonarch",
+    "name": "Dreadmonarch",
+    "element": "dark",
+    "role": "Final Boss",
+    "flavorTitle": "Keeper of the locked Storm Sanctum.",
+    "bio": "An ancient horned sovereign sealed behind three golden Sanctum Keys for centuries. Completely immune to Stun, Dreadmonarch crushes careless squads with storm-fueled waves and obsidian shields. Only well-prepared teams who outbid The Broker survive its throne.",
+    "hp": 760,
+    "atk": 118,
+    "spd": 82,
+    "stam": 100,
+    "moveIds": [
+      "sovereign_claw",
+      "cataclysm_wave",
+      "obsidian_ward",
+      "monarch_edict"
+    ],
+    "isBoss": true,
+    "permanentStunImmune": true,
+    "isPlayable": false,
+    "spritePath": "assets/images/monsters/dreadmonarch.png"
+  }
+]

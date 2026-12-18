@@ -1,0 +1,101 @@
+[
+  {
+    "id": "ember_key",
+    "name": "Ember Key",
+    "kind": "sanctumKey",
+    "description": "Required Sanctum Key (1 of 3) forged in molten stone to unlock Dreadmonarch's gate.",
+    "startBid": 120,
+    "aiMaxCap": 210,
+    "statTag": "KEY 1/3",
+    "value": 1.0,
+    "iconPath": "assets/images/icons/key.svg"
+  },
+  {
+    "id": "tide_key",
+    "name": "Tide Key",
+    "kind": "sanctumKey",
+    "description": "Required Sanctum Key (2 of 3) quenched in deep ruin springs to unlock Dreadmonarch's gate.",
+    "startBid": 160,
+    "aiMaxCap": 270,
+    "statTag": "KEY 2/3",
+    "value": 1.0,
+    "iconPath": "assets/images/icons/key.svg"
+  },
+  {
+    "id": "dawn_key",
+    "name": "Dawn Key",
+    "kind": "sanctumKey",
+    "description": "Final Sanctum Key (3 of 3) glowing with morning gold to unseal the Storm Sanctum.",
+    "startBid": 200,
+    "aiMaxCap": 340,
+    "statTag": "KEY 3/3",
+    "value": 1.0,
+    "iconPath": "assets/images/icons/key.svg"
+  },
+  {
+    "id": "strength_rune",
+    "name": "Strength Rune",
+    "kind": "rune",
+    "description": "Team-wide permanent rune increasing all allies' ATK by 18% for the rest of the run.",
+    "startBid": 100,
+    "aiMaxCap": 220,
+    "statTag": "+18% ATK",
+    "value": 0.18,
+    "iconPath": "assets/images/icons/empower.svg"
+  },
+  {
+    "id": "speed_rune",
+    "name": "Speed Rune",
+    "kind": "rune",
+    "description": "Team-wide permanent rune boosting all allies' SPD by +15 for faster turn order.",
+    "startBid": 90,
+    "aiMaxCap": 200,
+    "statTag": "+15 SPD",
+    "value": 15.0,
+    "iconPath": "assets/images/icons/light.svg"
+  },
+  {
+    "id": "life_rune",
+    "name": "Life Rune",
+    "kind": "rune",
+    "description": "Team-wide permanent rune increasing all allies' Max HP by 22% for the rest of the run.",
+    "startBid": 100,
+    "aiMaxCap": 210,
+    "statTag": "+22% HP",
+    "value": 0.22,
+    "iconPath": "assets/images/icons/nature.svg"
+  },
+  {
+    "id": "aegis_rune",
+    "name": "Aegis Rune",
+    "kind": "rune",
+    "description": "Team-wide permanent rune starting every battle with a 20% Max HP Shield (3t).",
+    "startBid": 110,
+    "aiMaxCap": 230,
+    "statTag": "+20% SHIELD",
+    "value": 0.2,
+    "iconPath": "assets/images/icons/shield.svg"
+  },
+  {
+    "id": "heal_tonic",
+    "name": "Heal Tonic",
+    "kind": "consumable",
+    "description": "Instant recovery flask that restores 50% Max HP to every monster on your squad (revives KOs).",
+    "startBid": 60,
+    "aiMaxCap": 140,
+    "statTag": "+50% HP",
+    "value": 0.5,
+    "iconPath": "assets/images/icons/water.svg"
+  },
+  {
+    "id": "war_banner",
+    "name": "War Banner",
+    "kind": "consumable",
+    "description": "Rallying standard that fully heals the squad and grants a permanent +10% ATK bonus.",
+    "startBid": 120,
+    "aiMaxCap": 250,
+    "statTag": "FULL HP +10% ATK",
+    "value": 0.1,
+    "iconPath": "assets/images/icons/fire.svg"
+  }
+]

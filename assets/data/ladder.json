@@ -1,0 +1,89 @@
+[
+  {
+    "index": 0,
+    "name": "Meadow Ruins",
+    "backgroundId": "dawn_meadow",
+    "enemyMonsterIds": [
+      "briarhide",
+      "tideguard"
+    ],
+    "enemyHpScale": 0.7,
+    "enemyAtkScale": 0.72,
+    "enemyTintHex": null,
+    "usesRivalDraft": false,
+    "minionHpOverride": null,
+    "minionAtkScale": null,
+    "minionScale": null,
+    "minionTintHex": null,
+    "goldReward": 300,
+    "bonusGold": 50,
+    "intermissionKeyId": "ember_key",
+    "isBossStage": false
+  },
+  {
+    "index": 1,
+    "name": "Twin Spires",
+    "backgroundId": "dusk_canyon",
+    "enemyMonsterIds": [
+      "pyroclaw",
+      "luxwing",
+      "vexshade"
+    ],
+    "enemyHpScale": 0.85,
+    "enemyAtkScale": 0.82,
+    "enemyTintHex": null,
+    "usesRivalDraft": false,
+    "minionHpOverride": null,
+    "minionAtkScale": null,
+    "minionScale": null,
+    "minionTintHex": null,
+    "goldReward": 350,
+    "bonusGold": 50,
+    "intermissionKeyId": "tide_key",
+    "isBossStage": false
+  },
+  {
+    "index": 2,
+    "name": "Amber Arena",
+    "backgroundId": "dusk_canyon",
+    "enemyMonsterIds": [
+      "cinderdart",
+      "briarhide",
+      "tideguard"
+    ],
+    "enemyHpScale": 0.95,
+    "enemyAtkScale": 0.92,
+    "enemyTintHex": "#FFCCBC",
+    "usesRivalDraft": true,
+    "minionHpOverride": null,
+    "minionAtkScale": null,
+    "minionScale": null,
+    "minionTintHex": null,
+    "goldReward": 400,
+    "bonusGold": 50,
+    "intermissionKeyId": "dawn_key",
+    "isBossStage": false
+  },
+  {
+    "index": 3,
+    "name": "Dreadmonarch Sanctum",
+    "backgroundId": "storm_sanctum",
+    "enemyMonsterIds": [
+      "dreadmonarch",
+      "vexshade",
+      "vexshade"
+    ],
+    "enemyHpScale": 1.0,
+    "enemyAtkScale": 1.0,
+    "enemyTintHex": null,
+    "usesRivalDraft": false,
+    "minionHpOverride": 180,
+    "minionAtkScale": 0.65,
+    "minionScale": 0.72,
+    "minionTintHex": "#6A1B9A",
+    "goldReward": 0,
+    "bonusGold": 0,
+    "intermissionKeyId": null,
+    "isBossStage": true
+  }
+]

@@ -153,7 +153,7 @@ Run dart analyze.
 Read @AGENT.md. Build crisp, reusable UI widgets in lib/ui/widgets/ (using .withValues(alpha:), zero heavy blurs):
 1. outlined_text.dart — stacked stroke + fill Lilita One text helper for crisp ML-style headings and numbers.
 2. glossy_button.dart — beveled rounded button with #0E1320 ink border, vertical gradient, top glossy sheen, hard drop shadow, 0.96x press squash, 1.04x hover bump, disabled desaturated state.
-3. element_badge.dart — circular SVG element/status/item icon (flutter_svg loading assets/icons/*.svg) with crisp CustomPainter geometric fallback icons so it always looks finished.
+3. element_badge.dart — circular SVG element/status/item icon (flutter_svg loading assets/images/icons/.svg) with crisp CustomPainter geometric fallback icons so it always looks finished.
 4. skill_card.dart — horizontal ML-style battle skill card colored by move element, metallic white/gold rim, top glossy arc, centered element glyph, bold outlined Lilita One move name, top-right stamina cost chip, target dots icon (1 dot single, 3 dots AoE, plus ally), compact effect tag (e.g., "BURN 2T"), dark scrim showing "CD: N" or red low-stamina badge when unusable, selected gold glow ring.
 5. gavel_timer.dart — circular brass countdown ring turning amber -> red under 3s with gavel icon center and smooth pulse.
 Run dart analyze.

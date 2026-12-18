@@ -17,6 +17,7 @@
 ## Tech Stack & Strict Package Rules
 
 - Flutter **3.50.x** / Dart **3.14.x**, Landscape-only (`1280x720` virtual layout, `immersiveSticky`).
+- Use package:material_ui/material_ui.dart (never mix with package:flutter/material.dart).
 - Approved dependencies ONLY (never add Riverpod, Bloc, GetX, freezed, build_runner, or HTTP packages):
   - `flame: ^1.38.2`
   - `flame_audio: ^2.12.2`

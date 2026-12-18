@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <polygon points="32,6 36,22 46,18 42,28 58,32 42,36 46,46 36,42 32,58 28,42 18,46 22,36 6,32 22,28 18,18 28,22" fill="#F9A825" />
+  <polygon points="32,12 35,24 43,21 40,29 52,32 40,35 43,43 35,40 32,52 29,40 21,43 24,35 12,32 24,29 21,21 29,24" fill="#FFF176" />
+  <polygon points="32,6 36,22 46,18 42,28 58,32 42,36 46,46 36,42 32,58 28,42 18,46 22,36 6,32 22,28 18,18 28,22" fill="none" stroke="#0E1320" stroke-width="3.2" stroke-linejoin="round" />
+  <circle cx="32" cy="32" r="9.5" fill="#FFF176" stroke="#F57F17" stroke-width="2.5" />
+  <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
+</svg>
