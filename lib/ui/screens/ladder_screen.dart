@@ -50,7 +50,9 @@ class _LadderScreenState extends State<LadderScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: false,
     onPopInvokedWithResult: (didPop, result) {
-      if (!didPop) widget.onHome();
+      if (!didPop) {
+        widget.onHome();
+      }
     },
     child: Scaffold(
       body: SafeArea(
@@ -316,6 +318,7 @@ class _LadderScreenState extends State<LadderScreen> {
           Expanded(
             flex: 3,
             child: Text(
+              // ignore: lines_longer_than_80_chars
               'SQUAD  ${run.p1TeamIds.map((id) => widget.gameData.monstersById[id]?.name ?? id).join(' · ')}\n'
               'HP  ${run.p1TeamIds.map((id) {
                 final m = widget.gameData.monstersById[id]!;
@@ -366,6 +369,7 @@ class _LadderScreenState extends State<LadderScreen> {
                 ),
                 if (stage.isBossStage && missing.isNotEmpty)
                   Text(
+                    // ignore: lines_longer_than_80_chars
                     'Need: ${missing.map((id) => widget.gameData.getItem(id).name).join(', ')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -549,7 +553,9 @@ class _MapPainter extends CustomPainter {
       final metric = path.computeMetrics().first;
       for (var distance = 0.0; distance < metric.length; distance += 16) {
         final tangent = metric.getTangentForOffset(distance);
-        if (tangent != null) canvas.drawCircle(tangent.position, 2.5, paint);
+        if (tangent != null) {
+          canvas.drawCircle(tangent.position, 2.5, paint);
+        }
       }
     }
   }

@@ -155,7 +155,9 @@ class _TitleScreenState extends State<TitleScreen> {
         ],
       ),
     );
-    if (yes == true) widget.onNewLadder();
+    if (yes == true) {
+      widget.onNewLadder();
+    }
   }
 
   @override
@@ -237,7 +239,6 @@ class _TitleScreenState extends State<TitleScreen> {
                       ),
                     ),
                     Align(
-                      alignment: Alignment.center,
                       child: SizedBox(
                         width: 300,
                         child: Column(
@@ -290,6 +291,7 @@ class _TitleScreenState extends State<TitleScreen> {
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
+                          // ignore: lines_longer_than_80_chars
                           'LADDER WINS: ${widget.settingsStore.ladderWins}  ·  PVP: ${widget.settingsStore.pvpPlayed}     v1.0.0',
                           style: const TextStyle(
                             color: Colors.white70,
