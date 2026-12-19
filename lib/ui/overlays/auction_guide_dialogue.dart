@@ -44,7 +44,6 @@ class AuctionGuideDialog extends StatelessWidget {
     try {
       await showDialog<void>(
         context: context,
-        barrierDismissible: true,
         barrierColor: const Color(0xB8090D16),
         builder: (_) => AuctionGuideDialog(activeMode: activeMode),
       );
@@ -64,13 +63,13 @@ class AuctionGuideDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double screenHeight = MediaQuery.sizeOf(context).height;
-    final double maxHeight = (screenHeight - 32).clamp(240.0, 620.0);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final maxHeight = (screenHeight - 32).clamp(240.0, 620.0);
 
-    final bool highlightDraft =
+    final highlightDraft =
         activeMode == AuctionGuideMode.monsterDraft ||
         activeMode == AuctionGuideMode.pvpBonusLot;
-    final bool highlightSanctum =
+    final highlightSanctum =
         activeMode == AuctionGuideMode.intermission ||
         activeMode == AuctionGuideMode.ladderGate;
 
@@ -127,12 +126,14 @@ class AuctionGuideDialog extends StatelessWidget {
                               _BulletData(
                                 'Tap ',
                                 'PASS',
-                                ' to drop out — the other bidder wins the lot immediately.',
+                                ' to drop out — the other bidder '
+                                    'wins the lot immediately.',
                               ),
                               _BulletData(
                                 'A ',
                                 '10-second clock',
-                                ' runs per turn (toggleable in Settings). Running out auto-passes.',
+                                ' runs per turn (toggleable in Settings). '
+                                    'Running out auto-passes.',
                               ),
                             ],
                           ),
@@ -146,12 +147,15 @@ class AuctionGuideDialog extends StatelessWidget {
                               _BulletData(
                                 '',
                                 '6 monsters',
-                                ' go under the gavel; each team must win exactly 3.',
+                                ' go under the gavel; each team must win '
+                                    'exactly 3.',
                               ),
                               _BulletData(
                                 'Safety Reserve: ',
                                 '50G stays locked',
-                                ' per empty slot. Remaining monsters auto-assign when slots match lots.',
+                                ' per empty slot. Remaining '
+                                    'monsters auto-assign '
+                                    'when slots match lots.',
                               ),
                               _BulletData(
                                 'Single-Player Twist: ',
@@ -180,7 +184,8 @@ class AuctionGuideDialog extends StatelessWidget {
                               _BulletData(
                                 'Each intermission auctions ',
                                 '3 lots vs. The Broker',
-                                ': a Sanctum Key, a permanent Team Rune, and a Consumable.',
+                                ': a Sanctum Key, a permanent Team Rune, and '
+                                    'a Consumable.',
                               ),
                               _BulletData(
                                 'Boss Gate: ',
@@ -190,7 +195,8 @@ class AuctionGuideDialog extends StatelessWidget {
                               _BulletData(
                                 'Lost a Key? ',
                                 'Bounty Skirmish (+200G)',
-                                ' on the Ladder Map triggers a fast retry auction for it.',
+                                ' on the Ladder Map triggers a fast retry '
+                                    'auction for it.',
                               ),
                             ],
                           ),
@@ -214,7 +220,7 @@ class AuctionGuideDialog extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final TextStyle baseHeader =
+    final baseHeader =
         (Theme.of(context).textTheme.titleLarge ?? const TextStyle()).copyWith(
           fontWeight: FontWeight.w900,
           fontSize: 22,
@@ -375,7 +381,7 @@ class _GuideSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle bodyStyle =
+    final bodyStyle =
         (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
           color: const Color(0xFFE3EAF6),
           fontSize: 13.5,

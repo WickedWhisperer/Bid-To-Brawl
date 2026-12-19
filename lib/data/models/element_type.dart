@@ -11,7 +11,7 @@ enum ElementType {
   final int colorHex;
 
   factory ElementType.fromJson(String value) => ElementType.values.firstWhere(
-        (element) => element.name == value,
-        orElse: () => throw ArgumentError.value(value, 'value', 'Unknown element'),
-      );
+    (element) => element.name == value,
+    orElse: () => throw ArgumentError.value(value, 'value', 'Unknown element'),
+  );
 }

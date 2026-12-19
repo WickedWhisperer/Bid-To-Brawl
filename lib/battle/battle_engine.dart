@@ -1,0 +1,532 @@
+import 'dart:math';
+
+import 'package:bid_to_brawl/battle/battle_event.dart';
+import 'package:bid_to_brawl/battle/battle_unit.dart';
+import 'package:bid_to_brawl/battle/damage_calc.dart';
+import 'package:bid_to_brawl/data/models/item_def.dart';
+import 'package:bid_to_brawl/data/models/stage_def.dart';
+import 'package:bid_to_brawl/data/models/status_type.dart';
+import 'package:bid_to_brawl/data/repositories/game_data.dart';
+
+/// Deterministic-friendly, pure combat rules. UI code consumes emitted events.
+final class BattleEngine {
+  BattleEngine({
+    required this.gameData,
+    required List<BattleUnit> units,
+    Random? random,
+  }) : _units = List.of(units),
+       random = random ?? Random();
+
+  final GameData gameData;
+  final Random random;
+  final List<BattleUnit> _units;
+  final List<BattleUnit> _queue = [];
+  int _queueIndex = 0;
+  BattleUnit? _current;
+  int _roundNumber = 0;
+  int turnsTaken = 0;
+  int totalPlayerDamage = 0;
+  int? winnerTeam;
+  bool _started = false;
+  bool get isFinished => winnerTeam != null;
+  List<BattleUnit> get units => List.unmodifiable(_units);
+  List<BattleUnit> get team0Units =>
+      List.unmodifiable(_units.where((u) => u.team == 0));
+  List<BattleUnit> get team1Units =>
+      List.unmodifiable(_units.where((u) => u.team == 1));
+  int get roundNumber => _roundNumber;
+  BattleUnit? get currentUnit => _current;
+  BattleUnit? unitById(String id) {
+    for (final unit in _units) {
+      if (unit.instanceId == id) {
+        return unit;
+      }
+    }
+    return null;
+  }
+
+  factory BattleEngine.forLadderStage({
+    required GameData gameData,
+    required StageDef stage,
+    required List<String> p1TeamIds,
+    required List<String> rivalDraftedIds,
+    List<ItemDef> activeRunes = const [],
+    double permAtkBonus = 0,
+    Map<String, int>? initialP1HpById,
+    Random? random,
+  }) {
+    final runes = activeRunes.map((i) => i.id).toSet();
+    final atkBonus = permAtkBonus + (runes.contains('strength_rune') ? .18 : 0);
+    final hpBonus = runes.contains('life_rune') ? .22 : 0;
+    final spdBonus = runes.contains('speed_rune') ? 15 : 0;
+    final units = <BattleUnit>[];
+    for (var i = 0; i < p1TeamIds.length; i++) {
+      final def = gameData.monstersById[p1TeamIds[i]]!;
+      final maxHp = (def.hp * (1 + hpBonus)).round();
+      final hp = initialP1HpById == null
+          ? maxHp
+          : (initialP1HpById[def.id] ?? maxHp).clamp(0, maxHp);
+      final unit = BattleUnit(
+        instanceId: 'p_${i + 1}_${def.id}',
+        monsterDef: def,
+        team: 0,
+        slotIndex: i,
+        maxHp: maxHp,
+        hp: hp,
+        atk: (def.atk * (1 + atkBonus)).round(),
+        spd: def.spd + spdBonus,
+      );
+      if (runes.contains('aegis_rune')) {
+        unit.shield = min(
+          DamageCalc.maxShieldFor(maxHp),
+          DamageCalc.calcShieldAmount(maxHp, .20),
+        );
+        unit.shieldTurns = 3;
+      }
+      units.add(unit);
+    }
+    if (units.isNotEmpty && units.every((u) => u.hp <= 0)) {
+      for (final u in units) {
+        u.hp = u.maxHp;
+      }
+    }
+    final ids = stage.usesRivalDraft && rivalDraftedIds.isNotEmpty
+        ? rivalDraftedIds
+        : stage.enemyMonsterIds;
+    final counts = <String, int>{};
+    for (var i = 0; i < ids.length; i++) {
+      final def = gameData.monstersById[ids[i]]!;
+      final seq = (counts[def.id] ?? 0) + 1;
+      counts[def.id] = seq;
+      final boss = def.isBoss;
+      final minion = stage.isBossStage && !boss;
+      final scaledHp = minion
+          ? (stage.minionHpOverride ?? (def.hp * stage.enemyHpScale).round())
+          : (def.hp * stage.enemyHpScale).round();
+      final atkScale = minion
+          ? (stage.minionAtkScale ?? stage.enemyAtkScale)
+          : stage.enemyAtkScale;
+      units.add(
+        BattleUnit(
+          instanceId: 'e_${seq}_${def.id}',
+          monsterDef: def,
+          team: 1,
+          slotIndex: i,
+          maxHp: boss ? (def.hp * stage.enemyHpScale).round() : scaledHp,
+          atk: (def.atk * (boss ? stage.enemyAtkScale : atkScale)).round(),
+          permanentStunImmune: boss || def.permanentStunImmune,
+          isBoss: boss,
+          scale: minion ? (stage.minionScale ?? 1) : 1,
+          tintHex: minion
+              ? (stage.minionTintHex ?? stage.enemyTintHex)
+              : stage.enemyTintHex,
+        ),
+      );
+    }
+    return BattleEngine(gameData: gameData, units: units, random: random);
+  }
+
+  factory BattleEngine.forLocalPvp({
+    required GameData gameData,
+    required List<String> p1TeamIds,
+    required List<String> p2TeamIds,
+    List<ItemDef> p1Runes = const [],
+    List<ItemDef> p2Runes = const [],
+    Random? random,
+  }) {
+    List<BattleUnit> team(List<String> ids, int t, List<ItemDef> runes) {
+      final tags = runes.map((r) => r.id).toSet();
+      return [
+        for (var i = 0; i < ids.length; i++)
+          BattleUnit(
+            instanceId: 't${t}_${i + 1}_${ids[i]}',
+            monsterDef: gameData.monstersById[ids[i]]!,
+            team: t,
+            slotIndex: i,
+            maxHp:
+                (gameData.monstersById[ids[i]]!.hp *
+                        (tags.contains('life_rune') ? 1.22 : 1))
+                    .round(),
+            atk:
+                (gameData.monstersById[ids[i]]!.atk *
+                        (tags.contains('strength_rune') ? 1.18 : 1))
+                    .round(),
+            spd:
+                gameData.monstersById[ids[i]]!.spd +
+                (tags.contains('speed_rune') ? 15 : 0),
+          ),
+      ];
+    }
+
+    final units = [
+      ...team(p1TeamIds, 0, p1Runes),
+      ...team(p2TeamIds, 1, p2Runes),
+    ];
+    for (final u in units) {
+      final tags = (u.team == 0 ? p1Runes : p2Runes).map((r) => r.id).toSet();
+      if (tags.contains('aegis_rune')) {
+        u.shield = min(
+          DamageCalc.maxShieldFor(u.maxHp),
+          DamageCalc.calcShieldAmount(u.maxHp, .20),
+        );
+        u.shieldTurns = 3;
+      }
+    }
+    return BattleEngine(gameData: gameData, units: units, random: random);
+  }
+
+  bool isSkillUsable(int skillIndex) {
+    final actor = _current;
+    if (actor == null || !actor.isAlive) {
+      return false;
+    }
+    final moves = gameData.getMovesForMonster(actor.monsterDef);
+    if (skillIndex < 0 || skillIndex >= moves.length) {
+      return false;
+    }
+    final move = moves[skillIndex];
+    return actor.stamina >= move.staminaCost &&
+        (actor.cooldowns[move.id] ?? 0) == 0;
+  }
+
+  List<List<String>> getValidTargets(int skillIndex) {
+    if (_current == null) {
+      return const [];
+    }
+    final moves = gameData.getMovesForMonster(_current!.monsterDef);
+    if (skillIndex < 0 || skillIndex >= moves.length) {
+      return const [];
+    }
+    final move = moves[skillIndex];
+    final actor = _current!;
+    final pool = _units.where((u) => u.isAlive).toList();
+    switch (move.targetType) {
+      case TargetType.singleEnemy:
+        return [
+          for (final u in pool.where((u) => u.team != actor.team))
+            [u.instanceId],
+        ];
+      case TargetType.allEnemies:
+        return [
+          [
+            for (final u in pool.where((u) => u.team != actor.team))
+              u.instanceId,
+          ],
+        ];
+      case TargetType.self:
+        return [
+          [actor.instanceId],
+        ];
+      case TargetType.singleAlly:
+        return [
+          for (final u in pool.where((u) => u.team == actor.team))
+            [u.instanceId],
+        ];
+      case TargetType.allAllies:
+        return [
+          [
+            for (final u in pool.where((u) => u.team == actor.team))
+              u.instanceId,
+          ],
+        ];
+    }
+  }
+
+  List<BattleUnit> previewNextTurns([int count = 6]) {
+    if (count <= 0 || isFinished) {
+      return const [];
+    }
+    final result = <BattleUnit>[];
+    result.addAll(_queue.skip(_queueIndex).where((u) => u.isAlive));
+    while (result.length < count) {
+      result.addAll(_sortedLiving());
+    }
+    return result.take(count).toList();
+  }
+
+  List<BattleUnit> _sortedLiving() {
+    final living = _units.where((u) => u.isAlive).toList();
+    living.shuffle(random);
+    living.sort((a, b) => b.spd.compareTo(a.spd));
+    return living;
+  }
+
+  List<BattleEvent> startBattle() {
+    if (_started) {
+      throw StateError('Battle already started');
+    }
+    _started = true;
+    return _advance(startRound: true);
+  }
+
+  List<BattleEvent> submitAction(BattleAction action) {
+    if (!_started || _current == null || isFinished) {
+      throw StateError('No action is currently expected');
+    }
+    final actor = _current!;
+    final events = <BattleEvent>[];
+    turnsTaken++;
+    if (action.isRecharge) {
+      final old = actor.stamina;
+      actor.stamina = min(actor.maxStamina, old + 50);
+      events.add(
+        UnitRecharged(actor.instanceId, actor.stamina - old, actor.stamina),
+      );
+    } else {
+      final idx = action.skillIndex;
+      if (idx == null || !isSkillUsable(idx)) {
+        throw ArgumentError('Skill cannot be used');
+      }
+      final move = gameData.getMovesForMonster(actor.monsterDef)[idx];
+      final targets = getValidTargets(idx).expand((x) => x).toSet();
+      if (action.targetIds.isEmpty ||
+          action.targetIds.any((id) => !targets.contains(id))) {
+        throw ArgumentError('Invalid target');
+      }
+      actor.stamina = max(0, actor.stamina - move.staminaCost);
+      if (move.cooldown > 0) {
+        actor.cooldowns[move.id] = move.cooldown;
+      }
+      final ids =
+          move.targetType == TargetType.singleEnemy ||
+              move.targetType == TargetType.singleAlly
+          ? action.targetIds
+          : getValidTargets(idx).first;
+      events.add(
+        MoveUsed(
+          actor.instanceId,
+          move.id,
+          move.name,
+          move.element,
+          List.unmodifiable(ids),
+        ),
+      );
+      for (final id in ids) {
+        final target = unitById(id);
+        if (target == null || !target.isAlive) {
+          continue;
+        }
+        if (move.powerMult > 0) {
+          final mult = gameData.getElementMultiplier(
+            move.element,
+            target.monsterDef.element,
+          );
+          final raw = DamageCalc.calculateDamage(
+            atk: actor.atk,
+            powerMult: move.powerMult,
+            elemMult: mult,
+            attackerEmpowered: actor.empowerTurns > 0,
+            random: random,
+          );
+          final absorb = DamageCalc.applyShieldAbsorption(
+            incomingDamage: raw,
+            currentShield: target.shield,
+          );
+          target.shield = absorb.remainingShield;
+          if (target.shield == 0) {
+            target.shieldTurns = 0;
+          }
+          target.hp -= absorb.hpDamage;
+          if (actor.team == 0) {
+            totalPlayerDamage += min(
+              target.hp + absorb.hpDamage,
+              absorb.hpDamage,
+            );
+          }
+          events.add(
+            DamageDealt(
+              actor.instanceId,
+              id,
+              raw,
+              absorb.absorbed,
+              absorb.hpDamage,
+              target.hp,
+              target.shield,
+              mult,
+              isWeak: DamageCalc.isWeak(mult),
+              isResist: DamageCalc.isResist(mult),
+            ),
+          );
+          if (target.hp <= 0) {
+            target.hp = 0;
+            events.add(UnitKO(id, target.team));
+            continue;
+          }
+        }
+        if (move.healPercent > 0) {
+          final n = min(
+            target.maxHp - target.hp,
+            DamageCalc.calcHealAmount(target.maxHp, move.healPercent),
+          );
+          target.hp += n;
+          events.add(HealApplied(actor.instanceId, id, n, target.hp));
+        }
+        if (move.staminaRestore > 0) {
+          final old = target.stamina;
+          target.stamina = min(target.maxStamina, old + move.staminaRestore);
+          events.add(
+            StaminaRestored(
+              actor.instanceId,
+              id,
+              target.stamina - old,
+              target.stamina,
+            ),
+          );
+        }
+        if (move.shieldPercent > 0 || move.statusType == StatusType.shield) {
+          final old = target.shield;
+          target.shield = min(
+            DamageCalc.maxShieldFor(target.maxHp),
+            old + DamageCalc.calcShieldAmount(target.maxHp, move.shieldPercent),
+          );
+          target.shieldTurns = max(
+            target.shieldTurns,
+            move.statusDuration > 0 ? move.statusDuration : 3,
+          );
+          events.add(
+            StatusApplied(
+              actor.instanceId,
+              id,
+              StatusType.shield,
+              target.shieldTurns,
+              target.shield - old,
+              false,
+            ),
+          );
+        }
+        final status = move.statusType;
+        if (status != null &&
+            status != StatusType.shield &&
+            random.nextDouble() < move.statusChance) {
+          if (status == StatusType.stun && target.isStunImmune) {
+            events.add(
+              StatusApplied(
+                actor.instanceId,
+                id,
+                status,
+                move.statusDuration,
+                0,
+                true,
+              ),
+            );
+          } else {
+            if (status == StatusType.stun) {
+              target.stunTurns = max(target.stunTurns, move.statusDuration);
+            }
+            if (status == StatusType.burn) {
+              target.burnTurns = max(target.burnTurns, move.statusDuration);
+            }
+            if (status == StatusType.empower) {
+              target.empowerTurns = max(
+                target.empowerTurns,
+                move.statusDuration,
+              );
+            }
+            events.add(
+              StatusApplied(
+                actor.instanceId,
+                id,
+                status,
+                move.statusDuration,
+                0,
+                false,
+              ),
+            );
+          }
+        }
+      }
+    }
+    if (actor.empowerTurns > 0) {
+      actor.empowerTurns--;
+    }
+    if (actor.shieldTurns > 0 && --actor.shieldTurns == 0) {
+      actor.shield = 0;
+    }
+    if (actor.stunImmuneTurns > 0) {
+      actor.stunImmuneTurns--;
+    }
+    _current = null;
+    _checkEnd(events);
+    if (!isFinished) {
+      events.addAll(_advance());
+    }
+    return events;
+  }
+
+  List<BattleEvent> _advance({bool startRound = false}) {
+    final events = <BattleEvent>[];
+    if (startRound || _queueIndex >= _queue.length) {
+      _roundNumber++;
+      _queue
+        ..clear()
+        ..addAll(_sortedLiving());
+      _queueIndex = 0;
+      events.add(
+        RoundStarted(
+          _roundNumber,
+          List.unmodifiable(_queue.map((u) => u.instanceId)),
+        ),
+      );
+    }
+    while (_queueIndex < _queue.length && !isFinished) {
+      final u = _queue[_queueIndex++];
+      if (!u.isAlive) {
+        continue;
+      }
+      _current = u;
+      u.tickCooldowns();
+      if (u.burnTurns > 0) {
+        final d = DamageCalc.calcBurnDamage(u.maxHp);
+        u.hp -= d;
+        u.burnTurns--;
+        events.add(BurnTicked(u.instanceId, d, u.hp, u.burnTurns));
+        if (u.hp <= 0) {
+          u.hp = 0;
+          events.add(UnitKO(u.instanceId, u.team));
+          _current = null;
+          _checkEnd(events);
+          if (isFinished) {
+            break;
+          }
+          continue;
+        }
+      }
+      if (u.stunTurns > 0) {
+        u.stunTurns--;
+        if (u.stunTurns == 0 && !u.permanentStunImmune) {
+          u.stunImmuneTurns = 1;
+        }
+        events.add(
+          UnitStunned(
+            u.instanceId,
+            stunImmuneGranted: !u.permanentStunImmune,
+          ),
+        );
+        _current = null;
+        _checkEnd(events);
+        if (isFinished) {
+          break;
+        }
+        continue;
+      }
+      events.add(
+        TurnStarted(u.instanceId, u.stamina, Map.unmodifiable(u.cooldowns)),
+      );
+      return events;
+    }
+    if (!isFinished) {
+      events.addAll(_advance());
+    }
+    return events;
+  }
+
+  void _checkEnd(List<BattleEvent> events) {
+    final a = team0Units.where((u) => u.isAlive).length;
+    final b = team1Units.where((u) => u.isAlive).length;
+    if (a == 0 || b == 0) {
+      winnerTeam = a == 0 ? 1 : 0;
+      _current = null;
+      events.add(BattleEnded(winnerTeam!, turnsTaken, totalPlayerDamage, a));
+    }
+  }
+}

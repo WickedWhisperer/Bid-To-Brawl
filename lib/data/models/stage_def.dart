@@ -36,21 +36,21 @@ final class StageDef {
   final bool isBossStage;
 
   factory StageDef.fromJson(Map<String, dynamic> json) => StageDef(
-        index: json['index'] as int,
-        name: json['name'] as String,
-        backgroundId: json['backgroundId'] as String,
-        enemyMonsterIds: (json['enemyMonsterIds'] as List<dynamic>).cast<String>(),
-        enemyHpScale: (json['enemyHpScale'] as num).toDouble(),
-        enemyAtkScale: (json['enemyAtkScale'] as num).toDouble(),
-        enemyTintHex: json['enemyTintHex'] as String?,
-        usesRivalDraft: json['usesRivalDraft'] as bool,
-        minionHpOverride: (json['minionHpOverride'] as num?)?.toInt(),
-        minionAtkScale: (json['minionAtkScale'] as num?)?.toDouble(),
-        minionScale: (json['minionScale'] as num?)?.toDouble(),
-        minionTintHex: json['minionTintHex'] as String?,
-        goldReward: json['goldReward'] as int,
-        bonusGold: json['bonusGold'] as int,
-        intermissionKeyId: json['intermissionKeyId'] as String?,
-        isBossStage: json['isBossStage'] as bool,
-      );
+    index: json['index'] as int,
+    name: json['name'] as String,
+    backgroundId: json['backgroundId'] as String,
+    enemyMonsterIds: (json['enemyMonsterIds'] as List<dynamic>).cast<String>(),
+    enemyHpScale: (json['enemyHpScale'] as num).toDouble(),
+    enemyAtkScale: (json['enemyAtkScale'] as num).toDouble(),
+    enemyTintHex: json['enemyTintHex'] as String?,
+    usesRivalDraft: json['usesRivalDraft'] as bool,
+    minionHpOverride: (json['minionHpOverride'] as num?)?.toInt(),
+    minionAtkScale: (json['minionAtkScale'] as num?)?.toDouble(),
+    minionScale: (json['minionScale'] as num?)?.toDouble(),
+    minionTintHex: json['minionTintHex'] as String?,
+    goldReward: json['goldReward'] as int,
+    bonusGold: json['bonusGold'] as int,
+    intermissionKeyId: json['intermissionKeyId'] as String?,
+    isBossStage: json['isBossStage'] as bool,
+  );
 }

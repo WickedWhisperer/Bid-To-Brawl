@@ -1,12 +1,11 @@
 import 'dart:convert';
 
+import 'package:bid_to_brawl/data/models/element_type.dart';
+import 'package:bid_to_brawl/data/models/item_def.dart';
+import 'package:bid_to_brawl/data/models/monster_def.dart';
+import 'package:bid_to_brawl/data/models/move_def.dart';
+import 'package:bid_to_brawl/data/models/stage_def.dart';
 import 'package:flutter/services.dart';
-
-import '../models/element_type.dart';
-import '../models/item_def.dart';
-import '../models/monster_def.dart';
-import '../models/move_def.dart';
-import '../models/stage_def.dart';
 
 /// Immutable, parsed game definitions loaded from the bundled JSON assets.
 final class GameData {
@@ -36,7 +35,25 @@ final class GameData {
       assets.loadString('assets/data/ladder.json'),
     ]);
 
-    final rawChart = jsonDecode(contents[0]) as Map<String, dynamic>;
+    return GameData.fromJsonStrings(
+      elements: contents[0],
+      moves: contents[1],
+      monsters: contents[2],
+      items: contents[3],
+      ladder: contents[4],
+    );
+  }
+
+  /// Parses the same asset documents from disk or another pure-Dart source.
+  /// This keeps combat tests independent of Flutter asset bindings.
+  factory GameData.fromJsonStrings({
+    required String elements,
+    required String moves,
+    required String monsters,
+    required String items,
+    required String ladder,
+  }) {
+    final rawChart = jsonDecode(elements) as Map<String, dynamic>;
     final chart = <ElementType, Map<ElementType, double>>{};
     for (final row in rawChart.entries) {
       final attacker = ElementType.fromJson(row.key);
@@ -47,39 +64,55 @@ final class GameData {
       });
     }
 
-    final moves = _decodeList(contents[1], MoveDef.fromJson);
-    final monsters = _decodeList(contents[2], MonsterDef.fromJson);
-    final items = _decodeList(contents[3], ItemDef.fromJson);
-    final stages = _decodeList(contents[4], StageDef.fromJson)
+    final moveDefs = _decodeList(moves, MoveDef.fromJson);
+    final monsterDefs = _decodeList(monsters, MonsterDef.fromJson);
+    final itemDefs = _decodeList(items, ItemDef.fromJson);
+    final stages = _decodeList(ladder, StageDef.fromJson)
       ..sort((a, b) => a.index.compareTo(b.index));
 
     return GameData._(
       elementChart: Map.unmodifiable(chart),
-      movesById: Map.unmodifiable({for (final move in moves) move.id: move}),
-      monstersById: Map.unmodifiable({for (final monster in monsters) monster.id: monster}),
-      playableMonsters: List.unmodifiable(monsters.where((monster) => monster.isPlayable)),
-      itemsById: Map.unmodifiable({for (final item in items) item.id: item}),
+      movesById: Map.unmodifiable({for (final move in moveDefs) move.id: move}),
+      monstersById: Map.unmodifiable({
+        for (final monster in monsterDefs) monster.id: monster,
+      }),
+      playableMonsters: List.unmodifiable(
+        monsterDefs.where((monster) => monster.isPlayable),
+      ),
+      itemsById: Map.unmodifiable({for (final item in itemDefs) item.id: item}),
       stages: List.unmodifiable(stages),
     );
   }
 
-  static List<T> _decodeList<T>(String source, T Function(Map<String, dynamic>) parse) {
+  static List<T> _decodeList<T>(
+    String source,
+    T Function(Map<String, dynamic>) parse,
+  ) {
     final values = jsonDecode(source) as List<dynamic>;
     return values
         .map((value) => parse(Map<String, dynamic>.from(value as Map)))
         .toList();
   }
 
-  List<MoveDef> getMovesForMonster(MonsterDef monster) =>
-      List.unmodifiable(monster.moveIds.map((id) => _required(movesById, id, 'move')));
+  List<MoveDef> getMovesForMonster(MonsterDef monster) => List.unmodifiable(
+    monster.moveIds.map((id) => _required(movesById, id, 'move')),
+  );
 
   double getElementMultiplier(ElementType attacker, ElementType defender) =>
       elementChart[attacker]?[defender] ??
-      (throw StateError('No element multiplier for ${attacker.name} vs ${defender.name}'));
+      (throw StateError(
+        'No element multiplier for ${attacker.name} vs ${defender.name}',
+      ));
 
-  StageDef getStage(int index) =>
-      stages.firstWhere((stage) => stage.index == index, orElse: () =>
-          throw RangeError.index(index, stages, 'index', 'No stage exists at this index'));
+  StageDef getStage(int index) => stages.firstWhere(
+    (stage) => stage.index == index,
+    orElse: () => throw RangeError.index(
+      index,
+      stages,
+      'index',
+      'No stage exists at this index',
+    ),
+  );
 
   ItemDef getItem(String id) => _required(itemsById, id, 'item');
 

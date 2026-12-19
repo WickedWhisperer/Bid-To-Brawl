@@ -1,7 +1,6 @@
+import 'package:bid_to_brawl/data/models/item_def.dart';
+import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:flutter/foundation.dart';
-
-import '../data/models/item_def.dart';
-import '../data/repositories/game_data.dart';
 
 enum RunMode { ladder, localPvp }
 
@@ -29,27 +28,38 @@ final class RunState extends ChangeNotifier {
     if (item.kind != ItemKind.rune) {
       throw ArgumentError.value(item.kind, 'item.kind', 'Expected a rune');
     }
-    if (activeRunes.any((rune) => rune.id == item.id)) return;
+    if (activeRunes.any((rune) => rune.id == item.id)) {
+      return;
+    }
     activeRunes.add(item);
-    if (item.id == 'strength_rune') permAtkBonus += item.value;
+    if (item.id == 'strength_rune') {
+      permAtkBonus += item.value;
+    }
     notifyListeners();
   }
 
   void applyConsumable(ItemDef item, GameData gameData) {
     if (item.kind != ItemKind.consumable) {
-      throw ArgumentError.value(item.kind, 'item.kind', 'Expected a consumable');
+      throw ArgumentError.value(
+        item.kind,
+        'item.kind',
+        'Expected a consumable',
+      );
     }
     for (final monsterId in p1TeamIds) {
       final monster = gameData.monstersById[monsterId];
-      if (monster == null) throw StateError('Unknown monster id: $monsterId');
+      if (monster == null) {
+        throw StateError('Unknown monster id: $monsterId');
+      }
       final currentHp = monsterCurrentHp[monsterId] ?? monster.hp;
       final restored = item.id == 'war_banner'
           ? monster.hp
           : (monster.hp * item.value).round();
-      monsterCurrentHp[monsterId] =
-          (currentHp + restored).clamp(1, monster.hp).toInt();
+      monsterCurrentHp[monsterId] = (currentHp + restored).clamp(1, monster.hp);
     }
-    if (item.id == 'war_banner') permAtkBonus += item.value;
+    if (item.id == 'war_banner') {
+      permAtkBonus += item.value;
+    }
     notifyListeners();
   }
 
@@ -72,7 +82,9 @@ final class RunState extends ChangeNotifier {
   }
 
   bool unlockBossIfReady() {
-    if (!hasAllKeys) return false;
+    if (!hasAllKeys) {
+      return false;
+    }
     stageIndex = 3;
     notifyListeners();
     return true;

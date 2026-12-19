@@ -1,5 +1,5 @@
-import '../data/models/element_type.dart';
-import '../data/models/status_type.dart';
+import 'package:bid_to_brawl/data/models/element_type.dart';
+import 'package:bid_to_brawl/data/models/status_type.dart';
 
 sealed class BattleEvent {
   const BattleEvent();
@@ -27,13 +27,19 @@ final class BurnTicked extends BattleEvent {
 }
 
 final class UnitStunned extends BattleEvent {
-  const UnitStunned(this.unitId, this.stunImmuneGranted);
+  const UnitStunned(this.unitId, {required this.stunImmuneGranted});
   final String unitId;
   final bool stunImmuneGranted;
 }
 
 final class MoveUsed extends BattleEvent {
-  const MoveUsed(this.actorId, this.moveId, this.moveName, this.element, this.targetIds);
+  const MoveUsed(
+    this.actorId,
+    this.moveId,
+    this.moveName,
+    this.element,
+    this.targetIds,
+  );
   final String actorId;
   final String moveId;
   final String moveName;
@@ -42,9 +48,18 @@ final class MoveUsed extends BattleEvent {
 }
 
 final class DamageDealt extends BattleEvent {
-  const DamageDealt(this.actorId, this.targetId, this.rawDamage, this.absorbed,
-      this.hpDamage, this.remainingHp, this.remainingShield, this.elemMult,
-      this.isWeak, this.isResist);
+  const DamageDealt(
+    this.actorId,
+    this.targetId,
+    this.rawDamage,
+    this.absorbed,
+    this.hpDamage,
+    this.remainingHp,
+    this.remainingShield,
+    this.elemMult, {
+    required this.isWeak,
+    required this.isResist,
+  });
   final String actorId;
   final String targetId;
   final int rawDamage;
@@ -66,7 +81,12 @@ final class HealApplied extends BattleEvent {
 }
 
 final class StaminaRestored extends BattleEvent {
-  const StaminaRestored(this.actorId, this.targetId, this.amount, this.remainingStamina);
+  const StaminaRestored(
+    this.actorId,
+    this.targetId,
+    this.amount,
+    this.remainingStamina,
+  );
   final String actorId;
   final String targetId;
   final int amount;
@@ -74,8 +94,14 @@ final class StaminaRestored extends BattleEvent {
 }
 
 final class StatusApplied extends BattleEvent {
-  const StatusApplied(this.actorId, this.targetId, this.status, this.duration,
-      this.shieldValue, this.blockedByImmunity);
+  const StatusApplied(
+    this.actorId,
+    this.targetId,
+    this.status,
+    this.duration,
+    this.shieldValue,
+    this.blockedByImmunity,
+  );
   final String actorId;
   final String targetId;
   final StatusType status;
@@ -98,8 +124,12 @@ final class UnitKO extends BattleEvent {
 }
 
 final class BattleEnded extends BattleEvent {
-  const BattleEnded(this.winnerTeam, this.turnsTaken, this.totalPlayerDamage,
-      this.survivingP1Count);
+  const BattleEnded(
+    this.winnerTeam,
+    this.turnsTaken,
+    this.totalPlayerDamage,
+    this.survivingP1Count,
+  );
   final int winnerTeam;
   final int turnsTaken;
   final int totalPlayerDamage;
@@ -108,20 +138,23 @@ final class BattleEnded extends BattleEvent {
 
 /// A requested player or AI action.
 final class BattleAction {
-  BattleAction._({required this.skillIndex, required this.isRecharge, required List<String> targetIds})
-      : targetIds = List<String>.unmodifiable(targetIds);
+  BattleAction._({
+    required this.skillIndex,
+    required this.isRecharge,
+    required List<String> targetIds,
+  }) : targetIds = List<String>.unmodifiable(targetIds);
 
   factory BattleAction.recharge() =>
       BattleAction._(skillIndex: null, isRecharge: true, targetIds: const []);
 
   factory BattleAction.skill(int index, List<String> targetIds) =>
-      BattleAction._(skillIndex: index, isRecharge: false, targetIds: targetIds);
+      BattleAction._(
+        skillIndex: index,
+        isRecharge: false,
+        targetIds: targetIds,
+      );
 
   final int? skillIndex;
   final bool isRecharge;
   final List<String> targetIds;
-}
-
-abstract interface class ActionController {
-  Future<BattleAction> chooseAction(/* battle context supplied by engine */);
 }

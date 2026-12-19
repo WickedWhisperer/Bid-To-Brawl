@@ -1,4 +1,4 @@
-import 'element_type.dart';
+import 'package:bid_to_brawl/data/models/element_type.dart';
 
 final class MonsterDef {
   const MonsterDef({
@@ -36,20 +36,20 @@ final class MonsterDef {
   final String spritePath;
 
   factory MonsterDef.fromJson(Map<String, dynamic> json) => MonsterDef(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        element: ElementType.fromJson(json['element'] as String),
-        role: json['role'] as String,
-        flavorTitle: json['flavorTitle'] as String,
-        bio: json['bio'] as String,
-        hp: json['hp'] as int,
-        atk: json['atk'] as int,
-        spd: json['spd'] as int,
-        stam: json['stam'] as int,
-        moveIds: List<String>.unmodifiable(json['moveIds'] as List<dynamic>),
-        isBoss: json['isBoss'] as bool,
-        permanentStunImmune: json['permanentStunImmune'] as bool,
-        isPlayable: json['isPlayable'] as bool,
-        spritePath: json['spritePath'] as String,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    element: ElementType.fromJson(json['element'] as String),
+    role: json['role'] as String,
+    flavorTitle: json['flavorTitle'] as String,
+    bio: json['bio'] as String,
+    hp: json['hp'] as int,
+    atk: json['atk'] as int,
+    spd: json['spd'] as int,
+    stam: json['stam'] as int,
+    moveIds: List<String>.unmodifiable(json['moveIds'] as List<dynamic>),
+    isBoss: json['isBoss'] as bool,
+    permanentStunImmune: json['permanentStunImmune'] as bool,
+    isPlayable: json['isPlayable'] as bool,
+    spritePath: json['spritePath'] as String,
+  );
 }

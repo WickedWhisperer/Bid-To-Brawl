@@ -24,14 +24,14 @@ final class ItemDef {
   final String iconPath;
 
   factory ItemDef.fromJson(Map<String, dynamic> json) => ItemDef(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        kind: ItemKind.values.byName(json['kind'] as String),
-        description: json['description'] as String,
-        startBid: json['startBid'] as int,
-        aiMaxCap: json['aiMaxCap'] as int,
-        statTag: json['statTag'] as String,
-        value: (json['value'] as num).toDouble(),
-        iconPath: json['iconPath'] as String,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    kind: ItemKind.values.byName(json['kind'] as String),
+    description: json['description'] as String,
+    startBid: json['startBid'] as int,
+    aiMaxCap: json['aiMaxCap'] as int,
+    statTag: json['statTag'] as String,
+    value: (json['value'] as num).toDouble(),
+    iconPath: json['iconPath'] as String,
+  );
 }

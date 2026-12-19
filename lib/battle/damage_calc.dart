@@ -10,8 +10,8 @@ abstract final class DamageCalc {
     Random? random,
     double? varianceOverride,
   }) {
-    final variance = varianceOverride ??
-        (0.95 + (random ?? Random()).nextDouble() * 0.10);
+    final variance =
+        varianceOverride ?? (0.95 + (random ?? Random()).nextDouble() * 0.10);
     final buffMult = attackerEmpowered ? 1.25 : 1.0;
     return max(1, (atk * powerMult * elemMult * buffMult * variance).round());
   }
@@ -27,7 +27,7 @@ abstract final class DamageCalc {
   static int calcBurnDamage(int maxHp) => max(1, (maxHp * 0.10).round());
 
   static ({int absorbed, int hpDamage, int remainingShield})
-      applyShieldAbsorption({
+  applyShieldAbsorption({
     required int incomingDamage,
     required int currentShield,
   }) {

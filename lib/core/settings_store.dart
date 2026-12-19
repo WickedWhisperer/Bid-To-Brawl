@@ -53,15 +53,14 @@ class SettingsStore {
       _preferences.setInt('highestBidPaid', value);
 
   List<String> get recentAuctionLogs =>
-      (_preferences.getStringList('recentAuctionLogs') ?? const [])
-          .reversed
+      (_preferences.getStringList('recentAuctionLogs') ?? const []).reversed
           .take(10)
           .toList()
           .reversed
           .toList();
 
-  Future<void> setRecentAuctionLogs(List<String> logs) => _preferences
-      .setStringList(
+  Future<void> setRecentAuctionLogs(List<String> logs) =>
+      _preferences.setStringList(
         'recentAuctionLogs',
         logs
             .skip(logs.length > 10 ? logs.length - 10 : 0)

@@ -1,4 +1,4 @@
-import '../data/models/monster_def.dart';
+import 'package:bid_to_brawl/data/models/monster_def.dart';
 
 /// Mutable combat-time state for one monster.
 final class BattleUnit {
@@ -28,18 +28,18 @@ final class BattleUnit {
     double minionAtkScale = 1.0,
     double? minionScale,
     String? minionTintHex,
-  })  : maxHp = minionHpOverride ?? maxHp ?? monsterDef.hp,
-        hp = hp ?? minionHpOverride ?? maxHp ?? monsterDef.hp,
-        atk = ((atk ?? monsterDef.atk) * minionAtkScale).round(),
-        spd = spd ?? monsterDef.spd,
-        maxStamina = maxStamina ?? 100,
-        stamina = stamina ?? 100,
-        permanentStunImmune =
-            permanentStunImmune ?? monsterDef.permanentStunImmune,
-        cooldowns = cooldowns ?? <String, int>{},
-        isBoss = isBoss ?? monsterDef.isBoss,
-        scale = minionScale ?? scale,
-        tintHex = minionTintHex ?? tintHex;
+  }) : maxHp = minionHpOverride ?? maxHp ?? monsterDef.hp,
+       hp = hp ?? minionHpOverride ?? maxHp ?? monsterDef.hp,
+       atk = ((atk ?? monsterDef.atk) * minionAtkScale).round(),
+       spd = spd ?? monsterDef.spd,
+       maxStamina = maxStamina ?? 100,
+       stamina = stamina ?? 100,
+       permanentStunImmune =
+           permanentStunImmune ?? monsterDef.permanentStunImmune,
+       cooldowns = cooldowns ?? <String, int>{},
+       isBoss = isBoss ?? monsterDef.isBoss,
+       scale = minionScale ?? scale,
+       tintHex = minionTintHex ?? tintHex;
 
   final String instanceId;
   final MonsterDef monsterDef;
