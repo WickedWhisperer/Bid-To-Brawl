@@ -3,6 +3,8 @@
 *.log
 *.pyc
 *.swp
+*.jks
+*.keystore
 .DS_Store
 .atom/
 .build/
@@ -10,6 +12,7 @@
 .history
 .svn/
 .swiftpm/
+android/key.properties
 migrate_working_dir/
 
 # IntelliJ related

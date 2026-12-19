@@ -33,16 +33,12 @@ extension on MusicTrack {
   String get path => 'music/$name.mp3';
 }
 
-extension on StingerType {
-  String get path => 'music/$name.mp3';
-  String get alternatePath => 'sfx/$name.mp3';
-}
-
 extension on SfxId {
-  String get path => 'sfx/${name.replaceAllMapped(
-    RegExp('[A-Z]'),
-    (match) => '_${match[0]!.toLowerCase()}',
-  )}';
+  String get path =>
+      'sfx/${name.replaceAllMapped(
+        RegExp('[A-Z]'),
+        (match) => '_${match[0]!.toLowerCase()}',
+      )}';
 }
 
 /// Asset-manifest-aware audio mixer. Missing audio remains completely silent.
@@ -87,28 +83,38 @@ class AudioService with WidgetsBindingObserver {
           try {
             await player.setSource(AssetSource(path));
             players.add(player);
-          } catch (_) {
+          } on Object catch (_) {
             await player.dispose();
           }
         }
-        if (players.isNotEmpty) _players[id] = players;
+        if (players.isNotEmpty) {
+          _players[id] = players;
+        }
       }
       onProgress?.call((i + 1) / sfxIds.length);
     }
-    final victory = _resolve('music/victory.mp3') ??
+    final victory =
+        _resolve('music/victory.mp3') ??
         _resolve('music/victory.wav') ??
         _resolve('sfx/victory.mp3') ??
         _resolve('sfx/victory.wav');
-    final defeat = _resolve('music/defeat.mp3') ??
+    final defeat =
+        _resolve('music/defeat.mp3') ??
         _resolve('music/defeat.wav') ??
         _resolve('sfx/defeat.mp3') ??
         _resolve('sfx/defeat.wav');
-    if (victory != null) _audioAssets['__victory'] = victory;
-    if (defeat != null) _audioAssets['__defeat'] = defeat;
+    if (victory != null) {
+      _audioAssets['__victory'] = victory;
+    }
+    if (defeat != null) {
+      _audioAssets['__defeat'] = defeat;
+    }
   }
 
   String? _resolve(String relative) {
-    if (_audioAssets.containsKey(relative)) return relative;
+    if (_audioAssets.containsKey(relative)) {
+      return relative;
+    }
     return null;
   }
 
@@ -125,36 +131,51 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> playMusic(MusicTrack track) async {
-    if (_activeTrack == track && FlameAudio.bgm.isPlaying) return;
+    if (_activeTrack == track && FlameAudio.bgm.isPlaying) {
+      return;
+    }
     _pendingTrack = track;
-    if (!_webUnlocked) return;
+    if (!_webUnlocked) {
+      return;
+    }
     final path = _resolve(track.path);
-    if (path == null || _disposed) return;
+    if (path == null || _disposed) {
+      return;
+    }
     try {
       await FlameAudio.bgm.play(path, volume: _settings?.musicVol ?? 0.5);
       _activeTrack = track;
-    } catch (_) {
+    } on Object catch (_) {
       // Optional, not-yet-shipped sound files must not break the game.
     }
   }
 
   Future<void> playStinger(StingerType type) async {
     final path = _audioAssets['__${type.name}'];
-    if (path != null) await _playOneShot(path);
+    if (path != null) {
+      await _playOneShot(path);
+    }
   }
 
   Future<void> playSfx(SfxId id, {bool randomizePitch = true}) async {
     final players = _players[id];
-    if (players == null || players.isEmpty || _disposed) return;
-    final index = _playerIndex.update(id, (value) => (value + 1) % players.length,
-        ifAbsent: () => 0);
+    if (players == null || players.isEmpty || _disposed) {
+      return;
+    }
+    final index = _playerIndex.update(
+      id,
+      (value) => (value + 1) % players.length,
+      ifAbsent: () => 0,
+    );
     final player = players[index];
     try {
       await player.stop();
       await player.setVolume(_settings?.sfxVol ?? 0.85);
-      await player.setPlaybackRate(randomizePitch ? 0.94 + _random.nextDouble() * 0.12 : 1);
+      await player.setPlaybackRate(
+        randomizePitch ? 0.94 + _random.nextDouble() * 0.12 : 1,
+      );
       await player.resume();
-    } catch (_) {
+    } on Object catch (_) {
       // A failed or unsupported audio backend safely degrades to silence.
     }
   }
@@ -165,11 +186,15 @@ class AudioService with WidgetsBindingObserver {
       await player.play(AssetSource(path), volume: _settings?.sfxVol ?? 0.85);
       await player.onPlayerComplete.first;
       await player.dispose();
-    } catch (_) {}
+    } on Object catch (_) {}
   }
 
-  Future<void> duckMusic({Duration duration = const Duration(milliseconds: 250)}) async {
-    if (_isDucked || !FlameAudio.bgm.isPlaying || _disposed) return;
+  Future<void> duckMusic({
+    Duration duration = const Duration(milliseconds: 250),
+  }) async {
+    if (_isDucked || !FlameAudio.bgm.isPlaying || _disposed) {
+      return;
+    }
     _isDucked = true;
     final player = FlameAudio.bgm.audioPlayer;
     try {
@@ -179,11 +204,15 @@ class AudioService with WidgetsBindingObserver {
         final target = _settings?.musicVol ?? 0.5;
         for (var step = 1; step <= 8; step++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
-          if (_disposed) break;
-          await player.setVolume(target * (_duckFactor + (1 - _duckFactor) * step / 8));
+          if (_disposed) {
+            break;
+          }
+          await player.setVolume(
+            target * (_duckFactor + (1 - _duckFactor) * step / 8),
+          );
         }
       }
-    } catch (_) {
+    } on Object catch (_) {
     } finally {
       _isDucked = false;
     }
@@ -192,15 +221,20 @@ class AudioService with WidgetsBindingObserver {
   Future<void> unlockAudioForWeb() async {
     _webUnlocked = true;
     final pending = _pendingTrack;
-    if (pending != null) await playMusic(pending);
+    if (pending != null) {
+      await playMusic(pending);
+    }
   }
 
   Future<void> pauseForLifecycle() async {
-    if (FlameAudio.bgm.isPlaying) await FlameAudio.bgm.pause();
+    if (FlameAudio.bgm.isPlaying) {
+      await FlameAudio.bgm.pause();
+    }
   }
 
   Future<void> resumeFromLifecycle() async {
-    if (_activeTrack != null && FlameAudio.bgm.audioPlayer.state == PlayerState.paused) {
+    if (_activeTrack != null &&
+        FlameAudio.bgm.audioPlayer.state == PlayerState.paused) {
       await FlameAudio.bgm.resume();
     }
   }

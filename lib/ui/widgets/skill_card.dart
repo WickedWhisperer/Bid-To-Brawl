@@ -55,7 +55,10 @@ class _SkillCardState extends State<SkillCard> {
     return MouseRegion(
       cursor: _unusable ? SystemMouseCursors.basic : SystemMouseCursors.click,
       onEnter: (_) => _setHover(true),
-      onExit: (_) { _setHover(false); _setPressed(false); },
+      onExit: (_) {
+        _setHover(false);
+        _setPressed(false);
+      },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => _setPressed(true),
@@ -94,71 +97,81 @@ class _SkillCardState extends State<SkillCard> {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(9),
-                child: Stack(fit: StackFit.expand, children: [
-                  Column(children: [
-                    Expanded(child: Padding(
-                      padding: const EdgeInsets.fromLTRB(5, 4, 5, 2),
-                      child: Column(children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _targetMarker(widget.move.targetType),
-                            _staminaChip(),
-                          ],
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Column(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(5, 4, 5, 2),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    _targetMarker(widget.move.targetType),
+                                    _staminaChip(),
+                                  ],
+                                ),
+                                const Spacer(),
+                                ElementBadge.element(
+                                  widget.move.element,
+                                  size: 25,
+                                  framed: true,
+                                ),
+                                const Spacer(),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: OutlinedText(
+                                    text: widget.move.name,
+                                    fontSize: 14,
+                                    strokeWidth: 2.3,
+                                    maxLines: 1,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                _effectTag(),
+                              ],
+                            ),
+                          ),
                         ),
-                        const Spacer(),
-                        ElementBadge.element(
-                          widget.move.element,
-                          size: 25,
-                          framed: true,
+                      ],
+                    ),
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      top: 4,
+                      child: IgnorePointer(
+                        child: Container(
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: const Color(0x70FFFFFF),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
-                        const Spacer(),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
+                      ),
+                    ),
+                    if (_unusable)
+                      Positioned.fill(
+                        child: Container(
+                          color: _coolingDown
+                              ? const Color(0xB80E1320)
+                              : const Color(0xA8B71C1C),
+                          alignment: Alignment.center,
                           child: OutlinedText(
-                            text: widget.move.name,
-                            fontSize: 14,
-                            strokeWidth: 2.3,
+                            text: _coolingDown
+                                ? 'CD: ${widget.cooldownRemaining}'
+                                : (_lowStamina ? 'LOW STAM' : 'LOCKED'),
+                            fontSize: 18,
+                            strokeWidth: 3,
                             maxLines: 1,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        _effectTag(),
-                      ]),
-                    )),
-                  ]),
-                  Positioned(
-                    left: 8,
-                    right: 8,
-                    top: 4,
-                    child: IgnorePointer(
-                      child: Container(
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: const Color(0x70FFFFFF),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
                       ),
-                    ),
-                  ),
-                  if (_unusable)
-                    Positioned.fill(
-                      child: Container(
-                        color: _coolingDown
-                            ? const Color(0xB80E1320)
-                            : const Color(0xA8B71C1C),
-                        alignment: Alignment.center,
-                        child: OutlinedText(
-                          text: _coolingDown
-                              ? 'CD: ${widget.cooldownRemaining}'
-                              : (_lowStamina ? 'LOW STAM' : 'LOCKED'),
-                          fontSize: 18,
-                          strokeWidth: 3,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ),
-                ]),
+                  ],
+                ),
               ),
             ),
           ),
@@ -321,6 +334,7 @@ class _SkillCardState extends State<SkillCard> {
     setState(() => _hovered = value);
     widget.onHover?.call(value);
   }
+
   void _setPressed(bool value) {
     if (_pressed != value) {
       setState(() => _pressed = value);

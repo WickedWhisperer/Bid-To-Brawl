@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async' as async;
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -6,15 +7,15 @@ import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/constants.dart';
-import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
+import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/components/arena_background.dart';
 import 'package:bid_to_brawl/game/components/damage_popup.dart';
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:bid_to_brawl/game/components/vfx_burst.dart';
-import 'package:flame/events.dart';
 import 'package:flame/components.dart';
+import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -22,7 +23,14 @@ import 'package:flutter/painting.dart';
 /// Overlay-ready projection of one actor's foot and head positions.
 @immutable
 class UnitAnchorProjection {
-  const UnitAnchorProjection({required this.instanceId, required this.footScreenPos, required this.headScreenPos, required this.scale, required this.isAlive, required this.isBoss});
+  const UnitAnchorProjection({
+    required this.instanceId,
+    required this.footScreenPos,
+    required this.headScreenPos,
+    required this.scale,
+    required this.isAlive,
+    required this.isBoss,
+  });
   final String instanceId;
   final Offset footScreenPos;
   final Offset headScreenPos;
@@ -31,19 +39,43 @@ class UnitAnchorProjection {
   final bool isBoss;
 }
 
-/// Flame root coordinating arena presentation, actors, effects, and battle events.
+/// Flame root coordinating arena presentation, actors, effects,
+/// and battle events.
 class BidToBrawlGame extends FlameGame with TapCallbacks {
-  BidToBrawlGame({required String backgroundId, Color? arenaTintColor, List<BattleUnit>? initialUnits, double animSpeed = 1, AudioService? audioService, this.idleBackdropMode = false, List<MonsterDef>? previewMonsters, this.onUnitTapped, this.onSkillBannerChanged, this.onVisualStateDirty, this.onBattleEnded}) : audioService = audioService, _initialUnits = initialUnits, _previewMonsters = previewMonsters, _backgroundId = backgroundId, _arenaTintColor = arenaTintColor, _animSpeed = animSpeed.clamp(.5, 4).toDouble();
+  BidToBrawlGame({
+    required this._backgroundId,
+    this._arenaTintColor,
+    this._initialUnits,
+    double animSpeed = 1,
+    this.audioService,
+    this.idleBackdropMode = false,
+    this._previewMonsters,
+    this.onUnitTapped,
+    this.onSkillBannerChanged,
+    this.onVisualStateDirty,
+    this.onBattleEnded,
+  }) : _animSpeed = animSpeed.clamp(.5, 4).toDouble();
 
-  factory BidToBrawlGame.idleBackdrop({required List<MonsterDef> previewMonsters, String backgroundId = 'dawn_meadow', double animSpeed = 1}) => BidToBrawlGame(backgroundId: backgroundId, previewMonsters: previewMonsters, animSpeed: animSpeed, idleBackdropMode: true);
+  factory BidToBrawlGame.idleBackdrop({
+    required List<MonsterDef> previewMonsters,
+    String backgroundId = 'dawn_meadow',
+    double animSpeed = 1,
+  }) => BidToBrawlGame(
+    backgroundId: backgroundId,
+    previewMonsters: previewMonsters,
+    animSpeed: animSpeed,
+    idleBackdropMode: true,
+  );
 
   final bool idleBackdropMode;
   final AudioService? audioService;
   final void Function(String instanceId)? onUnitTapped;
-  final void Function(String? moveName, ElementType? element, String? subtitle)? onSkillBannerChanged;
+  final void Function(String? moveName, ElementType? element, String? subtitle)?
+  onSkillBannerChanged;
   final void Function(String unitId)? onVisualStateDirty;
   final void Function(BattleEnded event)? onBattleEnded;
-  final ValueNotifier<Map<String, UnitAnchorProjection>> unitAnchorsNotifier = ValueNotifier({});
+  final ValueNotifier<Map<String, UnitAnchorProjection>> unitAnchorsNotifier =
+      ValueNotifier({});
   final ValueNotifier<bool> isAnimatingNotifier = ValueNotifier(false);
   final Map<String, MonsterActor> _actors = {};
   final Map<String, BattleUnit> _units = {};
@@ -54,19 +86,27 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   final Color? _arenaTintColor;
   late final ArenaBackground arenaBackground;
   late final PositionComponent worldContainer;
-  double _animSpeed, _worldScale = 1;
-  Vector2 _worldOffset = Vector2.zero(), _shakeOffset = Vector2.zero();
-  Timer? _shakeTimer;
+  double _animSpeed;
+  double _worldScale = 1;
+  Vector2 _worldOffset = Vector2.zero();
+  Vector2 _shakeOffset = Vector2.zero();
+  async.Timer? _shakeTimer;
   int _generation = 0;
   bool _disposed = false;
 
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    arenaBackground = ArenaBackground(backgroundId: _backgroundId, animSpeed: _animSpeed, tintOverlayColor: _arenaTintColor);
+    arenaBackground = ArenaBackground(
+      backgroundId: _backgroundId,
+      animSpeed: _animSpeed,
+      tintOverlayColor: _arenaTintColor,
+    );
     arenaBackground.size = size.clone();
     await add(arenaBackground);
-    worldContainer = PositionComponent(size: Vector2(virtualWidth, virtualHeight));
+    worldContainer = PositionComponent(
+      size: Vector2(virtualWidth, virtualHeight),
+    );
     await add(worldContainer);
     if (_initialUnits != null) {
       await loadUnits(_initialUnits);
@@ -74,7 +114,11 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       final defs = _previewMonsters.take(6).toList();
       for (var i = 0; i < defs.length; i++) {
         final team = i < 3 ? 0 : 1;
-        final actor = MonsterActor.fromDef(defs[i], team: team, position: _slot(team, i % 3, 3, defs[i].isBoss));
+        final actor = MonsterActor.fromDef(
+          defs[i],
+          team: team,
+          position: _slot(team, i % 3, 3, defs[i].isBoss),
+        );
         actor.animSpeed = _animSpeed;
         actor.isActiveTurn = false;
         final id = 'preview_${i}_${defs[i].id}';
@@ -90,9 +134,17 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   @override
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
-    if (isLoaded) arenaBackground.size = size.clone();
-    _worldScale = math.max(.0001, math.min(size.x / virtualWidth, size.y / virtualHeight));
-    _worldOffset = Vector2((size.x - virtualWidth * _worldScale) / 2, (size.y - virtualHeight * _worldScale) / 2);
+    if (isLoaded) {
+      arenaBackground.size = size.clone();
+    }
+    _worldScale = math.max(
+      .0001,
+      math.min(size.x / virtualWidth, size.y / virtualHeight),
+    );
+    _worldOffset = Vector2(
+      (size.x - virtualWidth * _worldScale) / 2,
+      (size.y - virtualHeight * _worldScale) / 2,
+    );
     if (isLoaded) {
       worldContainer.position = _worldOffset + _shakeOffset * _worldScale;
       worldContainer.scale = Vector2.all(_worldScale);
@@ -105,16 +157,26 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   }
 
   Future<void> loadUnits(List<BattleUnit> units) async {
-    for (final actor in _actors.values.toList()) { actor.removeFromParent(); }
-    _actors.clear(); _ids.clear(); _units.clear();
+    for (final actor in _actors.values.toList()) {
+      actor.removeFromParent();
+    }
+    _actors.clear();
+    _ids.clear();
+    _units.clear();
     for (var team = 0; team < 2; team++) {
-      final roster = units.where((u) => u.team == team).toList()..sort((a, b) => a.slotIndex.compareTo(b.slotIndex));
+      final roster = units.where((u) => u.team == team).toList()
+        ..sort((a, b) => a.slotIndex.compareTo(b.slotIndex));
       for (var i = 0; i < roster.length; i++) {
         final unit = roster[i];
-        final actor = MonsterActor.fromUnit(unit, position: _slot(team, i, roster.length, unit.isBoss));
+        final actor = MonsterActor.fromUnit(
+          unit,
+          position: _slot(team, i, roster.length, unit.isBoss),
+        );
         actor.animSpeed = _animSpeed;
         actor.priority = actor.position.y.round();
-        _actors[unit.instanceId] = actor; _ids[actor] = unit.instanceId; _units[unit.instanceId] = unit;
+        _actors[unit.instanceId] = actor;
+        _ids[actor] = unit.instanceId;
+        _units[unit.instanceId] = unit;
         await worldContainer.add(actor);
       }
     }
@@ -124,13 +186,21 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   Vector2 _slot(int team, int index, int count, bool boss) {
     final List<Offset> slots;
     if (boss && count >= 3) {
-      slots = [const Offset(845, 380), const Offset(1030, 465), const Offset(865, 510)];
+      slots = [
+        const Offset(845, 380),
+        const Offset(1030, 465),
+        const Offset(865, 510),
+      ];
     } else if (count <= 1) {
       slots = [const Offset(330, 445)];
     } else if (count == 2) {
       slots = [const Offset(290, 395), const Offset(360, 495)];
     } else {
-      slots = [const Offset(230, 365), const Offset(405, 435), const Offset(250, 510)];
+      slots = [
+        const Offset(230, 365),
+        const Offset(405, 435),
+        const Offset(250, 510),
+      ];
     }
     final p = slots[index.clamp(0, slots.length - 1)];
     return Vector2(team == 0 ? p.dx : virtualWidth - p.dx, p.dy);
@@ -139,64 +209,139 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   void setAnimSpeed(double speed) {
     _animSpeed = speed.clamp(.5, 4).toDouble();
     arenaBackground.animSpeed = _animSpeed;
-    for (final actor in _actors.values) { actor.animSpeed = _animSpeed; }
+    for (final actor in _actors.values) {
+      actor.animSpeed = _animSpeed;
+    }
   }
 
   void _publishAnchors() {
-    if (_disposed || unitAnchorsNotifier.value.isEmpty && _actors.isEmpty) return;
+    if (_disposed || unitAnchorsNotifier.value.isEmpty && _actors.isEmpty) {
+      return;
+    }
     final next = <String, UnitAnchorProjection>{};
     for (final entry in _actors.entries) {
       final actor = entry.value;
       final foot = actor.footAnchor;
       final head = actor.headAnchor;
-      Offset project(Vector2 p) => Offset(_worldOffset.x + (p.x + _shakeOffset.x) * _worldScale, _worldOffset.y + (p.y + _shakeOffset.y) * _worldScale);
-      next[entry.key] = UnitAnchorProjection(instanceId: entry.key, footScreenPos: project(foot), headScreenPos: project(head), scale: actor.actorScale * _worldScale, isAlive: !actor.isDefeated && (_units[entry.key]?.isAlive ?? true), isBoss: actor.isBoss);
+      Offset project(Vector2 p) => Offset(
+        _worldOffset.x + (p.x + _shakeOffset.x) * _worldScale,
+        _worldOffset.y + (p.y + _shakeOffset.y) * _worldScale,
+      );
+      next[entry.key] = UnitAnchorProjection(
+        instanceId: entry.key,
+        footScreenPos: project(foot),
+        headScreenPos: project(head),
+        scale: actor.actorScale * _worldScale,
+        isAlive: !actor.isDefeated && (_units[entry.key]?.isAlive ?? true),
+        isBoss: actor.isBoss,
+      );
     }
     unitAnchorsNotifier.value = Map.unmodifiable(next);
   }
 
   @override
-  void update(double dt) { super.update(dt); if (_shakeOffset.x != 0 || _shakeOffset.y != 0) _publishAnchors(); }
+  void update(double dt) {
+    super.update(dt);
+    if (_shakeOffset.x != 0 || _shakeOffset.y != 0) {
+      _publishAnchors();
+    }
+  }
 
   @override
   void onTapDown(TapDownEvent event) {
     super.onTapDown(event);
-    if (idleBackdropMode || isAnimatingNotifier.value || onUnitTapped == null) return;
+    if (idleBackdropMode || isAnimatingNotifier.value || onUnitTapped == null) {
+      return;
+    }
     final tap = (event.localPosition - _worldOffset) / _worldScale;
-    final hasTargets = _actors.values.any((a) => a.isTargetable && !a.isDefeated);
+    final hasTargets = _actors.values.any(
+      (a) => a.isTargetable && !a.isDefeated,
+    );
     final hits = _actors.entries.where((e) {
       final actor = e.value;
       final foot = actor.position;
-      final hit = (tap.x - foot.x).abs() <= actor.size.x * actor.actorScale * .48 && tap.y <= foot.y && tap.y >= foot.y - actor.size.y * actor.actorScale;
+      final hit =
+          (tap.x - foot.x).abs() <= actor.size.x * actor.actorScale * .48 &&
+          tap.y <= foot.y &&
+          tap.y >= foot.y - actor.size.y * actor.actorScale;
       return !actor.isDefeated && (!hasTargets || actor.isTargetable) && hit;
-    }).toList()..sort((a,b) => b.value.priority.compareTo(a.value.priority));
-    if (hits.isNotEmpty) onUnitTapped!(hits.first.key);
+    }).toList()..sort((a, b) => b.value.priority.compareTo(a.value.priority));
+    if (hits.isNotEmpty) {
+      onUnitTapped!(hits.first.key);
+    }
   }
 
   void highlightValidTargets(List<String> targetIds, {bool dimOthers = true}) {
     final ids = targetIds.toSet();
-    for (final entry in _actors.entries) { final alive = !entry.value.isDefeated; entry.value.isTargetable = alive && ids.contains(entry.key); entry.value.isDimmed = alive && dimOthers && !ids.contains(entry.key); }
+    for (final entry in _actors.entries) {
+      final alive = !entry.value.isDefeated;
+      entry.value.isTargetable = alive && ids.contains(entry.key);
+      entry.value.isDimmed = alive && dimOthers && !ids.contains(entry.key);
+    }
   }
-  void clearHighlights() { for (final actor in _actors.values) { actor.isTargetable = false; actor.isDimmed = false; } }
-  void setActiveUnit(String? instanceId) { for (final e in _actors.entries) { e.value.isActiveTurn = !idleBackdropMode && e.key == instanceId; } }
-  void syncUnitStatuses(BattleUnit unit) { final actor = _actors[unit.instanceId]; if (actor == null) return; _units[unit.instanceId] = unit; actor.setStatusVisuals(stunned: unit.stunTurns > 0, burned: unit.burnTurns > 0, shielded: unit.shield > 0, empowered: unit.empowerTurns > 0); _publishAnchors(); }
+
+  void clearHighlights() {
+    for (final actor in _actors.values) {
+      actor.isTargetable = false;
+      actor.isDimmed = false;
+    }
+  }
+
+  void setActiveUnit(String? instanceId) {
+    for (final e in _actors.entries) {
+      e.value.isActiveTurn = !idleBackdropMode && e.key == instanceId;
+    }
+  }
+
+  void syncUnitStatuses(BattleUnit unit) {
+    final actor = _actors[unit.instanceId];
+    if (actor == null) {
+      return;
+    }
+    _units[unit.instanceId] = unit;
+    actor.setStatusVisuals(
+      stunned: unit.stunTurns > 0,
+      burned: unit.burnTurns > 0,
+      shielded: unit.shield > 0,
+      empowered: unit.empowerTurns > 0,
+    );
+    _publishAnchors();
+  }
 
   void triggerScreenShake({double intensity = 6, double duration = .16}) {
     _shakeTimer?.cancel();
     final total = duration / _animSpeed;
     final started = DateTime.now();
-    _shakeTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
-      if (_disposed || !isLoaded) { timer.cancel(); return; }
-      final t = DateTime.now().difference(started).inMicroseconds / 1000000 / total;
-      if (t >= 1) { _shakeOffset = Vector2.zero(); worldContainer.position = _worldOffset; _publishAnchors(); timer.cancel(); return; }
+    _shakeTimer = async.Timer.periodic(const Duration(milliseconds: 16), (
+      timer,
+    ) {
+      if (_disposed || !isLoaded) {
+        timer.cancel();
+        return;
+      }
+      final t =
+          DateTime.now().difference(started).inMicroseconds / 1000000 / total;
+      if (t >= 1) {
+        _shakeOffset = Vector2.zero();
+        worldContainer.position = _worldOffset;
+        _publishAnchors();
+        timer.cancel();
+        return;
+      }
       final decay = (1 - t) * intensity;
-      _shakeOffset = Vector2(math.sin(t * math.pi * 10) * decay, math.cos(t * math.pi * 8) * decay * .55);
+      _shakeOffset = Vector2(
+        math.sin(t * math.pi * 10) * decay,
+        math.cos(t * math.pi * 8) * decay * .55,
+      );
       worldContainer.position = _worldOffset + _shakeOffset * _worldScale;
       _publishAnchors();
     });
   }
 
-  void abortPlayback() { _generation++; }
+  void abortPlayback() {
+    _generation++;
+  }
+
   bool _valid(int generation) => generation == _generation && !_disposed;
   Future<void> _pause(int ms, int generation) async {
     var remaining = (ms / _animSpeed).round();
@@ -206,7 +351,13 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       remaining -= step;
     }
   }
-  void _safePlaySfx(SfxId id, {bool randomizePitch = true}) { unawaited(audioService?.playSfx(id, randomizePitch: randomizePitch) ?? Future<void>.value()); }
+
+  void _safePlaySfx(SfxId id, {bool randomizePitch = true}) {
+    unawaited(
+      audioService?.playSfx(id, randomizePitch: randomizePitch) ??
+          Future<void>.value(),
+    );
+  }
 
   Future<void> playEvents(List<BattleEvent> events) async {
     final generation = ++_generation;
@@ -216,62 +367,270 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         final event = events[i++];
         if (event is MoveUsed) {
           final group = <BattleEvent>[];
-          while (i < events.length && events[i] is! MoveUsed && events[i] is! TurnStarted && events[i] is! RoundStarted && events[i] is! UnitRecharged && events[i] is! BurnTicked && events[i] is! UnitStunned && events[i] is! BattleEnded) { group.add(events[i++]); }
-          await _playMove(event, group, generation); continue;
+          while (i < events.length &&
+              events[i] is! MoveUsed &&
+              events[i] is! TurnStarted &&
+              events[i] is! RoundStarted &&
+              events[i] is! UnitRecharged &&
+              events[i] is! BurnTicked &&
+              events[i] is! UnitStunned &&
+              events[i] is! BattleEnded) {
+            group.add(events[i++]);
+          }
+          await _playMove(event, group, generation);
+          continue;
         }
-        if (event is RoundStarted) { clearHighlights(); await _pause(120, generation); }
-        else if (event is TurnStarted) { setActiveUnit(event.unitId); _safePlaySfx(SfxId.turnPing); onVisualStateDirty?.call(event.unitId); await _pause(140, generation); }
-        else if (event is BurnTicked) { _safePlaySfx(SfxId.statusBurn); _spawnStatus(event.unitId, StatusType.burn, '-${event.damage} BURN', DamagePopupStyle.burn); final actor = _actors[event.unitId]; if (actor != null) unawaited(actor.playHurt()); await _pause(280, generation); onVisualStateDirty?.call(event.unitId); }
-        else if (event is UnitStunned) { _safePlaySfx(SfxId.statusStun); _actors[event.unitId]?.setStunned(true); _popup(event.unitId, 'STUNNED!', DamagePopupStyle.stun); await _pause(420, generation); onVisualStateDirty?.call(event.unitId); }
-        else if (event is UnitRecharged) { setActiveUnit(event.unitId); _safePlaySfx(SfxId.recharge); final a = _actors[event.unitId]; if (a != null) { _effect(VfxBurst.recharge(a.centerAnchor, animSpeed: _animSpeed)); _popup(event.unitId, '+${event.restored} STAM', DamagePopupStyle.stamina); await a.playCast(glowColor: const Color(0xff29b6f6)); } onVisualStateDirty?.call(event.unitId); }
-        else if (event is UnitKO) await _playKo(event.unitId, generation);
-        else if (event is BattleEnded) { await _pause(450, generation); if (_valid(generation)) { setActiveUnit(null); clearHighlights(); onBattleEnded?.call(event); } }
+        if (event is RoundStarted) {
+          clearHighlights();
+          await _pause(120, generation);
+        } else if (event is TurnStarted) {
+          setActiveUnit(event.unitId);
+          _safePlaySfx(SfxId.turnPing);
+          onVisualStateDirty?.call(event.unitId);
+          await _pause(140, generation);
+        } else if (event is BurnTicked) {
+          _safePlaySfx(SfxId.statusBurn);
+          _spawnStatus(
+            event.unitId,
+            StatusType.burn,
+            '-${event.damage} BURN',
+            DamagePopupStyle.burn,
+          );
+          final actor = _actors[event.unitId];
+          if (actor != null) {
+            unawaited(actor.playHurt());
+          }
+          await _pause(280, generation);
+          onVisualStateDirty?.call(event.unitId);
+        } else if (event is UnitStunned) {
+          _safePlaySfx(SfxId.statusStun);
+          final actor = _actors[event.unitId];
+          if (actor != null) {
+            actor.stunned = true;
+          }
+          _popup(event.unitId, 'STUNNED!', DamagePopupStyle.stun);
+          await _pause(420, generation);
+          onVisualStateDirty?.call(event.unitId);
+        } else if (event is UnitRecharged) {
+          setActiveUnit(event.unitId);
+          _safePlaySfx(SfxId.recharge);
+          final a = _actors[event.unitId];
+          if (a != null) {
+            _effect(VfxBurst.recharge(a.centerAnchor, animSpeed: _animSpeed));
+            _popup(
+              event.unitId,
+              '+${event.restored} STAM',
+              DamagePopupStyle.stamina,
+            );
+            await a.playCast(glowColor: const Color(0xff29b6f6));
+          }
+          onVisualStateDirty?.call(event.unitId);
+        } else if (event is UnitKO) {
+          await _playKo(event.unitId, generation);
+        } else if (event is BattleEnded) {
+          await _pause(450, generation);
+          if (_valid(generation)) {
+            setActiveUnit(null);
+            clearHighlights();
+            onBattleEnded?.call(event);
+          }
+        }
       }
-    } finally { if (_valid(generation)) isAnimatingNotifier.value = false; }
+    } finally {
+      if (_valid(generation)) {
+        isAnimatingNotifier.value = false;
+      }
+    }
   }
 
-  Future<void> _playMove(MoveUsed move, List<BattleEvent> group, int generation) async {
+  Future<void> _playMove(
+    MoveUsed move,
+    List<BattleEvent> group,
+    int generation,
+  ) async {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
-    final subtitle = damages.map((d) => d.targetId).toSet().length > 1 ? 'AOE' : move.element.label.toUpperCase();
+    final subtitle = damages.map((d) => d.targetId).toSet().length > 1
+        ? 'AOE'
+        : move.element.label.toUpperCase();
     onSkillBannerChanged?.call(move.moveName, move.element, subtitle);
     final actor = _actors[move.actorId];
     if (damages.isNotEmpty && actor != null) {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
-        await actor.playAttackLunge(target?.centerAnchor ?? actor.position, onImpact: () { for (final d in damages) { _spawnDamage(d, move.element); } });
+        await actor.playAttackLunge(
+          target?.centerAnchor ?? actor.position,
+          onImpact: () {
+            for (final d in damages) {
+              _spawnDamage(d, move.element);
+            }
+          },
+        );
       } else {
-        _safePlaySfx(SfxId.aoeWhoosh); unawaited(actor.playCast(glowColor: Color(move.element.colorHex)));
-        for (var i=0;i<damages.length;i++) { final d=damages[i]; unawaited(Future<void>.delayed(Duration(milliseconds: (40*i/_animSpeed).round()), () { if (_valid(generation)) _spawnDamage(d,move.element); })); }
+        _safePlaySfx(SfxId.aoeWhoosh);
+        unawaited(actor.playCast(glowColor: Color(move.element.colorHex)));
+        for (var i = 0; i < damages.length; i++) {
+          final d = damages[i];
+          unawaited(
+            Future<void>.delayed(
+              Duration(milliseconds: (40 * i / _animSpeed).round()),
+              () {
+                if (_valid(generation)) {
+                  _spawnDamage(d, move.element);
+                }
+              },
+            ),
+          );
+        }
         await _pause(260, generation);
       }
       onVisualStateDirty?.call(move.actorId);
     } else if (actor != null) {
-      for (final e in group) { if (e is HealApplied) _popup(e.targetId, '+${e.amount}', DamagePopupStyle.heal); if (e is StaminaRestored) _popup(e.targetId, '+${e.amount} STAM', DamagePopupStyle.stamina); if (e is StatusApplied) { final style = switch(e.status){StatusType.burn=>DamagePopupStyle.burn,StatusType.stun=>DamagePopupStyle.stun,StatusType.shield=>DamagePopupStyle.shield,StatusType.empower=>DamagePopupStyle.immune}; _spawnStatus(e.targetId,e.status,e.blockedByImmunity?'IMMUNE!':e.status.name.toUpperCase(),style); } }
+      for (final e in group) {
+        if (e is HealApplied) {
+          _popup(e.targetId, '+${e.amount}', DamagePopupStyle.heal);
+        }
+        if (e is StaminaRestored) {
+          _popup(e.targetId, '+${e.amount} STAM', DamagePopupStyle.stamina);
+        }
+        if (e is StatusApplied) {
+          final style = switch (e.status) {
+            StatusType.burn => DamagePopupStyle.burn,
+            StatusType.stun => DamagePopupStyle.stun,
+            StatusType.shield => DamagePopupStyle.shield,
+            StatusType.empower => DamagePopupStyle.immune,
+          };
+          _spawnStatus(
+            e.targetId,
+            e.status,
+            e.blockedByImmunity ? 'IMMUNE!' : e.status.name.toUpperCase(),
+            style,
+          );
+        }
+      }
       await actor.playCast(glowColor: Color(move.element.colorHex));
     }
-    for (final ko in group.whereType<UnitKO>()) { await _playKo(ko.unitId, generation); }
-    if (_valid(generation)) { await _pause(120, generation); onSkillBannerChanged?.call(null,null,null); }
+    for (final ko in group.whereType<UnitKO>()) {
+      await _playKo(ko.unitId, generation);
+    }
+    if (_valid(generation)) {
+      await _pause(120, generation);
+      onSkillBannerChanged?.call(null, null, null);
+    }
   }
 
   void _spawnDamage(DamageDealt d, ElementType element) {
-    final actor = _actors[d.targetId]; if (actor == null) return;
-    _effect(VfxBurst.element(element, actor.centerAnchor, animSpeed: _animSpeed, isHeavy: d.isWeak));
-    final style = d.absorbed > 0 && d.hpDamage == 0 ? DamagePopupStyle.absorbed : d.isWeak ? DamagePopupStyle.weak : d.isResist ? DamagePopupStyle.resist : DamagePopupStyle.normal;
-    final text = switch(style){DamagePopupStyle.absorbed=>'BLOCKED -${d.absorbed}',DamagePopupStyle.weak=>'WEAK! -${d.hpDamage}',DamagePopupStyle.resist=>'RESIST -${d.hpDamage}',_=>'-${d.hpDamage}'};
-    _popup(d.targetId,text,style);
-    _safePlaySfx(d.isWeak?SfxId.hitWeak:d.isResist?SfxId.hitResist:SfxId.hitNormal);
-    unawaited(actor.playHurt(isHeavy:d.isWeak));
-    if (d.isWeak || d.rawDamage >= 120) triggerScreenShake();
+    final actor = _actors[d.targetId];
+    if (actor == null) {
+      return;
+    }
+    _effect(
+      VfxBurst.element(
+        element,
+        actor.centerAnchor,
+        animSpeed: _animSpeed,
+        isHeavy: d.isWeak,
+      ),
+    );
+    final style = d.absorbed > 0 && d.hpDamage == 0
+        ? DamagePopupStyle.absorbed
+        : d.isWeak
+        ? DamagePopupStyle.weak
+        : d.isResist
+        ? DamagePopupStyle.resist
+        : DamagePopupStyle.normal;
+    final text = switch (style) {
+      DamagePopupStyle.absorbed => 'BLOCKED -${d.absorbed}',
+      DamagePopupStyle.weak => 'WEAK! -${d.hpDamage}',
+      DamagePopupStyle.resist => 'RESIST -${d.hpDamage}',
+      _ => '-${d.hpDamage}',
+    };
+    _popup(d.targetId, text, style);
+    _safePlaySfx(
+      d.isWeak
+          ? SfxId.hitWeak
+          : d.isResist
+          ? SfxId.hitResist
+          : SfxId.hitNormal,
+    );
+    unawaited(actor.playHurt(isHeavy: d.isWeak));
+    if (d.isWeak || d.rawDamage >= 120) {
+      triggerScreenShake();
+    }
     onVisualStateDirty?.call(d.targetId);
   }
-  void _spawnStatus(String id, StatusType status, String text, DamagePopupStyle style) { final a=_actors[id]; if(a==null)return; _effect(VfxBurst.status(status,a.centerAnchor,animSpeed:_animSpeed)); _popup(id,text,style); }
-  void _popup(String id,String text,DamagePopupStyle style) { final a=_actors[id]; if(a!=null) _effect(DamagePopup(text:text,style:style,position:a.centerAnchor,animSpeed:_animSpeed)); }
-  void _effect(PositionComponent effect) { if (worldContainer.isMounted) worldContainer.add(effect); }
-  Future<void> _playKo(String id,int generation) async { final actor=_actors[id]; if(actor==null)return; _safePlaySfx(SfxId.monsterKo); unawaited(audioService?.duckMusic() ?? Future<void>.value()); _effect(VfxBurst.ko(actor.centerAnchor,animSpeed:_animSpeed)); await actor.playKo(); if(!_valid(generation))return; _publishAnchors(); onVisualStateDirty?.call(id); }
+
+  void _spawnStatus(
+    String id,
+    StatusType status,
+    String text,
+    DamagePopupStyle style,
+  ) {
+    final a = _actors[id];
+    if (a == null) {
+      return;
+    }
+    _effect(VfxBurst.status(status, a.centerAnchor, animSpeed: _animSpeed));
+    _popup(id, text, style);
+  }
+
+  void _popup(String id, String text, DamagePopupStyle style) {
+    final a = _actors[id];
+    if (a != null) {
+      _effect(
+        DamagePopup(
+          text: text,
+          style: style,
+          position: a.centerAnchor,
+          animSpeed: _animSpeed,
+        ),
+      );
+    }
+  }
+
+  void _effect(PositionComponent effect) {
+    if (worldContainer.isMounted) {
+      worldContainer.add(effect);
+    }
+  }
+
+  Future<void> _playKo(String id, int generation) async {
+    final actor = _actors[id];
+    if (actor == null) {
+      return;
+    }
+    _safePlaySfx(SfxId.monsterKo);
+    unawaited(audioService?.duckMusic() ?? Future<void>.value());
+    _effect(VfxBurst.ko(actor.centerAnchor, animSpeed: _animSpeed));
+    await actor.playKo();
+    if (!_valid(generation)) {
+      return;
+    }
+    _publishAnchors();
+    onVisualStateDirty?.call(id);
+  }
 
   @override
-  void onRemove() { abortPlayback(); _shakeTimer?.cancel(); _disposeNotifiers(); super.onRemove(); }
-  void dispose() { abortPlayback(); _shakeTimer?.cancel(); _disposeNotifiers(); }
-  void _disposeNotifiers() { if(_disposed)return; _disposed=true; unitAnchorsNotifier.dispose(); isAnimatingNotifier.dispose(); }
+  void onRemove() {
+    abortPlayback();
+    _shakeTimer?.cancel();
+    _disposeNotifiers();
+    super.onRemove();
+  }
+
+  @override
+  void dispose() {
+    abortPlayback();
+    _shakeTimer?.cancel();
+    _disposeNotifiers();
+  }
+
+  void _disposeNotifiers() {
+    if (_disposed) {
+      return;
+    }
+    _disposed = true;
+    unitAnchorsNotifier.dispose();
+    isAnimatingNotifier.dispose();
+  }
 }

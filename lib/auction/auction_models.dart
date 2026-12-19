@@ -3,10 +3,18 @@ import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
 
 enum AuctionMode { monsterDraft, pvpBonusLot, intermission, keyReauction }
+
 enum AiBidderPersonality { aggressive, bargain, broker }
 
 final class AuctionLot {
-  const AuctionLot({required this.id, required this.startingBid, this.monsterDef, this.itemDef, this.aiMaxCap, this.isRequiredKey = false});
+  const AuctionLot({
+    required this.id,
+    required this.startingBid,
+    this.monsterDef,
+    this.itemDef,
+    this.aiMaxCap,
+    this.isRequiredKey = false,
+  });
   final String id;
   final MonsterDef? monsterDef;
   final ItemDef? itemDef;
@@ -19,7 +27,15 @@ final class AuctionLot {
 }
 
 final class BidderState {
-  BidderState({required this.id, required this.name, required this.gold, required this.isHuman, required this.slotsNeeded, List<String>? wonLotIds, this.totalSpent = 0}) : wonLotIds = wonLotIds ?? <String>[];
+  BidderState({
+    required this.id,
+    required this.name,
+    required this.gold,
+    required this.isHuman,
+    required this.slotsNeeded,
+    List<String>? wonLotIds,
+    this.totalSpent = 0,
+  }) : wonLotIds = wonLotIds ?? <String>[];
   final String id;
   final String name;
   int gold;
@@ -30,7 +46,13 @@ final class BidderState {
 }
 
 final class AuctionBidResult {
-  const AuctionBidResult({required this.lot, required this.winnerId, required this.winningBid, this.wasAutoAssigned = false, this.wasUnsold = false});
+  const AuctionBidResult({
+    required this.lot,
+    required this.winnerId,
+    required this.winningBid,
+    this.wasAutoAssigned = false,
+    this.wasUnsold = false,
+  });
   final AuctionLot lot;
   final String? winnerId;
   final int winningBid;
@@ -39,7 +61,12 @@ final class AuctionBidResult {
 }
 
 final class AuctionLogEntry {
-  const AuctionLogEntry({required this.lotId, required this.bidderId, required this.message, this.bidAmount});
+  const AuctionLogEntry({
+    required this.lotId,
+    required this.bidderId,
+    required this.message,
+    this.bidAmount,
+  });
   final String lotId;
   final String? bidderId;
   final String message;
@@ -47,7 +74,17 @@ final class AuctionLogEntry {
 }
 
 final class AuctionSummary {
-  const AuctionSummary({required this.mode, required this.results, required this.logEntries, required this.highestBidPaid, required this.spentByBidder, required this.missedKeyIds, required this.wonKeyIds, required this.wonRuneIds, required this.wonConsumableIds});
+  const AuctionSummary({
+    required this.mode,
+    required this.results,
+    required this.logEntries,
+    required this.highestBidPaid,
+    required this.spentByBidder,
+    required this.missedKeyIds,
+    required this.wonKeyIds,
+    required this.wonRuneIds,
+    required this.wonConsumableIds,
+  });
   final AuctionMode mode;
   final List<AuctionBidResult> results;
   final List<AuctionLogEntry> logEntries;

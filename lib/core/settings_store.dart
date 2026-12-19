@@ -17,6 +17,7 @@ class SettingsStore {
           'pvpPlayed',
           'highestBidPaid',
           'recentAuctionLogs',
+          'auctionGuideSeen',
         },
       ),
     );
@@ -35,6 +36,11 @@ class SettingsStore {
       _preferences.getBool('auctionTimerEnabled') ?? true;
   Future<void> setAuctionTimerEnabled(bool value) =>
       _preferences.setBool('auctionTimerEnabled', value);
+
+  bool get auctionGuideSeen =>
+      _preferences.getBool('auctionGuideSeen') ?? false;
+  Future<void> setAuctionGuideSeen(bool value) =>
+      _preferences.setBool('auctionGuideSeen', value);
 
   bool get bossUnlocked => _preferences.getBool('bossUnlocked') ?? false;
   Future<void> setBossUnlocked(bool value) =>

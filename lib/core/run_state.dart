@@ -89,4 +89,7 @@ final class RunState extends ChangeNotifier {
     notifyListeners();
     return true;
   }
+
+  /// Notifies listeners after a screen settles its auction changes.
+  void notifyAuctionStateChanged() => notifyListeners();
 }
