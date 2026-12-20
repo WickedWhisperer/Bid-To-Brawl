@@ -8,7 +8,7 @@
     "aiMaxCap": 210,
     "statTag": "KEY 1/3",
     "value": 1.0,
-    "iconPath": "assets/images/icons/key.svg"
+    "iconPath": "assets/images/icons/ember_key.png"
   },
   {
     "id": "tide_key",
@@ -19,7 +19,7 @@
     "aiMaxCap": 270,
     "statTag": "KEY 2/3",
     "value": 1.0,
-    "iconPath": "assets/images/icons/key.svg"
+    "iconPath": "assets/images/icons/tide_key.png"
   },
   {
     "id": "dawn_key",
@@ -30,7 +30,7 @@
     "aiMaxCap": 340,
     "statTag": "KEY 3/3",
     "value": 1.0,
-    "iconPath": "assets/images/icons/key.svg"
+    "iconPath": "assets/images/icons/dawn_key.png"
   },
   {
     "id": "strength_rune",
@@ -41,7 +41,7 @@
     "aiMaxCap": 220,
     "statTag": "+18% ATK",
     "value": 0.18,
-    "iconPath": "assets/images/icons/empower.svg"
+    "iconPath": "assets/images/icons/strength_rune.png"
   },
   {
     "id": "speed_rune",
@@ -52,7 +52,7 @@
     "aiMaxCap": 200,
     "statTag": "+15 SPD",
     "value": 15.0,
-    "iconPath": "assets/images/icons/light.svg"
+    "iconPath": "assets/images/icons/speed_rune.png"
   },
   {
     "id": "life_rune",
@@ -63,7 +63,7 @@
     "aiMaxCap": 210,
     "statTag": "+22% HP",
     "value": 0.22,
-    "iconPath": "assets/images/icons/nature.svg"
+    "iconPath": "assets/images/icons/life_rune.png"
   },
   {
     "id": "aegis_rune",
@@ -74,7 +74,7 @@
     "aiMaxCap": 230,
     "statTag": "+20% SHIELD",
     "value": 0.2,
-    "iconPath": "assets/images/icons/shield.svg"
+    "iconPath": "assets/images/icons/aegis_rune.png"
   },
   {
     "id": "heal_tonic",
@@ -85,7 +85,7 @@
     "aiMaxCap": 140,
     "statTag": "+50% HP",
     "value": 0.5,
-    "iconPath": "assets/images/icons/water.svg"
+    "iconPath": "assets/images/icons/heal_tonic.png"
   },
   {
     "id": "war_banner",
