@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="bid_to_brawl"
+        android:label="Bid To Brawl"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,5 +1,10 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:bid_to_brawl/core/audio_service.dart';
+import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
 import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
@@ -10,7 +15,6 @@ import 'package:bid_to_brawl/ui/widgets/element_badge.dart';
 import 'package:bid_to_brawl/ui/widgets/glossy_button.dart';
 import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
 import 'package:bid_to_brawl/ui/widgets/skill_card.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CodexScreen extends StatefulWidget {
@@ -33,250 +37,415 @@ class CodexScreen extends StatefulWidget {
   State<CodexScreen> createState() => _CodexScreenState();
 }
 
-class _CodexScreenState extends State<CodexScreen> {
+class _CodexScreenState extends State<CodexScreen>
+    with SingleTickerProviderStateMixin {
   int _tab = 0;
   int _selected = 0;
   int _move = 0;
 
-  static const gold = Color(0xffffd54f);
-  static const ink = Color(0xff0e1320);
-  static const panel = Color(0xff1b2236);
-  static const rim = Color(0xffd8c79b);
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: Duration(
+      milliseconds: (IdleMotion.breathPeriodSec * 1000).round(),
+    ),
+  )..repeat();
 
   List<MonsterDef> get monsters => [
     ...widget.gameData.playableMonsters,
-    ...widget.gameData.monstersById.values.where((monster) => monster.isBoss),
+    ...widget.gameData.monstersById.values.where((m) => m.isBoss),
   ];
+
+  bool _isWinged(MonsterDef m) =>
+      m.id.toLowerCase().contains('luxwing') ||
+      m.name.toLowerCase().contains('luxwing');
 
   @override
   void initState() {
     super.initState();
     _tab = widget.initialLedgerTab ? 1 : 0;
-    widget.audioService.playMusic(MusicTrack.menu);
+    unawaited(widget.audioService.playMusic(MusicTrack.menu));
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (didPop, result) {
-      if (!didPop) {
-        _back();
-      }
-    },
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 850;
-        return SafeArea(
-          child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xff121a2b), Color(0xff080d18)],
-              ),
-            ),
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 66,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 12),
-                      GlossyIconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                        onPressed: _back,
-                        tooltip: 'Back',
-                      ),
-                      const SizedBox(width: 12),
-                      const OutlinedText(text: 'BESTIARIUM', fontSize: 25),
-                      const Spacer(),
-                      _tabButton('MONSTERS', 0),
-                      const SizedBox(width: 8),
-                      _tabButton('LEDGER', 1),
-                      const Spacer(),
-                      _pill(
-                        // ignore: lines_longer_than_80_chars
-                        '${widget.settingsStore.bossUnlocked ? 7 : 6}/7 DISCOVERED',
-                      ),
-                      const SizedBox(width: 8),
-                      GlossyIconButton(
-                        icon: const Text(
-                          '?',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 22,
-                          ),
-                        ),
-                        onPressed: () => AuctionGuideDialog.show(context),
-                        tooltip: 'Auction guide',
-                      ),
-                      const SizedBox(width: 14),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _tab == 0
-                      ? compact
-                            ? Column(
-                                children: [
-                                  SizedBox(
-                                    height: 124,
-                                    child: _roster(horizontal: true),
-                                  ),
-                                  Expanded(child: _details()),
-                                ],
-                              )
-                            : Row(
-                                children: [
-                                  SizedBox(
-                                    width: constraints.maxWidth * .29,
-                                    child: _roster(),
-                                  ),
-                                  Expanded(child: _details()),
-                                ],
-                              )
-                      : _ledger(compact),
-                ),
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final discovered = widget.settingsStore.bossUnlocked ? 7 : 6;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _back();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppPalette.backdrop,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF1F3561),
+                AppPalette.backdrop,
+                AppPalette.ink,
               ],
+              stops: [0.0, 0.52, 1.0],
             ),
           ),
-        );
-      },
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 850;
+                return Column(
+                  children: [
+                    _topBar(compact, discovered),
+                    Expanded(
+                      child: _tab == 0
+                          ? (compact
+                                ? Column(
+                                    children: [
+                                      SizedBox(
+                                        height: 112,
+                                        child: _roster(horizontal: true),
+                                      ),
+                                      Expanded(child: _details(compact: true)),
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      SizedBox(
+                                        width: (constraints.maxWidth * 0.29)
+                                            .clamp(220.0, 320.0),
+                                        child: _roster(),
+                                      ),
+                                      Expanded(
+                                        child: _details(compact: false),
+                                      ),
+                                    ],
+                                  ))
+                          : _ledger(compact),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _topBar(bool compact, int discovered) => Container(
+    height: compact ? 58 : 66,
+    padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+    decoration: const BoxDecoration(
+      color: Color(0xCC14223D),
+      border: Border(
+        bottom: BorderSide(color: AppPalette.glassRim, width: 1.4),
+      ),
+    ),
+    child: Row(
+      children: [
+        GlossyIconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: widget.onBack,
+          tooltip: 'Back',
+        ),
+        SizedBox(width: compact ? 8 : 12),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: OutlinedText(
+              text: 'BESTIARIUM',
+              fontSize: compact ? 20 : 26,
+              strokeWidth: 3.0,
+              fillColor: AppPalette.goldBright,
+              maxLines: 1,
+            ),
+          ),
+        ),
+        const Spacer(),
+        _tabButton('MONSTERS', 0, compact),
+        SizedBox(width: compact ? 6 : 8),
+        _tabButton('LEDGER', 1, compact),
+        const Spacer(),
+        _pill(
+          compact ? '$discovered/7' : '$discovered/7 DISCOVERED',
+          bg: AppPalette.ink,
+          border: AppPalette.gold,
+        ),
+        SizedBox(width: compact ? 6 : 8),
+        GlossyIconButton(
+          icon: const Icon(
+            Icons.help_outline_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
+          onPressed: () => AuctionGuideDialog.show(context),
+          tooltip: 'Auction guide',
+        ),
+      ],
     ),
   );
 
   void _back() {
-    widget.audioService.playSfx(SfxId.uiClick);
+    widget.audioService.playUiClick();
     widget.onBack();
   }
 
-  Widget _tabButton(String label, int index) => GestureDetector(
-    onTap: () => setState(() => _tab = index),
-    child: AnimatedContainer(
-      duration: 180.ms,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        color: _tab == index ? const Color(0xff514120) : panel,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _tab == index ? gold : rim),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: _tab == index ? gold : const Color(0xffe4dfd1),
-          fontWeight: FontWeight.bold,
+  Widget _tabButton(String label, int index, bool compact) {
+    final active = _tab == index;
+    return GestureDetector(
+      onTap: () {
+        if (_tab != index) {
+          widget.audioService.playUiClick();
+          setState(() => _tab = index);
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 14 : 20,
+          vertical: compact ? 7 : 9,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: active
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppPalette.ctaGoldTop, AppPalette.ctaGoldBot],
+                )
+              : null,
+          color: active ? null : AppPalette.panelDeep,
+          border: Border.all(
+            color: active ? AppPalette.ink : AppPalette.glassRim,
+            width: active ? 2.2 : 1.4,
+          ),
+          boxShadow: active
+              ? const [
+                  BoxShadow(
+                    color: AppPalette.ctaGoldLip,
+                    offset: Offset(0, 2.5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: gameTextStyles.display.copyWith(
+            fontSize: compact ? 13 : 15,
+            color: active ? AppPalette.textOnGold : AppPalette.textSecondary,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _pill(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+  Widget _pill(
+    String text, {
+    Color color = AppPalette.goldBright,
+    Color bg = AppPalette.panelDeep,
+    Color border = AppPalette.glassRim,
+  }) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: ink,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: rim),
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: border, width: 1.4),
     ),
     child: Text(
       text,
-      style: const TextStyle(
-        color: gold,
-        fontWeight: FontWeight.bold,
-        fontSize: 11,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: gameTextStyles.body.copyWith(
+        color: color,
+        fontWeight: FontWeight.w800,
+        fontSize: 10.5,
+        letterSpacing: 0.4,
+        height: 1.0,
       ),
     ),
   );
 
-  Widget _roster({bool horizontal = false}) => Container(
-    margin: const EdgeInsets.all(10),
-    padding: const EdgeInsets.all(8),
-    decoration: BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: rim),
-    ),
-    child: ListView.builder(
-      scrollDirection: horizontal ? Axis.horizontal : Axis.vertical,
-      itemCount: monsters.length,
-      itemBuilder: (_, index) {
-        final monster = monsters[index];
-        final locked = monster.isBoss && !widget.settingsStore.bossUnlocked;
-        return GestureDetector(
-          onTap: () => setState(() {
-            _selected = index;
-            _move = 0;
-          }),
-          child: Container(
-            width: horizontal ? 190 : null,
-            height: horizontal ? null : 72,
-            margin: const EdgeInsets.all(4),
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: ink,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: index == _selected ? gold : Colors.transparent,
-                width: 2,
+  Widget _roster({bool horizontal = false}) {
+    final list = monsters;
+    return Container(
+      margin: EdgeInsets.fromLTRB(10, 10, horizontal ? 10 : 5, 10),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppPalette.panelBase.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppPalette.gold, width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x88060A14),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ListView.builder(
+        scrollDirection: horizontal ? Axis.horizontal : Axis.vertical,
+        itemCount: list.length,
+        itemBuilder: (_, index) {
+          final monster = list[index];
+          final locked = monster.isBoss && !widget.settingsStore.bossUnlocked;
+          final active = index == _selected;
+          final accent = locked
+              ? AppPalette.elSpecial
+              : Color(monster.element.colorHex);
+          return GestureDetector(
+            onTap: () {
+              if (locked) {
+                widget.audioService.playUiLocked();
+              } else {
+                widget.audioService.playUiClick();
+              }
+              setState(() {
+                _selected = index;
+                _move = 0;
+              });
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: horizontal ? 184 : null,
+              height: horizontal ? null : 70,
+              margin: const EdgeInsets.all(4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: active
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(AppPalette.panelLift, accent, 0.24)!,
+                          AppPalette.panelDeep,
+                        ],
+                      )
+                    : null,
+                color: active ? null : AppPalette.panelDeep,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: active ? AppPalette.gold : const Color(0x664F74B3),
+                  width: active ? 2.4 : 1.2,
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                if (locked)
-                  const Icon(Icons.lock, color: Color(0xff617080), size: 34)
-                else
-                  _portrait(monster, 48),
-                const SizedBox(width: 8),
-                if (!locked) ElementBadge.element(monster.element, size: 27),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        locked ? '???' : monster.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+              child: Row(
+                children: [
+                  if (locked)
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppPalette.ink,
+                        border: Border.all(
+                          color: AppPalette.elSpecial,
+                          width: 2,
                         ),
                       ),
-                      Text(
-                        monster.isBoss
-                            ? 'FINAL BOSS'
-                            : monster.role.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: gold, fontSize: 9),
+                      child: const Icon(
+                        Icons.lock_rounded,
+                        color: AppPalette.elSpecial,
+                        size: 22,
                       ),
-                    ],
+                    )
+                  else
+                    _portrait(monster, 46),
+                  const SizedBox(width: 8),
+                  if (!locked) ElementBadge.element(monster.element, size: 24),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          locked ? '???' : monster.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: gameTextStyles.display.copyWith(
+                            fontSize: 15.5,
+                            color: locked
+                                ? AppPalette.textMuted
+                                : AppPalette.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          monster.isBoss
+                              ? 'FINAL BOSS'
+                              : monster.role.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: gameTextStyles.body.copyWith(
+                            color: locked
+                                ? AppPalette.elSpecial
+                                : AppPalette.goldBright,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 9.5,
+                            letterSpacing: 0.4,
+                            height: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+          );
+        },
+      ),
+    );
+  }
 
-  Widget _details() {
-    final monster = monsters[_selected];
+  Widget _details({required bool compact}) {
+    final list = monsters;
+    if (list.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final monster = list[_selected.clamp(0, list.length - 1)];
     final locked = monster.isBoss && !widget.settingsStore.bossUnlocked;
+    final accent = locked
+        ? AppPalette.elSpecial
+        : Color(monster.element.colorHex);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
+      padding: EdgeInsets.fromLTRB(compact ? 10 : 8, 10, 12, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            height: 170,
-            padding: const EdgeInsets.all(14),
+            constraints: BoxConstraints(minHeight: compact ? 158 : 190),
+            padding: EdgeInsets.all(compact ? 12 : 16),
             decoration: BoxDecoration(
-              color: panel,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(AppPalette.panelLift, accent, 0.22)!,
+                  AppPalette.panelBase,
+                ],
+              ),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: rim),
+              border: Border.all(
+                color: locked ? AppPalette.elSpecial : AppPalette.gold,
+                width: 2.5,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x99060A14),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -284,11 +453,14 @@ class _CodexScreenState extends State<CodexScreen> {
                   flex: 4,
                   child: Center(
                     child: locked
-                        ? const Icon(Icons.lock_outline, size: 80, color: ink)
-                        : _portrait(monster, 132),
+                        ? _lockedPedestal(compact ? 102 : 126)
+                        : _liveMonsterShowcase(
+                            monster,
+                            compact ? 116 : 150,
+                          ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: compact ? 10 : 16),
                 Expanded(
                   flex: 6,
                   child: locked ? _lockedDetails() : _identity(monster),
@@ -297,62 +469,220 @@ class _CodexScreenState extends State<CodexScreen> {
             ),
           ),
           if (!locked) ...[
-            _stats(monster),
+            _stats(monster, compact),
             _matchups(monster),
-            _moves(monster),
+            _moves(monster, compact),
           ],
         ],
       ),
     );
   }
 
-  Widget _lockedDetails() => const Column(
+  Widget _lockedPedestal(double size) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(
+        colors: [
+          AppPalette.elSpecial.withValues(alpha: 0.36),
+          AppPalette.ink.withValues(alpha: 0.9),
+        ],
+      ),
+      border: Border.all(color: AppPalette.elSpecial, width: 3),
+    ),
+    child: Icon(
+      Icons.lock_rounded,
+      size: size * 0.48,
+      color: AppPalette.goldBright,
+    ),
+  );
+
+  Widget _liveMonsterShowcase(MonsterDef monster, double size) {
+    final accent = Color(monster.element.colorHex);
+    final winged = _isWinged(monster);
+    return RepaintBoundary(
+      child: SizedBox(
+        width: size + 24,
+        height: size + 20,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: size * 0.92,
+              height: size * 0.92,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    accent.withValues(alpha: 0.42),
+                    accent.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _breath,
+              builder: (context, child) {
+                final wave = math.sin(_breath.value * math.pi * 2);
+                final scaleY = 1.0 + wave * IdleMotion.scaleYAmp;
+                final scaleX = 1.0 - wave * IdleMotion.scaleXAmp;
+                final bob = winged ? -wave * IdleMotion.bobPx * 2.2 : 0.0;
+                final shadowScale = 1.0 - wave * IdleMotion.shadowScaleAmp;
+                return Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    Positioned(
+                      bottom: 4,
+                      child: Transform.scale(
+                        scaleX: shadowScale,
+                        child: Container(
+                          width: size * CombatLayout.shadowWidthRatio,
+                          height: size * CombatLayout.shadowHeightRatio,
+                          decoration: BoxDecoration(
+                            color: AppPalette.ink.withValues(
+                              alpha: CombatLayout.shadowOpacity,
+                            ),
+                            borderRadius: BorderRadius.circular(size),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Transform.translate(
+                        offset: Offset(0, bob),
+                        child: Transform.scale(
+                          scaleX: scaleX,
+                          scaleY: scaleY,
+                          alignment: Alignment.bottomCenter,
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: KeyedSubtree(
+                  key: ValueKey(monster.id),
+                  child: _portrait(monster, size),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _lockedDetails() => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      OutlinedText(text: '???', fontSize: 34),
-      SizedBox(height: 8),
-      Text(
-        'SEALED IN STORM SANCTUM',
-        style: TextStyle(color: gold, fontWeight: FontWeight.bold),
+      const OutlinedText(
+        text: '???',
+        fontSize: 32,
+        fillColor: AppPalette.goldBright,
       ),
-      SizedBox(height: 7),
-      Text(
-        'Collect all 3 Sanctum Keys (Ember, Tide, Dawn) in Ladder Auctions '
-        'and defeat the Final Boss on Stage 4 to unlock this entry.',
-        style: TextStyle(color: Color(0xffe0dfdc), fontSize: 12),
+      const SizedBox(height: 6),
+      _pill(
+        'SEALED IN STORM SANCTUM',
+        color: AppPalette.textPrimary,
+        bg: AppPalette.elSpecial.withValues(alpha: 0.25),
+        border: AppPalette.elSpecial,
+      ),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppPalette.panelDeep,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppPalette.glassRim),
+        ),
+        child: Text(
+          'Collect all 3 Sanctum Keys (Ember, Tide, Dawn) in Ladder Auctions '
+          'and defeat the Final Boss on Stage 4 to unlock this entry.',
+          style: gameTextStyles.body.copyWith(
+            fontSize: 12.5,
+            color: AppPalette.textSecondary,
+          ),
+        ),
       ),
     ],
   );
 
-  Widget _identity(MonsterDef monster) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      OutlinedText(text: monster.name, fontSize: 30),
-      const SizedBox(height: 5),
-      Wrap(
-        spacing: 6,
-        children: [
-          ElementBadge.element(monster.element, size: 28),
-          _pill(monster.role.toUpperCase()),
-          if (monster.permanentStunImmune) _pill('STUN IMMUNE'),
-        ],
-      ),
-      const SizedBox(height: 5),
-      Text(
-        monster.flavorTitle,
-        style: const TextStyle(color: gold, fontStyle: FontStyle.italic),
-      ),
-      const SizedBox(height: 5),
-      Text(
-        monster.bio,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Color(0xffe2e1df), fontSize: 12),
-      ),
-    ],
-  );
+  Widget _identity(MonsterDef monster) {
+    final accent = Color(monster.element.colorHex);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        OutlinedText(
+          text: monster.name,
+          fontSize: 29,
+          strokeWidth: 3.2,
+          fillColor: AppPalette.textPrimary,
+          textAlign: TextAlign.left,
+          maxLines: 1,
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 5,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ElementBadge.element(monster.element, size: 28, framed: true),
+            _pill(
+              monster.role.toUpperCase(),
+              color: AppPalette.textPrimary,
+              bg: accent.withValues(alpha: 0.28),
+              border: accent,
+            ),
+            if (monster.permanentStunImmune)
+              _pill(
+                'STUN IMMUNE',
+                color: AppPalette.shield,
+                border: AppPalette.shield,
+              ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        Text(
+          monster.flavorTitle,
+          style: gameTextStyles.body.copyWith(
+            color: AppPalette.goldBright,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w800,
+            fontSize: 12.5,
+          ),
+        ),
+        const SizedBox(height: 7),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppPalette.panelDeep.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AppPalette.glassRim.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Text(
+            monster.bio.trim().isEmpty
+                ? 'Battle-ready challenger of the Bid to Brawl arena.'
+                : monster.bio,
+            style: gameTextStyles.body.copyWith(
+              color: AppPalette.textSecondary,
+              fontSize: 12,
+              height: 1.32,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _portrait(MonsterDef monster, double size) => SizedBox(
     width: size,
@@ -363,69 +693,111 @@ class _CodexScreenState extends State<CodexScreen> {
       errorBuilder: (_, __, ___) => Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Color(monster.element.colorHex).withValues(alpha: .25),
+          color: Color(monster.element.colorHex).withValues(alpha: 0.25),
           border: Border.all(color: Color(monster.element.colorHex), width: 3),
         ),
         child: Center(
-          child: ElementBadge.element(monster.element, size: size * .48),
+          child: ElementBadge.element(monster.element, size: size * 0.48),
         ),
       ),
     ),
   );
 
-  Widget _stats(MonsterDef monster) {
+  Widget _stats(MonsterDef monster, bool compact) {
     final maxHp = monsters
-        .where((entry) => !entry.isBoss || widget.settingsStore.bossUnlocked)
-        .map((entry) => entry.hp)
+        .where((e) => !e.isBoss || widget.settingsStore.bossUnlocked)
+        .map((e) => e.hp)
         .fold<int>(420, (a, b) => a > b ? a : b);
     final stats = [
-      ('HP', monster.hp, maxHp),
-      ('ATK', monster.atk, 180),
-      ('SPD', monster.spd, 150),
-      ('STAM', monster.stam, 100),
+      ('HP', monster.hp, math.max(maxHp, monster.hp), AppPalette.hpHigh),
+      ('ATK', monster.atk, math.max(180, monster.atk), AppPalette.critGlow),
+      ('SPD', monster.spd, math.max(150, monster.spd), AppPalette.stamina),
+      ('STAM', monster.stam, math.max(100, monster.stam), AppPalette.gold),
     ];
     return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: panel,
-        borderRadius: BorderRadius.circular(14),
+      margin: const EdgeInsets.only(top: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 14,
+        vertical: 10,
       ),
-      child: Wrap(
-        spacing: 18,
-        runSpacing: 8,
-        children: stats.map((stat) {
-          return SizedBox(
-            width: 150,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 33,
-                  child: Text(
-                    stat.$1,
-                    style: const TextStyle(color: gold, fontSize: 11),
-                  ),
-                ),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: LinearProgressIndicator(
-                      value: (stat.$2 / stat.$3).clamp(0, 1),
-                      minHeight: 8,
-                      backgroundColor: ink,
-                      valueColor: const AlwaysStoppedAnimation(gold),
+      decoration: BoxDecoration(
+        color: AppPalette.panelBase,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppPalette.glassRim, width: 1.5),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final twoCol = box.maxWidth < 560;
+          final cellWidth = twoCol
+              ? (box.maxWidth - 14) / 2
+              : (box.maxWidth - 42) / 4;
+          return Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            children: stats.map((stat) {
+              final ratio = (stat.$2 / stat.$3).clamp(0.0, 1.0);
+              return SizedBox(
+                width: cellWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          stat.$1,
+                          style: gameTextStyles.body.copyWith(
+                            color: AppPalette.textMuted,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 10.5,
+                            letterSpacing: 0.5,
+                            height: 1.0,
+                          ),
+                        ),
+                        Text(
+                          '${stat.$2}',
+                          style: gameTextStyles.stat.copyWith(
+                            color: stat.$4,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Container(
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: AppPalette.panelDeep,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: AppPalette.ink, width: 1.6),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5.4),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: ratio,
+                              child: ColoredBox(color: stat.$4),
+                            ),
+                            Align(
+                              alignment: Alignment.topCenter,
+                              child: Container(
+                                height: 3,
+                                color: const Color(0x55FFFFFF),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  '${stat.$2}',
-                  style: const TextStyle(color: Colors.white, fontSize: 11),
-                ),
-              ],
-            ),
+              );
+            }).toList(),
           );
-        }).toList(),
+        },
       ),
     );
   }
@@ -434,124 +806,192 @@ class _CodexScreenState extends State<CodexScreen> {
     const elements = ElementType.values;
     final strong = elements
         .where(
-          (element) =>
-              widget.gameData.getElementMultiplier(monster.element, element) >=
-              1.5,
+          (e) =>
+              widget.gameData.getElementMultiplier(monster.element, e) >= 1.5,
         )
         .toList();
     final weak = elements
         .where(
-          (element) =>
-              widget.gameData.getElementMultiplier(element, monster.element) >=
-              1.5,
+          (e) =>
+              widget.gameData.getElementMultiplier(e, monster.element) >= 1.5,
         )
         .toList();
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         spacing: 10,
+        runSpacing: 6,
         children: [
-          _matchGroup('STRONG VS', strong),
-          _matchGroup('WEAK TO', weak),
+          _matchGroup('STRONG VS', strong, AppPalette.ctaGreenTop),
+          _matchGroup('WEAK TO', weak, AppPalette.ctaRedTop),
         ],
       ),
     );
   }
 
-  Widget _matchGroup(String label, List<ElementType> elements) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text(
-        '$label ',
-        style: const TextStyle(
-          color: gold,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      if (elements.isEmpty)
-        const Text('—', style: TextStyle(color: Colors.white))
-      else
-        ...elements.map(
-          (element) => Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: ElementBadge.element(element, size: 25, framed: true),
+  Widget _matchGroup(
+    String label,
+    List<ElementType> elements,
+    Color labelColor,
+  ) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: AppPalette.panelDeep,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: labelColor.withValues(alpha: 0.5), width: 1.4),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: gameTextStyles.body.copyWith(
+            color: labelColor,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
+            height: 1.0,
           ),
         ),
-    ],
+        const SizedBox(width: 8),
+        if (elements.isEmpty)
+          Text(
+            '\u2014',
+            style: gameTextStyles.body.copyWith(color: AppPalette.textMuted),
+          )
+        else
+          ...elements.map(
+            (e) => Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: ElementBadge.element(e, size: 24, framed: true),
+            ),
+          ),
+      ],
+    ),
   );
 
-  Widget _moves(MonsterDef monster) {
+  Widget _moves(MonsterDef monster, bool compact) {
     final moves = widget.gameData.getMovesForMonster(monster);
     final selected = moves[_move.clamp(0, moves.length - 1)];
+    final moveColor = Color(selected.element.colorHex);
+    final chips = _effectChips(selected);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'MOVE KIT',
-          style: TextStyle(color: gold, fontWeight: FontWeight.bold),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            'MOVE KIT',
+            style: gameTextStyles.display.copyWith(
+              color: AppPalette.goldBright,
+              fontSize: 16,
+              letterSpacing: 0.6,
+            ),
+          ),
         ),
         Wrap(
-          spacing: 6,
-          runSpacing: 5,
+          spacing: 8,
+          runSpacing: 6,
           children: [
             for (var index = 0; index < moves.length; index++)
               SizedBox(
-                width: 112,
+                width: compact ? 116 : 128,
                 child: SkillCard(
                   move: moves[index],
                   currentStamina: 100,
                   cooldownRemaining: 0,
                   isSelected: index == _move,
-                  onTap: () => setState(() => _move = index),
+                  onTap: () {
+                    widget.audioService.playUiClick();
+                    setState(() => _move = index);
+                  },
                   minHeight: 78,
                 ),
               ),
           ],
         ),
         Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.all(10),
+          margin: const EdgeInsets.only(top: 10),
           decoration: BoxDecoration(
-            color: panel,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: rim),
+            color: AppPalette.panelBase,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppPalette.gold, width: 1.8),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      selected.name,
-                      style: const TextStyle(
-                        color: gold,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Color.lerp(AppPalette.panelLift, moveColor, 0.25),
+                  border: const Border(
+                    bottom: BorderSide(color: AppPalette.ink, width: 1.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    ElementBadge.element(
+                      selected.element,
+                      size: 26,
+                      framed: true,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        selected.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: gameTextStyles.display.copyWith(
+                          color: AppPalette.textPrimary,
+                          fontSize: 18,
+                        ),
                       ),
                     ),
-                  ),
-                  ElementBadge.element(selected.element, size: 25),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      // ignore: lines_longer_than_80_chars
-                      '${selected.powerMult}x • ${selected.staminaCost} STA • CD ${selected.cooldown}',
-                      style: const TextStyle(color: Colors.white, fontSize: 10),
+                    const SizedBox(width: 6),
+                    _pill(
+                      '${selected.powerMult}x \u2022 '
+                      '${selected.staminaCost} STA \u2022 '
+                      'CD ${selected.cooldown}',
+                      bg: AppPalette.ink,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 5),
-              Text(
-                _effects(selected),
-                style: const TextStyle(color: Color(0xffdedbd0), fontSize: 11),
-              ),
-              Text(
-                selected.description,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+              Padding(
+                padding: const EdgeInsets.all(11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (chips.isNotEmpty) ...[
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 5,
+                        children: chips
+                            .map(
+                              (c) => _pill(
+                                c.$1,
+                                color: c.$2,
+                                border: c.$2.withValues(alpha: 0.7),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 7),
+                    ],
+                    Text(
+                      selected.description,
+                      style: gameTextStyles.body.copyWith(
+                        color: AppPalette.textSecondary,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -560,14 +1000,20 @@ class _CodexScreenState extends State<CodexScreen> {
     );
   }
 
-  String _effects(MoveDef move) => [
+  List<(String, Color)> _effectChips(MoveDef move) => [
     if (move.statusChance > 0)
-      // ignore: lines_longer_than_80_chars
-      '${move.statusType?.name ?? 'status'} ${(move.statusChance * 100).round()}%',
-    if (move.healPercent > 0) 'HEAL ${(move.healPercent * 100).round()}%',
-    if (move.shieldPercent > 0) 'SHIELD ${(move.shieldPercent * 100).round()}%',
-    if (move.staminaRestore > 0) '+${move.staminaRestore} stamina',
-  ].join(' • ');
+      (
+        '${(move.statusType?.name ?? 'status').toUpperCase()} '
+            '${(move.statusChance * 100).round()}%',
+        AppPalette.critGlow,
+      ),
+    if (move.healPercent > 0)
+      ('HEAL ${(move.healPercent * 100).round()}%', AppPalette.healPop),
+    if (move.shieldPercent > 0)
+      ('SHIELD ${(move.shieldPercent * 100).round()}%', AppPalette.shield),
+    if (move.staminaRestore > 0)
+      ('+${move.staminaRestore} STAMINA', AppPalette.stamina),
+  ];
 
   Widget _ledger(bool compact) {
     final items = widget.gameData.itemsById.values.toList();
@@ -588,7 +1034,7 @@ class _CodexScreenState extends State<CodexScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
           child: Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -596,32 +1042,44 @@ class _CodexScreenState extends State<CodexScreen> {
             children: stats
                 .map(
                   (stat) => Container(
-                    width: compact ? 145 : 190,
-                    padding: const EdgeInsets.all(9),
+                    width: compact ? 150 : 194,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 9,
+                    ),
                     decoration: BoxDecoration(
-                      color: panel,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: rim),
+                      color: AppPalette.panelBase,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppPalette.gold, width: 1.8),
                     ),
                     child: Row(
                       children: [
-                        ElementBadge.icon(stat.$3, size: 26),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              stat.$1,
-                              style: const TextStyle(color: gold, fontSize: 9),
-                            ),
-                            Text(
-                              stat.$2,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
+                        ElementBadge.icon(stat.$3, size: 28),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                stat.$1,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: gameTextStyles.caption.copyWith(
+                                  color: AppPalette.goldBright,
+                                  fontSize: 9.5,
+                                ),
                               ),
-                            ),
-                          ],
+                              Text(
+                                stat.$2,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: gameTextStyles.display.copyWith(
+                                  color: AppPalette.textPrimary,
+                                  fontSize: 19,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -652,22 +1110,49 @@ class _CodexScreenState extends State<CodexScreen> {
   Widget _logs() => _ledgerPanel(
     'RECENT AUCTION LOG',
     widget.settingsStore.recentAuctionLogs.isEmpty
-        ? const Center(
-            child: Text(
-              'No auctions recorded yet. Win a Monster Draft or Sanctum '
-              'Auction to fill your ledger!',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xffd5d5d5)),
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'No auctions recorded yet. Win a Monster Draft or Sanctum '
+                'Auction to fill your ledger!',
+                textAlign: TextAlign.center,
+                style: gameTextStyles.body.copyWith(
+                  color: AppPalette.textMuted,
+                  fontSize: 12.5,
+                ),
+              ),
             ),
           )
         : ListView(
+            padding: const EdgeInsets.symmetric(vertical: 4),
             children: [
               for (final row in widget.settingsStore.recentAuctionLogs.reversed)
-                ListTile(
-                  leading: ElementBadge.icon(GameIconId.gavel, size: 24),
-                  title: Text(
-                    row,
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppPalette.panelDeep,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0x554F74B3)),
+                  ),
+                  child: Row(
+                    children: [
+                      ElementBadge.icon(GameIconId.gavel, size: 22),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          row,
+                          style: gameTextStyles.body.copyWith(
+                            color: AppPalette.textPrimary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -677,39 +1162,79 @@ class _CodexScreenState extends State<CodexScreen> {
   Widget _items(List<ItemDef> items) => _ledgerPanel(
     'VAULT REFERENCE',
     ListView(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       children: [
         for (final kind in ItemKind.values) ...[
           Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 4),
             child: Text(
               kind == ItemKind.sanctumKey
                   ? 'SANCTUM KEYS'
                   : kind == ItemKind.rune
                   ? 'TEAM RUNES'
                   : 'CONSUMABLES',
-              style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
+              style: gameTextStyles.display.copyWith(
+                color: AppPalette.goldBright,
+                fontSize: 13.5,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
-          for (final item in items.where((item) => item.kind == kind))
-            ListTile(
-              leading: Image.asset(
-                item.iconPath,
-                width: 32,
-                height: 32,
-                errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.stars, color: gold),
+          for (final item in items.where((i) => i.kind == kind))
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppPalette.panelDeep,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0x554F74B3)),
               ),
-              title: Text(
-                item.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              subtitle: Text(
-                // ignore: lines_longer_than_80_chars
-                '${item.statTag} • Opens: ${item.startBid}G\n${item.description}',
-                style: const TextStyle(color: Color(0xffc9cbd2), fontSize: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Image.asset(
+                    item.iconPath,
+                    width: 34,
+                    height: 34,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.stars_rounded,
+                      color: AppPalette.gold,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          style: gameTextStyles.display.copyWith(
+                            color: AppPalette.textPrimary,
+                            fontSize: 14.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.statTag} \u2022 Opens: ${item.startBid}G',
+                          style: gameTextStyles.body.copyWith(
+                            color: AppPalette.goldBright,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item.description,
+                          style: gameTextStyles.body.copyWith(
+                            color: AppPalette.textSecondary,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -719,17 +1244,24 @@ class _CodexScreenState extends State<CodexScreen> {
 
   Widget _ledgerPanel(String title, Widget child) => Container(
     margin: const EdgeInsets.all(8),
-    padding: const EdgeInsets.all(8),
+    padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: panel,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: rim),
+      color: AppPalette.panelBase.withValues(alpha: 0.95),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppPalette.gold, width: 2),
     ),
     child: Column(
       children: [
-        Text(
-          title,
-          style: const TextStyle(color: gold, fontWeight: FontWeight.bold),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            title,
+            style: gameTextStyles.display.copyWith(
+              color: AppPalette.goldBright,
+              fontSize: 16,
+              letterSpacing: 0.6,
+            ),
+          ),
         ),
         Expanded(child: child),
       ],

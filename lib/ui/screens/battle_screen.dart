@@ -5,6 +5,7 @@ import 'package:bid_to_brawl/battle/battle_engine.dart';
 import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/core/audio_service.dart';
+import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
 import 'package:bid_to_brawl/data/models/stage_def.dart';
@@ -15,6 +16,8 @@ import 'package:bid_to_brawl/ui/overlays/battle_hud_overlay.dart';
 import 'package:bid_to_brawl/ui/overlays/pause_settings_overlay.dart';
 import 'package:bid_to_brawl/ui/overlays/result_overlay.dart';
 import 'package:bid_to_brawl/ui/overlays/unit_bars_overlay.dart';
+import 'package:bid_to_brawl/ui/widgets/glossy_button.dart';
+import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
 import 'package:flame/game.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +46,7 @@ class BattleScreen extends StatefulWidget {
     this.onReturnToLadder,
     this.onNewRun,
   });
+
   final BattleEngine engine;
   final GameData gameData;
   final SettingsStore settingsStore;
@@ -69,6 +73,7 @@ class BattleScreen extends StatefulWidget {
   final VoidCallback? onRematchPvpAuction;
   final VoidCallback? onReturnToLadder;
   final VoidCallback? onNewRun;
+
   @override
   State<BattleScreen> createState() => _BattleScreenState();
 }
@@ -88,6 +93,7 @@ class _BattleScreenState extends State<BattleScreen>
   int _generation = 0;
   bool _started = false;
   BattleOutcomeSummary? _summary;
+
   @override
   void initState() {
     super.initState();
@@ -104,7 +110,7 @@ class _BattleScreenState extends State<BattleScreen>
           setState(
             () => banner = n == null
                 ? null
-                : '${e!.label.toUpperCase()}  $n  ${s ?? ''}',
+                : '${e!.label.toUpperCase()}  $n  ${s ?? ''}'.trim(),
           );
         }
       },
@@ -123,6 +129,7 @@ class _BattleScreenState extends State<BattleScreen>
     for (final u in widget.engine.units)
       u.instanceId: DisplayUnitSnapshot.fromUnit(u),
   });
+
   void _refresh() {
     if (mounted) {
       setState(() => snapshots = _capture());
@@ -147,6 +154,7 @@ class _BattleScreenState extends State<BattleScreen>
       }
     },
     child: Scaffold(
+      backgroundColor: const Color(colorInk),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -158,30 +166,33 @@ class _BattleScreenState extends State<BattleScreen>
             validTargetIds: validTargets,
             previewMove: targetSkill,
           ),
-          BattleHudOverlay(
-            engine: widget.engine,
-            gameData: widget.gameData,
-            audioService: widget.audioService,
-            stageLabel: widget.stageLabel,
-            isLocalPvp: widget.isLocalPvp,
-            auto: auto,
-            animSpeed: speed,
-            isAnimating: game.isAnimatingNotifier.value,
-            targetingIndex: targetSkill,
-            activeSkillBanner: banner,
-            onSpeed: (v) {
-              speed = v;
-              game.setAnimSpeed(v);
-              setState(() {});
-            },
-            onAuto: (v) {
-              setState(() => auto = v);
-              _driveTurn();
-            },
-            onPause: _pause,
-            onExit: _confirmForfeit,
-            onSkill: _selectSkill,
-            onCharge: () => _execute(BattleAction.recharge()),
+          ValueListenableBuilder<bool>(
+            valueListenable: game.isAnimatingNotifier,
+            builder: (context, animating, _) => BattleHudOverlay(
+              engine: widget.engine,
+              gameData: widget.gameData,
+              audioService: widget.audioService,
+              stageLabel: widget.stageLabel,
+              isLocalPvp: widget.isLocalPvp,
+              auto: auto,
+              animSpeed: speed,
+              isAnimating: animating,
+              targetingIndex: targetSkill,
+              activeSkillBanner: banner,
+              onSpeed: (v) {
+                speed = v;
+                game.setAnimSpeed(v);
+                setState(() {});
+              },
+              onAuto: (v) {
+                setState(() => auto = v);
+                _driveTurn();
+              },
+              onPause: _pause,
+              onExit: _confirmForfeit,
+              onSkill: _selectSkill,
+              onCharge: () => _execute(BattleAction.recharge()),
+            ),
           ),
           if (paused)
             PauseSettingsOverlay(
@@ -213,12 +224,13 @@ class _BattleScreenState extends State<BattleScreen>
       ),
     ),
   );
+
   Future<void> _start() async {
     if (_started) {
       return;
     }
     _started = true;
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await Future<void>.delayed(const Duration(milliseconds: 140));
     if (!mounted) {
       return;
     }
@@ -247,7 +259,7 @@ class _BattleScreenState extends State<BattleScreen>
         : unit.team == 1 || auto;
     if (ai) {
       final gen = ++_generation;
-      Future<void>.delayed(Duration(milliseconds: (450 / speed).round()), () {
+      Future<void>.delayed(Duration(milliseconds: (650 / speed).round()), () {
         if (!mounted || gen != _generation || paused) {
           return;
         }
@@ -334,26 +346,72 @@ class _BattleScreenState extends State<BattleScreen>
     setState(() => paused = false);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xff1b2236),
-        title: const Text(
-          'FORFEIT BATTLE?',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: const Text(
-          'Leave this battle now?',
-          style: TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('CANCEL'),
+      barrierColor: const Color(0xA6060A14),
+      builder: (c) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 380),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(colorFrame),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(colorGoldRim), width: 3),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0xCC060A14),
+                blurRadius: 20,
+                offset: Offset(0, 10),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('FORFEIT'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const OutlinedText(
+                text: 'FORFEIT BATTLE?',
+                fontSize: 23,
+                strokeWidth: 3,
+                fillColor: Color(0xFFFFE47A),
+                maxLines: 1,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Leave this battle now and return without claiming stage '
+                'rewards?',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Nunito',
+                  fontSize: 14,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFD0DEF5),
+                  decoration: TextDecoration.none,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlossyButton(
+                      label: 'CANCEL',
+                      minHeight: 44,
+                      onPressed: () => Navigator.pop(c, false),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GlossyButton.danger(
+                      label: 'FORFEIT',
+                      minHeight: 44,
+                      onPressed: () => Navigator.pop(c, true),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
     if (ok == true && mounted) {
@@ -444,7 +502,7 @@ class _BattleScreenState extends State<BattleScreen>
     final boss = stage?.isBossStage ?? widget.isBossStage;
     final label = stage == null
         ? widget.stageLabel
-        : 'STAGE ${stage.index + 1}/4 · ${stage.name}';
+        : 'STAGE ${stage.index + 1}/4 \u00B7 ${stage.name}';
     final summary = BattleOutcomeSummary(
       isVictory: won,
       isForfeit: forfeited,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
 import 'package:bid_to_brawl/ui/overlays/auction_guide_dialogue.dart';
@@ -39,8 +40,13 @@ class TitleScreen extends StatefulWidget {
 }
 
 class _TitleScreenState extends State<TitleScreen> {
+  static const _secondaryGradient = [Color(0xFF5D6B82), Color(0xFF2D394F)];
+  static const _secondaryLip = Color(0xFF1B2333);
+
   late final BidToBrawlGame _backdrop;
   bool _muted = false;
+  double _preMuteMusic = 0;
+  double _preMuteSfx = 0;
 
   @override
   void initState() {
@@ -51,64 +57,127 @@ class _TitleScreenState extends State<TitleScreen> {
     unawaited(widget.audioService.playMusic(MusicTrack.menu));
   }
 
-  Future<void> _settings() async {
-    await showDialog<void>(
+  @override
+  void dispose() {
+    _backdrop.dispose();
+    super.dispose();
+  }
+
+  Future<void> _settings() {
+    var musicVol = _muted ? 0.0 : widget.settingsStore.musicVol;
+    var sfxVol = _muted ? 0.0 : widget.settingsStore.sfxVol;
+    return showDialog<void>(
       context: context,
+      barrierColor: const Color(0xA6060A14),
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => AlertDialog(
-          backgroundColor: const Color(0xff1b2236),
-          title: const Text('SETTINGS', style: TextStyle(color: Colors.white)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _volumeSlider('MUSIC', widget.settingsStore.musicVol, (value) {
-                unawaited(widget.audioService.setMusicVolume(value));
-                refresh(() {});
-              }),
-              _volumeSlider('SFX', widget.settingsStore.sfxVol, (value) {
-                unawaited(widget.audioService.setSfxVolume(value));
-                refresh(() {});
-              }),
-              SwitchListTile(
-                title: const Text(
-                  'Auction timer',
-                  style: TextStyle(color: Colors.white),
+        builder: (context, refresh) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 390),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppPalette.panelBase,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppPalette.gold, width: 2.8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0xCC060A14),
+                  blurRadius: 20,
+                  offset: Offset(0, 10),
                 ),
-                value: widget.settingsStore.auctionTimerEnabled,
-                onChanged: (value) {
-                  unawaited(widget.settingsStore.setAuctionTimerEnabled(value));
-                  refresh(() {});
-                },
-              ),
-              SwitchListTile(
-                title: const Text(
-                  'Mute audio',
-                  style: TextStyle(color: Colors.white),
-                ),
-                value: _muted,
-                onChanged: (value) {
-                  _muted = value;
-                  unawaited(
-                    widget.audioService.setMusicVolume(
-                      value ? 0 : widget.settingsStore.musicVol,
-                    ),
-                  );
-                  unawaited(
-                    widget.audioService.setSfxVolume(
-                      value ? 0 : widget.settingsStore.sfxVol,
-                    ),
-                  );
-                  refresh(() {});
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('DONE'),
+              ],
             ),
-          ],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const OutlinedText(
+                    text: 'SETTINGS',
+                    fontSize: 24,
+                    strokeWidth: 3,
+                    fillColor: AppPalette.goldBright,
+                    maxLines: 1,
+                  ),
+                  const SizedBox(height: 12),
+                  _volumeSlider('MUSIC', musicVol, (v) {
+                    refresh(() {
+                      musicVol = v;
+                      if (_muted && v > 0) {
+                        _muted = false;
+                        sfxVol = _preMuteSfx;
+                        unawaited(widget.audioService.setSfxVolume(sfxVol));
+                      }
+                    });
+                    unawaited(widget.audioService.setMusicVolume(v));
+                  }),
+                  _volumeSlider('SFX', sfxVol, (v) {
+                    refresh(() {
+                      sfxVol = v;
+                      if (_muted && v > 0) {
+                        _muted = false;
+                        musicVol = _preMuteMusic;
+                        unawaited(
+                          widget.audioService.setMusicVolume(musicVol),
+                        );
+                      }
+                    });
+                    unawaited(widget.audioService.setSfxVolume(v));
+                  }),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    title: Text(
+                      'Auction timer',
+                      style: gameTextStyles.body.copyWith(
+                        color: AppPalette.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    value: widget.settingsStore.auctionTimerEnabled,
+                    onChanged: (value) {
+                      unawaited(
+                        widget.settingsStore.setAuctionTimerEnabled(value),
+                      );
+                      refresh(() {});
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    title: Text(
+                      'Mute audio',
+                      style: gameTextStyles.body.copyWith(
+                        color: AppPalette.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    value: _muted,
+                    onChanged: (value) {
+                      refresh(() {
+                        if (value) {
+                          _preMuteMusic = musicVol;
+                          _preMuteSfx = sfxVol;
+                          musicVol = 0;
+                          sfxVol = 0;
+                        } else {
+                          musicVol = _preMuteMusic;
+                          sfxVol = _preMuteSfx;
+                        }
+                        _muted = value;
+                      });
+                      unawaited(widget.audioService.setMusicVolume(musicVol));
+                      unawaited(widget.audioService.setSfxVolume(sfxVol));
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  GlossyButton.gold(
+                    label: 'DONE',
+                    minHeight: 42,
+                    onPressed: () => Navigator.pop(dialogContext),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -117,15 +186,26 @@ class _TitleScreenState extends State<TitleScreen> {
   Widget _volumeSlider(
     String label,
     double value,
-    ValueChanged<double> changed,
+    ValueChanged<double> onChanged,
   ) => Row(
     children: [
       SizedBox(
-        width: 62,
-        child: Text(label, style: const TextStyle(color: Colors.white)),
+        width: 58,
+        child: Text(
+          label,
+          style: gameTextStyles.display.copyWith(
+            color: AppPalette.goldBright,
+            fontSize: 13.5,
+          ),
+        ),
       ),
       Expanded(
-        child: Slider(value: value.clamp(0, 1), onChanged: changed),
+        child: Slider(
+          value: value.clamp(0.0, 1.0),
+          activeColor: AppPalette.gold,
+          inactiveColor: AppPalette.panelDeep,
+          onChanged: onChanged,
+        ),
       ),
     ],
   );
@@ -133,198 +213,284 @@ class _TitleScreenState extends State<TitleScreen> {
   Future<void> _newRun() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xff1b2236),
-        title: const Text(
-          'START A NEW LADDER?',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: const Text(
-          'Your current ladder run will be reset.',
-          style: TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('CANCEL'),
+      barrierColor: const Color(0xA6060A14),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 380),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppPalette.panelBase,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppPalette.gold, width: 2.8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0xCC060A14),
+                blurRadius: 20,
+                offset: Offset(0, 10),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('START NEW'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const OutlinedText(
+                text: 'NEW LADDER?',
+                fontSize: 23,
+                strokeWidth: 3,
+                fillColor: AppPalette.goldBright,
+                maxLines: 1,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Your current ladder run will be reset.',
+                textAlign: TextAlign.center,
+                style: gameTextStyles.body.copyWith(
+                  color: AppPalette.textSecondary,
+                  fontSize: 13.5,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlossyButton(
+                      label: 'CANCEL',
+                      minHeight: 42,
+                      gradientColors: _secondaryGradient,
+                      lipColor: _secondaryLip,
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GlossyButton.danger(
+                      label: 'START NEW',
+                      minHeight: 42,
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
-    if (yes == true) {
+    if (yes == true && mounted) {
       widget.onNewLadder();
     }
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (_) => widget.audioService.unlockAudioForWeb(),
-    child: Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          GameWidget(game: _backdrop),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x44091322), Color(0xcc09111f)],
-              ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppPalette.backdrop,
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(child: GameWidget(game: _backdrop)),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0x52091322),
+                Color(0x66091322),
+                Color(0xD809111F),
+              ],
+              stops: [0.0, 0.45, 1.0],
             ),
           ),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final compact = box.maxHeight < 560;
-                return Stack(
-                  children: [
-                    Positioned(
-                      right: 12,
-                      top: 8,
-                      child: Row(
-                        children: [
-                          _round(
-                            '?',
-                            () => AuctionGuideDialog.show(
-                              context,
-                              activeMode: AuctionGuideMode.monsterDraft,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _round('⚙', _settings),
-                        ],
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: EdgeInsets.only(top: compact ? 36 : 58),
+        ),
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final compact = box.maxHeight < 500 || box.maxWidth < 860;
+              return Column(
+                children: [
+                  _topControls(compact),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: compact ? 2 : 8,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ElementBadge.icon(
-                                  GameIconId.gavel,
-                                  size: compact ? 26 : 38,
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedText(
-                                  text: 'BID TO BRAWL',
-                                  fontSize: compact ? 36 : 54,
-                                ),
-                                const SizedBox(width: 8),
-                                ElementBadge.icon(
-                                  GameIconId.key,
-                                  size: compact ? 26 : 38,
-                                ),
-                              ],
-                            ),
-                            const Text(
-                              'AUCTION · DRAFT · CONQUER',
-                              style: TextStyle(
-                                color: Color(0xffffd54f),
-                                letterSpacing: 3,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                            _heroTitle(compact),
+                            SizedBox(height: compact ? 12 : 24),
+                            _menuButtons(compact),
                           ],
                         ),
                       ),
                     ),
-                    Align(
-                      child: SizedBox(
-                        width: 300,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (widget.hasActiveRun) ...[
-                              GlossyButton.gold(
-                                label: 'CONTINUE LADDER',
-                                minHeight: 52,
-                                onPressed: widget.onContinue,
-                              ),
-                              const SizedBox(height: 8),
-                              GlossyButton(
-                                label: 'NEW LADDER',
-                                minHeight: 46,
-                                onPressed: _newRun,
-                                gradientColors: const [
-                                  Color(0xff5a6377),
-                                  Color(0xff293449),
-                                ],
-                              ),
-                            ] else
-                              GlossyButton.gold(
-                                label: 'PLAY LADDER',
-                                minHeight: 54,
-                                onPressed: widget.onNewLadder,
-                              ),
-                            const SizedBox(height: 10),
-                            GlossyButton(
-                              label: 'LOCAL PVP',
-                              minHeight: 52,
-                              onPressed: widget.onLocalPvp,
-                            ),
-                            const SizedBox(height: 8),
-                            GlossyButton(
-                              label: 'BESTIARIUM',
-                              minHeight: 46,
-                              onPressed: widget.onOpenCodex,
-                              gradientColors: const [
-                                Color(0xff687386),
-                                Color(0xff30394b),
-                              ],
-                            ),
-                          ],
-                        ).animate().fadeIn(duration: 350.ms).slideY(begin: .15),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          // ignore: lines_longer_than_80_chars
-                          'LADDER WINS: ${widget.settingsStore.ladderWins}  ·  PVP: ${widget.settingsStore.pvpPlayed}     v1.0.0',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+                  ),
+                  _footer(compact),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _topControls(bool compact) => Padding(
+    padding: EdgeInsets.fromLTRB(12, compact ? 6 : 10, 12, 0),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        GlossyIconButton(
+          icon: const Icon(
+            Icons.help_outline_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
+          tooltip: 'Auction guide',
+          onPressed: () => unawaited(
+            AuctionGuideDialog.show(
+              context,
+              activeMode: AuctionGuideMode.monsterDraft,
             ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GlossyIconButton(
+          icon: const Icon(
+            Icons.settings_rounded,
+            color: Colors.white,
+            size: 22,
+          ),
+          tooltip: 'Settings',
+          onPressed: () => unawaited(_settings()),
+        ),
+      ],
+    ),
+  );
+
+  Widget _heroTitle(bool compact) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ElementBadge.icon(GameIconId.gavel, size: compact ? 28 : 40),
+            const SizedBox(width: 10),
+            OutlinedText(
+              text: 'BID TO BRAWL',
+              fontSize: compact ? 36 : 54,
+              strokeWidth: compact ? 4.0 : 5.2,
+              fillColor: AppPalette.goldBright,
+              maxLines: 1,
+            ),
+            const SizedBox(width: 10),
+            ElementBadge.icon(GameIconId.key, size: compact ? 28 : 40),
+          ],
+        ),
+      ),
+      const SizedBox(height: 4),
+      Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 16,
+          vertical: compact ? 3 : 5,
+        ),
+        decoration: BoxDecoration(
+          color: AppPalette.ink.withValues(alpha: 0.78),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppPalette.gold.withValues(alpha: 0.8),
+            width: 1.4,
+          ),
+        ),
+        child: Text(
+          'AUCTION \u2022 DRAFT \u2022 CONQUER',
+          style: gameTextStyles.caption.copyWith(
+            color: AppPalette.goldBright,
+            fontSize: compact ? 10.5 : 12.5,
+            letterSpacing: compact ? 2.2 : 3.0,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    ],
+  ).animate().fadeIn(duration: 280.ms);
+
+  Widget _menuButtons(bool compact) {
+    final mainH = compact ? 42.0 : 52.0;
+    final subH = compact ? 42.0 : 46.0;
+    final gap = compact ? 6.0 : 9.0;
+    return SizedBox(
+      width: compact ? 268 : 302,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.hasActiveRun) ...[
+            GlossyButton.gold(
+              label: 'CONTINUE LADDER',
+              minHeight: mainH,
+              onPressed: widget.onContinue,
+            ),
+            SizedBox(height: gap),
+            GlossyButton(
+              label: 'NEW LADDER',
+              minHeight: subH,
+              gradientColors: _secondaryGradient,
+              lipColor: _secondaryLip,
+              onPressed: () => unawaited(_newRun()),
+            ),
+          ] else
+            GlossyButton.gold(
+              label: 'PLAY LADDER',
+              minHeight: compact ? 44 : 54,
+              onPressed: widget.onNewLadder,
+            ),
+          SizedBox(height: gap),
+          GlossyButton(
+            label: 'LOCAL PVP',
+            minHeight: mainH,
+            onPressed: widget.onLocalPvp,
+          ),
+          SizedBox(height: gap),
+          GlossyButton(
+            label: 'BESTIARIUM',
+            minHeight: subH,
+            gradientColors: _secondaryGradient,
+            lipColor: _secondaryLip,
+            onPressed: widget.onOpenCodex,
           ),
         ],
+      ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.12),
+    );
+  }
+
+  Widget _footer(bool compact) {
+    final stats = widget.settingsStore;
+    return Padding(
+      padding: EdgeInsets.only(bottom: compact ? 6 : 10, top: 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppPalette.ink.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppPalette.glassRim.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Text(
+          'LADDER WINS: ${stats.ladderWins}  \u2022  '
+          'PVP: ${stats.pvpPlayed}  \u2022  v1.0.0',
+          style: gameTextStyles.caption.copyWith(
+            color: AppPalette.textSecondary,
+            fontSize: compact ? 10.5 : 11.5,
+          ),
+        ),
       ),
-    ),
-  );
-
-  Widget _round(String label, VoidCallback action) => IconButton(
-    onPressed: action,
-    style: IconButton.styleFrom(
-      backgroundColor: const Color(0xcc1b2236),
-      foregroundColor: const Color(0xffffd54f),
-    ),
-    icon: Text(
-      label,
-      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-    ),
-  );
-
-  @override
-  void dispose() {
-    _backdrop.dispose();
-    super.dispose();
+    );
   }
 }

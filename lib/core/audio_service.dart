@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:bid_to_brawl/core/settings_store.dart';
@@ -6,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-enum MusicTrack { menu, battle, boss }
+enum MusicTrack { menu, auction, battle, boss }
 
 enum StingerType { victory, defeat }
 
@@ -45,6 +46,9 @@ extension on SfxId {
 class AudioService with WidgetsBindingObserver {
   AudioService();
 
+  static AudioService? _instance;
+  static AudioService? get instance => _instance;
+
   static const _duckFactor = 0.63;
   final Map<String, String> _audioAssets = {};
   final Map<SfxId, List<AudioPlayer>> _players = {};
@@ -59,10 +63,14 @@ class AudioService with WidgetsBindingObserver {
 
   MusicTrack? get activeTrack => _activeTrack;
 
+  void playUiClick() => unawaited(playSfx(SfxId.uiClick));
+  void playUiLocked() => unawaited(playSfx(SfxId.uiLocked));
+
   Future<void> init(
     SettingsStore settings, {
     void Function(double progress)? onProgress,
   }) async {
+    _instance = this;
     _settings = settings;
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     for (final asset in manifest.listAssets()) {
@@ -75,6 +83,11 @@ class AudioService with WidgetsBindingObserver {
     const sfxIds = SfxId.values;
     for (var i = 0; i < sfxIds.length; i++) {
       final id = sfxIds[i];
+      // Keep Bid and Pass actions silent; gavel slam still plays on lot win.
+      if (id == SfxId.bidPlace || id == SfxId.bidPass) {
+        onProgress?.call((i + 1) / sfxIds.length);
+        continue;
+      }
       final path = _resolve('${id.path}.mp3') ?? _resolve('${id.path}.wav');
       if (path != null) {
         final players = <AudioPlayer>[];
@@ -111,12 +124,8 @@ class AudioService with WidgetsBindingObserver {
     }
   }
 
-  String? _resolve(String relative) {
-    if (_audioAssets.containsKey(relative)) {
-      return relative;
-    }
-    return null;
-  }
+  String? _resolve(String relative) =>
+      _audioAssets.containsKey(relative) ? relative : null;
 
   Future<void> setMusicVolume(double value) async {
     final volume = value.clamp(0.0, 1.0);
@@ -158,6 +167,9 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> playSfx(SfxId id, {bool randomizePitch = true}) async {
+    if (id == SfxId.bidPlace || id == SfxId.bidPass) {
+      return;
+    }
     final players = _players[id];
     if (players == null || players.isEmpty || _disposed) {
       return;
@@ -219,6 +231,9 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> unlockAudioForWeb() async {
+    if (_webUnlocked) {
+      return;
+    }
     _webUnlocked = true;
     final pending = _pendingTrack;
     if (pending != null) {
@@ -250,6 +265,9 @@ class AudioService with WidgetsBindingObserver {
 
   Future<void> dispose() async {
     _disposed = true;
+    if (identical(_instance, this)) {
+      _instance = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     for (final players in _players.values) {
       for (final player in players) {

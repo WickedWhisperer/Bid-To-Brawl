@@ -33,6 +33,7 @@ class AuctionScreen extends StatefulWidget {
     this.onAuctionFinished,
     this.onExitToMenu,
   });
+
   final AuctionEngine engine;
   final GameData gameData;
   final SettingsStore settingsStore;
@@ -42,6 +43,7 @@ class AuctionScreen extends StatefulWidget {
   final AiBidderPersonality aiPersonality;
   final void Function(AuctionSummary summary)? onAuctionFinished;
   final VoidCallback? onExitToMenu;
+
   @override
   State<AuctionScreen> createState() => _AuctionScreenState();
 }
@@ -52,6 +54,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
   static const _gold = Color(colorActiveGold);
   static const _panel = Color(0xff131929);
   static const _ink = Color(colorInk);
+
   late final AIBidder _ai;
   Timer? _timer;
   int _seconds = 10;
@@ -86,7 +89,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                 : AiBidderPersonality.bargain)
           : widget.aiPersonality,
     );
-    unawaited(widget.audioService.playMusic(MusicTrack.menu));
+    unawaited(widget.audioService.playMusic(MusicTrack.auction));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
@@ -162,6 +165,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
       AuctionMode.pvpBonusLot => 'BONUS RUNE LOT',
     };
     final p1Active = engine.activeBidderId == 'p1';
+    final p2Active = engine.activeBidderId == 'p2';
     return Container(
       height: 70,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -179,16 +183,21 @@ class _AuctionScreenState extends State<AuctionScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OutlinedText(
-                  text: mode,
-                  fontSize: 17,
-                  maxLines: 1,
-                  textAlign: TextAlign.left,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedText(
+                    text: mode,
+                    fontSize: 17,
+                    maxLines: 1,
+                    textAlign: TextAlign.left,
+                  ),
                 ),
                 _pill(
                   lot == null
                       ? 'AUCTION COMPLETE'
-                      : 'LOT ${engine.currentLotIndex + 1}/${engine.lots.length}',
+                      : 'LOT ${engine.currentLotIndex + 1}/'
+                            '${engine.lots.length}',
                   _gold,
                 ),
               ],
@@ -197,7 +206,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
           const SizedBox(width: 8),
           Expanded(flex: 4, child: _bidderPlaque(p1, _blue, p1Active, true)),
           const SizedBox(width: 6),
-          Expanded(flex: 4, child: _bidderPlaque(p2, _red, !p1Active, false)),
+          Expanded(flex: 4, child: _bidderPlaque(p2, _red, p2Active, false)),
           const SizedBox(width: 6),
           if (_timerEnabled)
             GavelTimer(
@@ -281,7 +290,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     const SizedBox(width: 3),
                     Flexible(
                       child: Text(
-                        bidder.gold >= 9000 ? '∞' : '${bidder.gold}G',
+                        bidder.gold >= 9000 ? '\u221E' : '${bidder.gold}G',
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
@@ -349,6 +358,13 @@ class _AuctionScreenState extends State<AuctionScreen> {
 
   Widget _monsterShowcase(MonsterDef monster) {
     final moves = widget.gameData.getMovesForMonster(monster);
+    final hpRatio = (monster.hp / math.max(420, monster.hp)).clamp(0.0, 1.0);
+    final atkRatio = (monster.atk / math.max(180, monster.atk)).clamp(0.0, 1.0);
+    final spdRatio = (monster.spd / math.max(150, monster.spd)).clamp(0.0, 1.0);
+    final stamRatio = (monster.stam / math.max(100, monster.stam)).clamp(
+      0.0,
+      1.0,
+    );
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -409,10 +425,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
           runSpacing: 5,
           alignment: WrapAlignment.center,
           children: [
-            _stat('HP', '${monster.hp}', .84),
-            _stat('ATK', '${monster.atk}', .68),
-            _stat('SPD', '${monster.spd}', .61),
-            _stat('STAM', '${monster.stam}', 1),
+            _stat('HP', '${monster.hp}', hpRatio),
+            _stat('ATK', '${monster.atk}', atkRatio),
+            _stat('SPD', '${monster.spd}', spdRatio),
+            _stat('STAM', '${monster.stam}', stamRatio),
           ],
         ),
         const SizedBox(height: 7),
@@ -571,7 +587,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
         ? 'AUCTION ENDED'
         : engine.bidder(activeId).isHuman
         ? (activeId == 'p1' ? "PLAYER 1'S TURN" : "PLAYER 2'S TURN")
-        : 'RIVAL THINKING…';
+        : 'RIVAL THINKING\u2026';
     final accent = activeId == 'p2' ? _red : _blue;
     return _framed(
       Column(
@@ -655,11 +671,13 @@ class _AuctionScreenState extends State<AuctionScreen> {
       Expanded(child: _squad(engine.bidder('p2'), _red)),
     ],
   );
+
   Widget _squad(BidderState bidder, Color accent) {
-    final defs = bidder.wonLotIds
-        .map((id) => engine.lots.firstWhere((lot) => lot.id == id).monsterDef)
-        .whereType<MonsterDef>()
-        .toList();
+    final defs = [
+      for (final id in bidder.wonLotIds)
+        for (final lot in engine.lots)
+          if (lot.id == id && lot.monsterDef != null) lot.monsterDef!,
+    ];
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -693,7 +711,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                 child: i < defs.length
                     ? ElementBadge.element(defs[i].element, size: 23)
                     : const Text(
-                        '·',
+                        '\u00B7',
                         style: TextStyle(color: Colors.white38, fontSize: 20),
                       ),
               ),
@@ -822,33 +840,34 @@ class _AuctionScreenState extends State<AuctionScreen> {
     bool gold = false,
     bool danger = false,
   }) {
-    final locked = !enabled;
-    return gold
-        ? GlossyButton.gold(
-            label: label,
-            onPressed: enabled ? onTap : null,
-            onDisabledTap: locked
-                ? () => widget.audioService.playSfx(SfxId.uiLocked)
-                : null,
-            minHeight: 54,
-          )
-        : danger
-        ? GlossyButton.danger(
-            label: label,
-            onPressed: enabled ? onTap : null,
-            onDisabledTap: locked
-                ? () => widget.audioService.playSfx(SfxId.uiLocked)
-                : null,
-            minHeight: 54,
-          )
-        : GlossyButton(
-            label: label,
-            onPressed: enabled ? onTap : null,
-            onDisabledTap: locked
-                ? () => widget.audioService.playSfx(SfxId.uiLocked)
-                : null,
-            minHeight: 54,
-          );
+    final onLocked = enabled
+        ? null
+        : () => widget.audioService.playSfx(SfxId.uiLocked);
+    if (gold) {
+      return GlossyButton.gold(
+        label: label,
+        silent: true,
+        onPressed: enabled ? onTap : null,
+        onDisabledTap: onLocked,
+        minHeight: 54,
+      );
+    }
+    if (danger) {
+      return GlossyButton.danger(
+        label: label,
+        silent: true,
+        onPressed: enabled ? onTap : null,
+        onDisabledTap: onLocked,
+        minHeight: 54,
+      );
+    }
+    return GlossyButton(
+      label: label,
+      silent: true,
+      onPressed: enabled ? onTap : null,
+      onDisabledTap: onLocked,
+      minHeight: 54,
+    );
   }
 
   Widget _summaryDialog(AuctionSummary summary) {
@@ -899,7 +918,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     ...won.map(_wonLine),
                     const SizedBox(height: 7),
                     Text(
-                      'HIGHEST P1 BID  ${summary.highestBidPaid}G  ?  '
+                      'HIGHEST P1 BID  ${summary.highestBidPaid}G  \u2022  '
                       'BALANCE  ${engine.bidder('p1').gold}G',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -914,8 +933,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
                           child: _pill(
                             'MISSED '
                             '${widget.gameData.itemsById[id]?.name ?? id} '
-                            '? CLEAR BOUNTY SKIRMISH (+200G) TO RE-AUCTION IT!',
+                            '\u2014 CLEAR BOUNTY SKIRMISH (+200G) TO '
+                            'RE-AUCTION IT!',
                             _red,
+                            maxLines: 2,
                           ),
                         ),
                       ),
@@ -1002,7 +1023,8 @@ class _AuctionScreenState extends State<AuctionScreen> {
       child: child,
     ),
   );
-  Widget _pill(String text, Color color) => Container(
+
+  Widget _pill(String text, Color color, {int maxLines = 1}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .17),
@@ -1012,7 +1034,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      maxLines: 1,
+      maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: color,
@@ -1403,6 +1425,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
     _cancelTimer();
     await showDialog<void>(
       context: context,
+      barrierColor: const Color(0xb8090d16),
       builder: (c) => AlertDialog(
         backgroundColor: const Color(colorFrame),
         title: const Text('AUCTION LOG', style: TextStyle(color: Colors.white)),
@@ -1437,6 +1460,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
       return;
     }
     _modalOpen = false;
+    setState(() {});
     _resumeTurn(_flowGeneration);
   }
 
@@ -1450,9 +1474,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
 
 class _HallBackdrop extends StatelessWidget {
   const _HallBackdrop();
+
   @override
   Widget build(BuildContext context) => const CustomPaint(
-    painter: _HallPainter(),
+    foregroundPainter: _HallPainter(),
     child: DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -1467,6 +1492,7 @@ class _HallBackdrop extends StatelessWidget {
 
 class _HallPainter extends CustomPainter {
   const _HallPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final glow = Paint()

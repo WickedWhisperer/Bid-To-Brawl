@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:bid_to_brawl/auction/auction_engine.dart';
 import 'package:bid_to_brawl/auction/auction_models.dart';
 import 'package:bid_to_brawl/battle/battle_engine.dart';
 import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:bid_to_brawl/ui/screens/auction_screen.dart';
@@ -12,6 +15,7 @@ import 'package:bid_to_brawl/ui/screens/codex_screen.dart';
 import 'package:bid_to_brawl/ui/screens/ladder_screen.dart';
 import 'package:bid_to_brawl/ui/screens/loading_screen.dart';
 import 'package:bid_to_brawl/ui/screens/title_screen.dart';
+import 'package:bid_to_brawl/ui/widgets/glossy_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum AppRoute {
@@ -28,6 +32,7 @@ enum AppRoute {
 
 class BidToBrawlApp extends StatefulWidget {
   const BidToBrawlApp({super.key});
+
   @override
   State<BidToBrawlApp> createState() => BidToBrawlAppState();
 }
@@ -47,13 +52,24 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
   final List<ItemDef> _p2Runes = [];
   int _screenKey = 0;
 
-  void _initialized(SettingsStore s, GameData d, AudioService a) =>
-      setState(() {
-        settings = s;
-        gameData = d;
-        audio = a;
-        route = AppRoute.title;
-      });
+  void _initialized(SettingsStore s, GameData d, AudioService a) {
+    GlossyButton.defaultClickSfx = a.playUiClick;
+    GlossyButton.defaultLockedSfx = a.playUiLocked;
+    setState(() {
+      settings = s;
+      gameData = d;
+      audio = a;
+      route = AppRoute.title;
+    });
+  }
+
+  void _setRoute(AppRoute next) {
+    setState(() {
+      _screenKey++;
+      route = next;
+    });
+  }
+
   void _newLadder() {
     runState.resetForNewRun();
     _auctionPvp = false;
@@ -61,10 +77,11 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
       playableMonsters: gameData!.playableMonsters,
       isLocalPvp: false,
     );
-    setState(() => route = AppRoute.draftAuction);
+    _setRoute(AppRoute.draftAuction);
   }
 
-  void _continue() => setState(() => route = AppRoute.ladder);
+  void _continue() => _setRoute(AppRoute.ladder);
+
   void _startPvp() {
     _pvpSession = RunState()..mode = RunMode.localPvp;
     _p2Runes.clear();
@@ -73,7 +90,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
       playableMonsters: gameData!.playableMonsters,
       isLocalPvp: true,
     );
-    setState(() => route = AppRoute.draftAuction);
+    _setRoute(AppRoute.draftAuction);
   }
 
   void _auctionFinished(AuctionSummary summary) {
@@ -83,7 +100,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
         p1Gold: _pvpSession.p1Gold,
         p2Gold: _pvpSession.p2Gold,
       );
-      setState(() => route = AppRoute.pvpBonusAuction);
+      _setRoute(AppRoute.pvpBonusAuction);
       return;
     }
     if (summary.mode == AuctionMode.pvpBonusLot) {
@@ -110,10 +127,10 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
         p1Runes: session.activeRunes,
         p2Runes: _p2Runes,
       );
-      setState(() => route = AppRoute.battle);
+      _setRoute(AppRoute.battle);
       return;
     }
-    setState(() => route = AppRoute.ladder);
+    _setRoute(AppRoute.ladder);
   }
 
   void _fight(int index) {
@@ -129,7 +146,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
       initialP1HpById: runState.monsterCurrentHp,
     );
     _bountyKey = null;
-    setState(() => route = AppRoute.battle);
+    _setRoute(AppRoute.battle);
   }
 
   void _startBounty(String key) {
@@ -145,7 +162,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
       permAtkBonus: runState.permAtkBonus,
       initialP1HpById: runState.monsterCurrentHp,
     );
-    setState(() => route = AppRoute.battle);
+    _setRoute(AppRoute.battle);
   }
 
   void _openIntermission(String key) {
@@ -155,7 +172,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
       playerGold: runState.p1Gold,
       ownedRuneIds: runState.activeRunes.map((r) => r.id).toList(),
     );
-    setState(() => route = AppRoute.intermissionAuction);
+    _setRoute(AppRoute.intermissionAuction);
   }
 
   void _openReauction(String key) {
@@ -163,7 +180,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
       keyItem: gameData!.getItem(key),
       playerGold: runState.p1Gold,
     );
-    setState(() => route = AppRoute.keyReauction);
+    _setRoute(AppRoute.keyReauction);
   }
 
   void _retry() {
@@ -180,14 +197,43 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
   void _rematch() => _startPvp();
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    home: settings == null
-        ? LoadingScreen(onComplete: _initialized)
-        : AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: _screen(),
-          ),
-  );
+  void dispose() {
+    final a = audio;
+    if (a != null) {
+      if (GlossyButton.defaultClickSfx == a.playUiClick) {
+        GlossyButton.defaultClickSfx = null;
+      }
+      if (GlossyButton.defaultLockedSfx == a.playUiLocked) {
+        GlossyButton.defaultLockedSfx = null;
+      }
+      unawaited(a.dispose());
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gameTheme = buildGameTheme();
+    return MaterialApp(
+      title: 'Bid to Brawl',
+      debugShowCheckedModeBanner: false,
+      theme: gameTheme,
+      darkTheme: gameTheme,
+      themeMode: ThemeMode.dark,
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => unawaited(audio?.unlockAudioForWeb()),
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: settings == null
+          ? LoadingScreen(onComplete: _initialized)
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: _screen(),
+            ),
+    );
+  }
+
   Widget _screen() {
     final s = settings!;
     final d = gameData!;
@@ -207,7 +253,7 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
           onNewLadder: _newLadder,
           onContinue: _continue,
           onLocalPvp: _startPvp,
-          onOpenCodex: () => setState(() => route = AppRoute.codex),
+          onOpenCodex: () => _setRoute(AppRoute.codex),
         );
       case AppRoute.ladder:
         return LadderScreen(
@@ -218,14 +264,14 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
           audioService: a,
           onFightStage: _fight,
           onStartBountySkirmish: _startBounty,
-          onHome: () => setState(() => route = AppRoute.title),
+          onHome: () => _setRoute(AppRoute.title),
         );
       case AppRoute.draftAuction:
       case AppRoute.intermissionAuction:
       case AppRoute.keyReauction:
       case AppRoute.pvpBonusAuction:
         return AuctionScreen(
-          key: ValueKey('auction-${_screenKey++}'),
+          key: ValueKey('auction-$_screenKey'),
           engine: _auction,
           gameData: d,
           settingsStore: s,
@@ -233,13 +279,13 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
           runState: _auctionPvp ? _pvpSession : runState,
           isLocalPvp: _auctionPvp,
           onAuctionFinished: _auctionFinished,
-          onExitToMenu: () => setState(() => route = AppRoute.title),
+          onExitToMenu: () => _setRoute(AppRoute.title),
         );
       case AppRoute.battle:
         final pvp = _auctionPvp;
         final stage = pvp ? null : d.getStage(_stageIndex);
         return BattleScreen(
-          key: ValueKey('battle-${_screenKey++}'),
+          key: ValueKey('battle-$_screenKey'),
           engine: _battle,
           gameData: d,
           settingsStore: s,
@@ -260,21 +306,21 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
           onProceedToKeyReauction: _openReauction,
           onRetryStage: _retry,
           onRematchPvpAuction: _rematch,
-          onReturnToLadder: () => setState(() => route = AppRoute.ladder),
+          onReturnToLadder: () => _setRoute(AppRoute.ladder),
           onNewRun: _newLadder,
-          onExitToMenu: () => setState(
-            () => route = pvp || stage?.isBossStage == true
+          onExitToMenu: () => _setRoute(
+            pvp || stage?.isBossStage == true
                 ? AppRoute.title
                 : AppRoute.ladder,
           ),
         );
       case AppRoute.codex:
         return CodexScreen(
-          key: ValueKey('codex-${_screenKey++}'),
+          key: ValueKey('codex-$_screenKey'),
           gameData: d,
           settingsStore: s,
           audioService: a,
-          onBack: () => setState(() => route = AppRoute.title),
+          onBack: () => _setRoute(AppRoute.title),
         );
     }
   }

@@ -35,9 +35,10 @@ class OutlinedText extends StatelessWidget {
   Widget build(BuildContext context) {
     final baseStyle = gameTextStyles.display.copyWith(
       fontSize: fontSize,
-      fontWeight: fontWeight ?? FontWeight.w900,
+      fontWeight: fontWeight ?? FontWeight.w400,
       letterSpacing: letterSpacing,
-      height: 1.0,
+      height: 1.06,
+      decoration: TextDecoration.none,
     );
     final shadow = shadowOffset == null
         ? null
@@ -64,7 +65,7 @@ class OutlinedText extends StatelessWidget {
           textAlign: textAlign,
           maxLines: maxLines,
           overflow: overflow,
-          style: baseStyle.copyWith(color: fillColor, shadows: shadow),
+          style: baseStyle.copyWith(color: fillColor),
         ),
       ],
     );
