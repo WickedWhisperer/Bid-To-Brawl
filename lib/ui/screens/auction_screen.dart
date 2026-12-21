@@ -6,9 +6,9 @@ import 'package:bid_to_brawl/auction/auction_engine.dart';
 import 'package:bid_to_brawl/auction/auction_event.dart';
 import 'package:bid_to_brawl/auction/auction_models.dart';
 import 'package:bid_to_brawl/core/audio_service.dart';
-import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
@@ -49,11 +49,11 @@ class AuctionScreen extends StatefulWidget {
 }
 
 class _AuctionScreenState extends State<AuctionScreen> {
-  static const _blue = Color(colorPrimaryBlue);
-  static const _red = Color(colorDanger);
-  static const _gold = Color(colorActiveGold);
-  static const _panel = Color(0xff131929);
-  static const _ink = Color(colorInk);
+  static const _blue = AppPalette.ctaBlueTop;
+  static const _red = AppPalette.ctaRedTop;
+  static const _gold = AppPalette.gold;
+  static const _panel = AppPalette.panelDeep;
+  static const _ink = AppPalette.ink;
 
   late final AIBidder _ai;
   Timer? _timer;
@@ -115,6 +115,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
       }
     },
     child: Scaffold(
+      backgroundColor: AppPalette.backdrop,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -170,10 +171,12 @@ class _AuctionScreenState extends State<AuctionScreen> {
       height: 70,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: const BoxDecoration(
-        color: Color(0xdd1b2236),
-        border: Border(
-          bottom: BorderSide(color: Color(colorGoldRim), width: 2),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppPalette.headerTealTop, AppPalette.headerTealBot],
         ),
+        border: Border(bottom: BorderSide(color: AppPalette.gold, width: 2.2)),
       ),
       child: Row(
         children: [
@@ -198,7 +201,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                       ? 'AUCTION COMPLETE'
                       : 'LOT ${engine.currentLotIndex + 1}/'
                             '${engine.lots.length}',
-                  _gold,
+                  AppPalette.goldBright,
                 ),
               ],
             ),
@@ -216,13 +219,13 @@ class _AuctionScreenState extends State<AuctionScreen> {
               size: 52,
             )
           else
-            _pill('NO TIMER', Colors.white54),
+            _pill('NO TIMER', AppPalette.textSecondary),
           const SizedBox(width: 5),
           GlossyIconButton(
             icon: const Text(
               '?',
               style: TextStyle(
-                color: Colors.white,
+                color: AppPalette.textPrimary,
                 fontSize: 24,
                 fontWeight: FontWeight.w900,
               ),
@@ -233,11 +236,19 @@ class _AuctionScreenState extends State<AuctionScreen> {
           ),
           const SizedBox(width: 4),
           GlossyIconButton(
-            icon: const Icon(Icons.close, color: Colors.white, size: 22),
+            icon: const Icon(
+              Icons.close,
+              color: AppPalette.textPrimary,
+              size: 22,
+            ),
             tooltip: 'Exit auction',
             onPressed: _confirmExit,
             size: 42,
-            gradientColors: const [Color(colorDanger), Color(colorDangerDeep)],
+            gradientColors: const [
+              AppPalette.ctaRedTop,
+              AppPalette.ctaRedBot,
+            ],
+            lipColor: AppPalette.ctaRedLip,
           ),
         ],
       ),
@@ -260,12 +271,16 @@ class _AuctionScreenState extends State<AuctionScreen> {
         color: _panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: active ? _gold : accent,
-          width: active ? 2.2 : 1,
+          color: active ? AppPalette.goldBright : accent,
+          width: active ? 2.2 : 1.3,
         ),
-        boxShadow: active
-            ? [BoxShadow(color: _gold.withValues(alpha: .25), blurRadius: 9)]
-            : null,
+        boxShadow: [
+          BoxShadow(
+            color: _ink,
+            offset: Offset(0, active ? 2.5 : 1.5),
+            blurRadius: 0,
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -292,7 +307,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                       child: Text(
                         bidder.gold >= 9000 ? '\u221E' : '${bidder.gold}G',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppPalette.textPrimary,
                           fontWeight: FontWeight.w900,
                           fontSize: 13,
                         ),
@@ -302,7 +317,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                       Text(
                         '  ${3 - bidder.slotsNeeded}/3',
                         style: const TextStyle(
-                          color: Colors.white54,
+                          color: AppPalette.textMuted,
                           fontSize: 10,
                         ),
                       ),
@@ -312,7 +327,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                   Text(
                     'MAX BID: ${cap}G',
                     style: const TextStyle(
-                      color: Color(0xffffd54f),
+                      color: AppPalette.goldBright,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                     ),
@@ -332,7 +347,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
         const Center(
           child: Text(
             'All lots settled',
-            style: TextStyle(color: Colors.white70),
+            style: TextStyle(color: AppPalette.textSecondary),
           ),
         ),
       );
@@ -376,13 +391,13 @@ class _AuctionScreenState extends State<AuctionScreen> {
             gradient: RadialGradient(
               colors: [
                 Color(monster.element.colorHex).withValues(alpha: .38),
-                const Color(0xff171d2e).withValues(alpha: .2),
-                Colors.transparent,
+                AppPalette.panelLift.withValues(alpha: .28),
+                const Color(0x00000000),
               ],
             ),
             border: Border.all(
-              color: const Color(colorGoldRim).withValues(alpha: .7),
-              width: 2,
+              color: AppPalette.gold.withValues(alpha: .78),
+              width: 2.2,
             ),
           ),
           child: Stack(
@@ -463,7 +478,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                           move.name,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppPalette.textPrimary,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
@@ -474,7 +489,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                         move.statusType?.name.toUpperCase() ??
                             '${(move.powerMult * 100).round()}%',
                         style: const TextStyle(
-                          color: Color(0xffffd54f),
+                          color: AppPalette.goldBright,
                           fontSize: 8,
                           fontWeight: FontWeight.w900,
                         ),
@@ -504,10 +519,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
           height: 150,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xff111827),
+            color: AppPalette.panelBase,
             border: Border.all(color: _gold, width: 3),
-            boxShadow: [
-              BoxShadow(color: _gold.withValues(alpha: .25), blurRadius: 18),
+            boxShadow: const [
+              BoxShadow(color: _ink, offset: Offset(0, 4), blurRadius: 0),
             ],
           ),
           child: Center(
@@ -522,20 +537,20 @@ class _AuctionScreenState extends State<AuctionScreen> {
         ),
         const SizedBox(height: 8),
         OutlinedText(text: item.name.toUpperCase(), fontSize: 28, maxLines: 1),
-        _pill(item.statTag, _gold),
+        _pill(item.statTag, AppPalette.goldBright),
         const SizedBox(height: 7),
         Text(
           item.description,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Colors.white70,
+            color: AppPalette.textSecondary,
             fontSize: 12,
             height: 1.25,
           ),
         ),
         const SizedBox(height: 7),
         if (lot.isRequiredKey)
-          _pill('REQUIRED FOR BOSS GATE', const Color(colorDanger)),
+          _pill('REQUIRED FOR BOSS GATE', AppPalette.ctaRedTop),
       ],
     );
   }
@@ -550,7 +565,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
             Text(
               label,
               style: const TextStyle(
-                color: Colors.white60,
+                color: AppPalette.textMuted,
                 fontSize: 9,
                 fontWeight: FontWeight.bold,
               ),
@@ -558,7 +573,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
             Text(
               value,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppPalette.textPrimary,
                 fontSize: 10,
                 fontWeight: FontWeight.w900,
               ),
@@ -598,14 +613,14 @@ class _AuctionScreenState extends State<AuctionScreen> {
             decoration: BoxDecoration(
               color: _panel,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(colorGoldRim), width: 1.5),
+              border: Border.all(color: AppPalette.gold, width: 1.8),
             ),
             child: Column(
               children: [
                 Text(
                   leader == null ? 'OPENING BID' : 'CURRENT HIGH BID',
                   style: const TextStyle(
-                    color: Colors.white60,
+                    color: AppPalette.textMuted,
                     fontSize: 11,
                     letterSpacing: 1.1,
                     fontWeight: FontWeight.bold,
@@ -616,7 +631,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                       ? 'OPEN: ${lot?.startingBid ?? 0}G'
                       : '${engine.currentHighBid}G',
                   fontSize: 36,
-                  fillColor: _gold,
+                  fillColor: AppPalette.goldBright,
                   maxLines: 1,
                 ),
                 if (leader != null)
@@ -645,7 +660,9 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     OutlinedText(
                           text: _stamp!,
                           fontSize: 24,
-                          fillColor: _stamp == 'UNSOLD' ? _red : _gold,
+                          fillColor: _stamp == 'UNSOLD'
+                              ? _red
+                              : AppPalette.goldBright,
                           maxLines: 1,
                         )
                         .animate(key: ValueKey(_stamp))
@@ -712,7 +729,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     ? ElementBadge.element(defs[i].element, size: 23)
                     : const Text(
                         '\u00B7',
-                        style: TextStyle(color: Colors.white38, fontSize: 20),
+                        style: TextStyle(
+                          color: AppPalette.textMuted,
+                          fontSize: 20,
+                        ),
                       ),
               ),
             ),
@@ -736,7 +756,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
           const Text(
             'BID LOG',
             style: TextStyle(
-              color: Color(colorGoldRim),
+              color: AppPalette.goldBright,
               fontSize: 10,
               fontWeight: FontWeight.w900,
               letterSpacing: 1,
@@ -757,10 +777,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: entry.bidderId == 'p1'
-                              ? const Color(colorPrimaryBlue)
+                              ? _blue
                               : entry.bidderId == 'p2'
-                              ? const Color(colorDanger)
-                              : Colors.white54,
+                              ? _red
+                              : AppPalette.textMuted,
                           fontSize: 10,
                         ),
                       ),
@@ -810,9 +830,12 @@ class _AuctionScreenState extends State<AuctionScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       decoration: const BoxDecoration(
-        color: Color(0xee1b2236),
-        border: Border(top: BorderSide(color: Color(colorGoldRim), width: 2)),
-        boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 8)],
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppPalette.dockTrayTop, AppPalette.dockTrayBot],
+        ),
+        border: Border(top: BorderSide(color: AppPalette.gold, width: 2.2)),
       ),
       child: SafeArea(
         top: false,
@@ -889,7 +912,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
     };
     return Positioned.fill(
       child: Material(
-        color: const Color(0xb8090d16),
+        color: AppPalette.ink.withValues(alpha: 0.78),
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(18),
@@ -898,11 +921,19 @@ class _AuctionScreenState extends State<AuctionScreen> {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(colorFrame),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppPalette.panelLift, AppPalette.panelBase],
+                  ),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _ink, width: 3.5),
+                  border: Border.all(color: AppPalette.gold, width: 3),
                   boxShadow: const [
-                    BoxShadow(color: Color(colorGoldRim), spreadRadius: 1),
+                    BoxShadow(
+                      color: AppPalette.ink,
+                      offset: Offset(0, 6),
+                      blurRadius: 0,
+                    ),
                   ],
                 ),
                 child: Column(
@@ -913,7 +944,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     if (won.isEmpty)
                       const Text(
                         'No lots won this time.',
-                        style: TextStyle(color: Colors.white70),
+                        style: TextStyle(color: AppPalette.textSecondary),
                       ),
                     ...won.map(_wonLine),
                     const SizedBox(height: 7),
@@ -922,7 +953,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                       'BALANCE  ${engine.bidder('p1').gold}G',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Color(colorGoldRim),
+                        color: AppPalette.goldBright,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -989,7 +1020,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
             child: Text(
               lot.displayName,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppPalette.textPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -997,7 +1028,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
           Text(
             '${result.winningBid}G',
             style: const TextStyle(
-              color: Color(colorActiveGold),
+              color: AppPalette.goldBright,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -1009,16 +1040,18 @@ class _AuctionScreenState extends State<AuctionScreen> {
   Widget _framed(Widget child) => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: const Color(0xe51b2236),
+      color: AppPalette.panelBase.withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(17),
-      border: Border.all(color: const Color(colorInk), width: 3),
-      boxShadow: const [BoxShadow(color: Color(colorGoldRim), spreadRadius: 1)],
+      border: Border.all(color: AppPalette.gold, width: 2.5),
+      boxShadow: const [
+        BoxShadow(color: AppPalette.ink, offset: Offset(0, 4), blurRadius: 0),
+      ],
     ),
     child: Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(colorGoldRim), width: 1.5),
+        border: Border.all(color: AppPalette.glassRim, width: 1.4),
       ),
       child: child,
     ),
@@ -1375,16 +1408,19 @@ class _AuctionScreenState extends State<AuctionScreen> {
     setState(() {});
     final shouldExit = await showDialog<bool>(
       context: context,
-      barrierColor: const Color(0xb8090d16),
+      barrierColor: AppPalette.ink.withValues(alpha: 0.78),
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(colorFrame),
+        backgroundColor: AppPalette.panelBase,
         title: const Text(
           'LEAVE AUCTION?',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
+          style: TextStyle(
+            color: AppPalette.textPrimary,
+            fontWeight: FontWeight.w900,
+          ),
         ),
         content: const Text(
           'Your current auction will end if you leave.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: AppPalette.textSecondary),
         ),
         actions: [
           TextButton(
@@ -1425,10 +1461,13 @@ class _AuctionScreenState extends State<AuctionScreen> {
     _cancelTimer();
     await showDialog<void>(
       context: context,
-      barrierColor: const Color(0xb8090d16),
+      barrierColor: AppPalette.ink.withValues(alpha: 0.78),
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(colorFrame),
-        title: const Text('AUCTION LOG', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppPalette.panelBase,
+        title: const Text(
+          'AUCTION LOG',
+          style: TextStyle(color: AppPalette.textPrimary),
+        ),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -1440,7 +1479,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         e.message,
-                        style: const TextStyle(color: Colors.white70),
+                        style: const TextStyle(color: AppPalette.textSecondary),
                       ),
                     ),
                   )
@@ -1483,7 +1522,11 @@ class _HallBackdrop extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xff382719), Color(0xff191623), Color(0xff090d16)],
+          colors: [
+            AppPalette.headerTealTop,
+            AppPalette.panelBase,
+            AppPalette.backdrop,
+          ],
         ),
       ),
     ),
@@ -1497,16 +1540,17 @@ class _HallPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final glow = Paint()
       ..shader =
-          const RadialGradient(colors: [Color(0x66ffad42), Color(0x00ffad42)])
-              .createShader(
-                Rect.fromCircle(
-                  center: Offset(size.width * .5, size.height * .22),
-                  radius: size.width * .65,
-                ),
-              );
+          const RadialGradient(
+            colors: [Color(0x55FFE47A), Color(0x00FFE47A)],
+          ).createShader(
+            Rect.fromCircle(
+              center: Offset(size.width * .5, size.height * .22),
+              radius: size.width * .65,
+            ),
+          );
     canvas.drawRect(Offset.zero & size, glow);
     final arch = Paint()
-      ..color = const Color(0x18ffd58a)
+      ..color = const Color(0x1EFFE47A)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     for (var i = 0; i < 3; i++) {

@@ -5,9 +5,9 @@ import 'package:bid_to_brawl/battle/battle_engine.dart';
 import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/core/audio_service.dart';
-import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/data/models/stage_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
@@ -80,6 +80,9 @@ class BattleScreen extends StatefulWidget {
 
 class _BattleScreenState extends State<BattleScreen>
     with WidgetsBindingObserver {
+  static const _secondaryGradient = [Color(0xFF5D6B82), Color(0xFF2D394F)];
+  static const _secondaryLip = Color(0xFF1B2333);
+
   late final BidToBrawlGame game;
   late Map<String, DisplayUnitSnapshot> snapshots;
   int? targetSkill;
@@ -106,13 +109,21 @@ class _BattleScreenState extends State<BattleScreen>
       audioService: widget.audioService,
       onUnitTapped: _onUnitTap,
       onSkillBannerChanged: (n, e, s) {
-        if (mounted) {
-          setState(
-            () => banner = n == null
-                ? null
-                : '${e!.label.toUpperCase()}  $n  ${s ?? ''}'.trim(),
-          );
+        if (!mounted) {
+          return;
         }
+        setState(() {
+          if (n == null) {
+            banner = null;
+          } else {
+            final elem = e?.label.toUpperCase();
+            banner = [
+              ?elem,
+              n,
+              if (s != null && s.isNotEmpty) s,
+            ].join('  ');
+          }
+        });
       },
       onVisualStateDirty: (_) => _refresh(),
       onBattleEnded: _finish,
@@ -150,15 +161,15 @@ class _BattleScreenState extends State<BattleScreen>
     canPop: false,
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop) {
-        _pause();
+        _togglePause();
       }
     },
     child: Scaffold(
-      backgroundColor: const Color(colorInk),
+      backgroundColor: AppPalette.ink,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          GameWidget(game: game),
+          RepaintBoundary(child: GameWidget(game: game)),
           UnitBarsOverlay(
             game: game,
             engine: widget.engine,
@@ -198,7 +209,7 @@ class _BattleScreenState extends State<BattleScreen>
             PauseSettingsOverlay(
               settingsStore: widget.settingsStore,
               audioService: widget.audioService,
-              onResume: () => setState(() => paused = false),
+              onResume: _resume,
               onForfeit: _confirmForfeit,
               onInstantWin: () => _finish(
                 BattleEnded(
@@ -260,7 +271,7 @@ class _BattleScreenState extends State<BattleScreen>
     if (ai) {
       final gen = ++_generation;
       Future<void>.delayed(Duration(milliseconds: (650 / speed).round()), () {
-        if (!mounted || gen != _generation || paused) {
+        if (!mounted || gen != _generation || paused || ended) {
           return;
         }
         _execute(AIController().chooseAction(widget.engine));
@@ -271,6 +282,8 @@ class _BattleScreenState extends State<BattleScreen>
   void _selectSkill(int index) {
     final u = widget.engine.currentUnit;
     if (u == null ||
+        ended ||
+        paused ||
         (!widget.isLocalPvp && u.team == 1) ||
         (widget.isLocalPvp && auto && u.team == 0) ||
         game.isAnimatingNotifier.value) {
@@ -281,7 +294,7 @@ class _BattleScreenState extends State<BattleScreen>
       return;
     }
     if (!widget.engine.isSkillUsable(index)) {
-      widget.audioService.playSfx(SfxId.uiLocked);
+      unawaited(widget.audioService.playSfx(SfxId.uiLocked));
       return;
     }
     final move = widget.gameData.getMovesForMonster(u.monsterDef)[index];
@@ -303,7 +316,11 @@ class _BattleScreenState extends State<BattleScreen>
 
   void _onUnitTap(String id) {
     final i = targetSkill;
-    if (i == null || !validTargets.contains(id)) {
+    if (i == null ||
+        ended ||
+        paused ||
+        game.isAnimatingNotifier.value ||
+        !validTargets.contains(id)) {
       return;
     }
     final lists = widget.engine.getValidTargets(i);
@@ -324,7 +341,7 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   Future<void> _execute(BattleAction action) async {
-    if (ended) {
+    if (ended || paused) {
       return;
     }
     _generation++;
@@ -332,36 +349,62 @@ class _BattleScreenState extends State<BattleScreen>
     await _play(widget.engine.submitAction(action));
   }
 
-  Future<void> _pause() async {
-    if (ended) {
+  void _pause() {
+    if (ended || paused) {
       return;
     }
     setState(() => paused = true);
   }
 
-  Future<void> _confirmForfeit() async {
-    if (!mounted) {
+  void _resume() {
+    if (ended || !paused) {
       return;
     }
     setState(() => paused = false);
+    _driveTurn();
+  }
+
+  void _togglePause() {
+    if (ended) {
+      return;
+    }
+    if (paused) {
+      _resume();
+    } else {
+      _pause();
+    }
+  }
+
+  Future<void> _confirmForfeit() async {
+    if (!mounted || ended) {
+      return;
+    }
+    if (paused) {
+      setState(() => paused = false);
+    }
+    final message = widget.isLocalPvp
+        ? 'Leave this local PvP match now and return to the menu?'
+        : widget.isBountySkirmish
+        ? 'Leave this bounty skirmish without claiming bonus gold or the key?'
+        : 'Leave this battle now and return without claiming stage rewards?';
     final ok = await showDialog<bool>(
       context: context,
-      barrierColor: const Color(0xA6060A14),
-      builder: (c) => Dialog(
+      barrierColor: AppPalette.ink.withValues(alpha: 0.72),
+      builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 380),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(colorFrame),
+            color: AppPalette.panelBase,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(colorGoldRim), width: 3),
+            border: Border.all(color: AppPalette.gold, width: 2.8),
             boxShadow: const [
               BoxShadow(
-                color: Color(0xCC060A14),
-                blurRadius: 20,
-                offset: Offset(0, 10),
+                color: AppPalette.ink,
+                offset: Offset(0, 6),
+                blurRadius: 0,
               ),
             ],
           ),
@@ -372,21 +415,17 @@ class _BattleScreenState extends State<BattleScreen>
                 text: 'FORFEIT BATTLE?',
                 fontSize: 23,
                 strokeWidth: 3,
-                fillColor: Color(0xFFFFE47A),
+                fillColor: AppPalette.goldBright,
                 maxLines: 1,
               ),
               const SizedBox(height: 10),
-              const Text(
-                'Leave this battle now and return without claiming stage '
-                'rewards?',
+              Text(
+                message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 14,
+                style: gameTextStyles.body.copyWith(
+                  color: AppPalette.textSecondary,
+                  fontSize: 13.5,
                   height: 1.35,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFD0DEF5),
-                  decoration: TextDecoration.none,
                 ),
               ),
               const SizedBox(height: 18),
@@ -396,7 +435,9 @@ class _BattleScreenState extends State<BattleScreen>
                     child: GlossyButton(
                       label: 'CANCEL',
                       minHeight: 44,
-                      onPressed: () => Navigator.pop(c, false),
+                      gradientColors: _secondaryGradient,
+                      lipColor: _secondaryLip,
+                      onPressed: () => Navigator.pop(dialogContext, false),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -404,7 +445,7 @@ class _BattleScreenState extends State<BattleScreen>
                     child: GlossyButton.danger(
                       label: 'FORFEIT',
                       minHeight: 44,
-                      onPressed: () => Navigator.pop(c, true),
+                      onPressed: () => Navigator.pop(dialogContext, true),
                     ),
                   ),
                 ],
@@ -414,7 +455,10 @@ class _BattleScreenState extends State<BattleScreen>
         ),
       ),
     );
-    if (ok == true && mounted) {
+    if (!mounted || ended) {
+      return;
+    }
+    if (ok == true) {
       final e = BattleEnded(
         1,
         widget.engine.turnsTaken,
@@ -422,6 +466,8 @@ class _BattleScreenState extends State<BattleScreen>
         0,
       );
       _finish(e, forfeited: true);
+    } else {
+      _driveTurn();
     }
   }
 
@@ -430,7 +476,11 @@ class _BattleScreenState extends State<BattleScreen>
       return;
     }
     ended = true;
+    paused = false;
+    targetSkill = null;
+    validTargets = {};
     _generation++;
+    game.clearHighlights();
     _refresh();
     widget.onBattleFinished?.call(
       e,
@@ -456,6 +506,7 @@ class _BattleScreenState extends State<BattleScreen>
     final total = p1.length;
     var base = 0;
     var bonus = 0;
+    var bossWins = widget.settingsStore.ladderWins;
     String? key;
     String? keyName;
     if (widget.isLocalPvp) {
@@ -486,11 +537,8 @@ class _BattleScreenState extends State<BattleScreen>
           : stage?.intermissionKeyId;
       keyName = key == null ? null : widget.gameData.itemsById[key]?.name;
       if (stage?.isBossStage == true) {
-        unawaited(
-          widget.settingsStore.setLadderWins(
-            widget.settingsStore.ladderWins + 1,
-          ),
-        );
+        bossWins = widget.settingsStore.ladderWins + 1;
+        unawaited(widget.settingsStore.setLadderWins(bossWins));
         unawaited(widget.settingsStore.setBossUnlocked(true));
       }
     }
@@ -500,9 +548,9 @@ class _BattleScreenState extends State<BattleScreen>
       }
     }
     final boss = stage?.isBossStage ?? widget.isBossStage;
-    final label = stage == null
+    final label = widget.isBountySkirmish || stage == null
         ? widget.stageLabel
-        : 'STAGE ${stage.index + 1}/4 \u00B7 ${stage.name}';
+        : 'STAGE ${stage.index + 1}/4 \u2022 ${stage.name}';
     final summary = BattleOutcomeSummary(
       isVictory: won,
       isForfeit: forfeited,
@@ -523,7 +571,7 @@ class _BattleScreenState extends State<BattleScreen>
       nextKeyName: keyName,
       ownedKeysCount: run?.ownedKeyIds.length ?? 0,
       bossGateUnlocked: run?.hasAllKeys ?? false,
-      ladderWins: boss ? widget.settingsStore.ladderWins + (won ? 1 : 0) : null,
+      ladderWins: boss ? bossWins : null,
     );
     _summary = summary;
     unawaited(widget.audioService.duckMusic());

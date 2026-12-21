@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:bid_to_brawl/core/constants.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
@@ -109,39 +109,75 @@ class ElementBadge extends StatelessWidget {
   final int? turnsLeft;
   final String? semanticsLabel;
 
-  Color get _tint {
-    if (monochromeColor != null) {
-      return monochromeColor!;
-    }
-    final element = elementColors[iconId.name];
-    if (element != null) {
-      return Color(element);
-    }
-    return switch (iconId) {
-      GameIconId.stun || GameIconId.stunImmune => const Color(0xFFFFD54F),
-      GameIconId.burn || GameIconId.gavel => const Color(0xFFFF9800),
-      GameIconId.shield || GameIconId.key => const Color(0xFF29B6F6),
-      GameIconId.empower => const Color(0xFFAB47BC),
-      GameIconId.coin => const Color(0xFFFFD54F),
-      _ => const Color(0xFFFFFFFF),
-    };
-  }
+  (Color top, Color bot, Color rim) get _tilePalette => switch (iconId) {
+    GameIconId.fire || GameIconId.burn => (
+      const Color(0xFFF2432F),
+      const Color(0xFF9E140B),
+      const Color(0xFFFF9A66),
+    ),
+    GameIconId.water => (
+      const Color(0xFF2BA6F7),
+      const Color(0xFF0B56A8),
+      const Color(0xFF8DE2FF),
+    ),
+    GameIconId.nature => (
+      const Color(0xFF5BBF38),
+      const Color(0xFF226E16),
+      const Color(0xFFA9F06E),
+    ),
+    GameIconId.light => (
+      const Color(0xFFEDE3C2),
+      const Color(0xFFB5A06B),
+      const Color(0xFFFFFFFF),
+    ),
+    GameIconId.dark => (
+      const Color(0xFF4E4959),
+      const Color(0xFF1E1A26),
+      const Color(0xFFA89BBF),
+    ),
+    GameIconId.stun || GameIconId.stunImmune => (
+      const Color(0xFFFFE156),
+      const Color(0xFFC98000),
+      const Color(0xFFFFF3A6),
+    ),
+    GameIconId.shield || GameIconId.key => (
+      const Color(0xFF4BC1FF),
+      const Color(0xFF0F68AC),
+      const Color(0xFFB5ECFF),
+    ),
+    GameIconId.empower => (
+      const Color(0xFFBA68C8),
+      const Color(0xFF6A1B9A),
+      const Color(0xFFE1BEE7),
+    ),
+    GameIconId.coin || GameIconId.gavel => (
+      const Color(0xFFFFD85E),
+      const Color(0xFFC97800),
+      const Color(0xFFFFF2B8),
+    ),
+  };
+
+  Color get _tint => monochromeColor ?? _tilePalette.$1;
 
   @override
   Widget build(BuildContext context) {
-    final iconSize = framed ? size * .70 : size;
+    final iconSize = framed ? size * 0.68 : size;
     final path = iconId.assetPath;
+    final effectiveColor = framed && monochromeColor == null
+        ? AppPalette.textPrimary
+        : monochromeColor;
     var glyph = path == null
-        ? _fallbackIcon(iconSize)
+        ? _fallbackIcon(iconSize, effectiveColor)
         : SvgPicture.asset(
             path,
             width: iconSize,
             height: iconSize,
-            colorFilter: monochromeColor == null
+            colorFilter: effectiveColor == null
                 ? null
-                : ColorFilter.mode(monochromeColor!, BlendMode.srcIn),
-            placeholderBuilder: (_) => _fallbackIcon(iconSize),
-            errorBuilder: (_, __, ___) => _fallbackIcon(iconSize),
+                : ColorFilter.mode(effectiveColor, BlendMode.srcIn),
+            placeholderBuilder: (_) => _fallbackIcon(iconSize, effectiveColor),
+            errorBuilder: (context, error, stack) =>
+                _fallbackIcon(iconSize, effectiveColor),
           );
     if (iconId == GameIconId.stunImmune) {
       glyph = Stack(
@@ -150,29 +186,69 @@ class ElementBadge extends StatelessWidget {
           glyph,
           CustomPaint(
             size: Size.square(iconSize),
-            painter: _SlashPainter(_tint),
+            painter: _SlashPainter(AppPalette.goldBright),
           ),
         ],
       );
     }
-    final framedIcon = Container(
+
+    final (top, bot, rim) = _tilePalette;
+    final radius = (size * 0.24).clamp(4.0, 10.0);
+    final borderW = math.min(2.0, math.max(1.2, size * 0.065));
+
+    final framedTile = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [_discTint.withValues(alpha: .92), const Color(colorFrame)],
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bot],
         ),
-        border: Border.all(
-          color: const Color(colorInk),
-          width: mathMin(2, size * .055),
-        ),
+        border: Border.all(color: AppPalette.ink, width: borderW),
         boxShadow: const [
-          BoxShadow(color: Color(colorGoldRim), blurRadius: 0, spreadRadius: 1),
+          BoxShadow(
+            color: Color(0x88060A14),
+            offset: Offset(0, 1.5),
+            blurRadius: 0,
+          ),
         ],
       ),
-      child: Center(child: glyph),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(math.max(2.0, radius - borderW)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: rim.withValues(alpha: 0.72),
+              width: 1.0,
+            ),
+            borderRadius: BorderRadius.circular(
+              math.max(2.0, radius - borderW),
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                top: 1.5,
+                left: 3,
+                right: 3,
+                child: Container(
+                  height: math.max(2.0, size * 0.16),
+                  decoration: BoxDecoration(
+                    color: const Color(0x45FFFFFF),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              glyph,
+            ],
+          ),
+        ),
+      ),
     );
+
     return Semantics(
       label: semanticsLabel,
       image: true,
@@ -183,7 +259,7 @@ class ElementBadge extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             if (framed)
-              framedIcon
+              framedTile
             else
               SizedBox(
                 width: size,
@@ -192,29 +268,26 @@ class ElementBadge extends StatelessWidget {
               ),
             if (turnsLeft != null)
               Positioned(
-                right: -2,
-                bottom: -2,
+                right: -3,
+                bottom: -3,
                 child: Container(
                   constraints: const BoxConstraints(
-                    minWidth: 16,
-                    minHeight: 16,
+                    minWidth: 15,
+                    minHeight: 15,
                   ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
+                    horizontal: 3.5,
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(colorInk),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: const Color(colorGoldRim),
-                      width: 1,
-                    ),
+                    color: AppPalette.ink,
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: AppPalette.gold, width: 1.1),
                   ),
                   child: Center(
                     child: OutlinedText(
                       text: '$turnsLeft',
-                      fontSize: 10,
+                      fontSize: 9.5,
                       strokeWidth: 1,
                       shadowOffset: null,
                     ),
@@ -227,15 +300,11 @@ class ElementBadge extends StatelessWidget {
     );
   }
 
-  Color get _discTint => Color(elementColors[iconId.name] ?? colorFrame);
-
-  Widget _fallbackIcon(double dimension) => CustomPaint(
+  Widget _fallbackIcon(double dimension, Color? overrideColor) => CustomPaint(
     size: Size.square(dimension),
-    painter: _GeometricIconPainter(iconId, monochromeColor ?? _tint),
+    painter: _GeometricIconPainter(iconId, overrideColor ?? _tint),
   );
 }
-
-double mathMin(double a, double b) => a < b ? a : b;
 
 class _GeometricIconPainter extends CustomPainter {
   const _GeometricIconPainter(this.icon, this.color);
@@ -250,7 +319,7 @@ class _GeometricIconPainter extends CustomPainter {
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = size.shortestSide * .11
+      ..strokeWidth = size.shortestSide * 0.11
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final center = Offset(size.width / 2, size.height / 2);
@@ -260,43 +329,43 @@ class _GeometricIconPainter extends CustomPainter {
     switch (icon) {
       case GameIconId.fire || GameIconId.burn:
         path
-          ..moveTo(center.dx, h * .08)
-          ..cubicTo(w * .9, h * .45, w * .7, h * .52, center.dx, h * .92)
-          ..cubicTo(w * .12, h * .8, w * .1, h * .52, center.dx, h * .08)
+          ..moveTo(center.dx, h * 0.08)
+          ..cubicTo(w * 0.9, h * 0.45, w * 0.7, h * 0.52, center.dx, h * 0.92)
+          ..cubicTo(w * 0.12, h * 0.8, w * 0.1, h * 0.52, center.dx, h * 0.08)
           ..close();
         canvas.drawPath(path, paint);
         canvas.drawOval(
           Rect.fromCenter(
-            center: Offset(center.dx, h * .68),
-            width: w * .2,
-            height: h * .3,
+            center: Offset(center.dx, h * 0.68),
+            width: w * 0.2,
+            height: h * 0.3,
           ),
           Paint()..color = const Color(0xFFFFF4C2),
         );
       case GameIconId.water:
         path
-          ..moveTo(center.dx, h * .08)
-          ..cubicTo(w * .35, h * .44, w * .16, h * .56, w * .22, h * .7)
-          ..cubicTo(w * .3, h * .98, w * .72, h * .98, w * .8, h * .7)
-          ..cubicTo(w * .84, h * .54, w * .64, h * .35, center.dx, h * .08)
+          ..moveTo(center.dx, h * 0.08)
+          ..cubicTo(w * 0.35, h * 0.44, w * 0.16, h * 0.56, w * 0.22, h * 0.7)
+          ..cubicTo(w * 0.3, h * 0.98, w * 0.72, h * 0.98, w * 0.8, h * 0.7)
+          ..cubicTo(w * 0.84, h * 0.54, w * 0.64, h * 0.35, center.dx, h * 0.08)
           ..close();
         canvas.drawPath(path, paint);
       case GameIconId.nature:
         path
-          ..moveTo(w * .15, h * .82)
-          ..cubicTo(w * .12, h * .25, w * .5, h * .05, w * .88, h * .13)
-          ..cubicTo(w * .92, h * .63, w * .68, h * .93, w * .15, h * .82)
+          ..moveTo(w * 0.15, h * 0.82)
+          ..cubicTo(w * 0.12, h * 0.25, w * 0.5, h * 0.05, w * 0.88, h * 0.13)
+          ..cubicTo(w * 0.92, h * 0.63, w * 0.68, h * 0.93, w * 0.15, h * 0.82)
           ..close();
         canvas.drawPath(path, paint);
         canvas.drawLine(
-          Offset(w * .2, h * .8),
-          Offset(w * .75, h * .23),
+          Offset(w * 0.2, h * 0.8),
+          Offset(w * 0.75, h * 0.23),
           stroke,
         );
       case GameIconId.light:
         final points = <Offset>[];
         for (var i = 0; i < 10; i++) {
-          final radius = i.isEven ? w * .46 : w * .20;
+          final radius = i.isEven ? w * 0.46 : w * 0.20;
           final angle = -math.pi / 2 + i * math.pi / 5;
           points.add(
             Offset(
@@ -312,38 +381,42 @@ class _GeometricIconPainter extends CustomPainter {
         path.close();
         canvas.drawPath(path, paint);
       case GameIconId.dark:
-        canvas.drawCircle(center, w * .39, paint);
+        canvas.drawCircle(center, w * 0.39, paint);
         canvas.drawCircle(
-          Offset(w * .66, h * .35),
-          w * .34,
-          Paint()..color = const Color(colorFrame),
+          Offset(w * 0.66, h * 0.35),
+          w * 0.34,
+          Paint()..color = AppPalette.ink,
         );
       case GameIconId.stun:
         path
-          ..moveTo(w * .6, h * .04)
-          ..lineTo(w * .22, h * .55)
-          ..lineTo(w * .48, h * .55)
-          ..lineTo(w * .35, h * .96)
-          ..lineTo(w * .8, h * .4)
-          ..lineTo(w * .54, h * .4)
+          ..moveTo(w * 0.6, h * 0.04)
+          ..lineTo(w * 0.22, h * 0.55)
+          ..lineTo(w * 0.48, h * 0.55)
+          ..lineTo(w * 0.35, h * 0.96)
+          ..lineTo(w * 0.8, h * 0.4)
+          ..lineTo(w * 0.54, h * 0.4)
           ..close();
         canvas.drawPath(path, paint);
       case GameIconId.shield || GameIconId.stunImmune:
         path
-          ..moveTo(w * .5, h * .06)
-          ..lineTo(w * .9, h * .22)
-          ..lineTo(w * .83, h * .65)
-          ..quadraticBezierTo(w * .75, h * .84, w * .5, h * .96)
-          ..quadraticBezierTo(w * .22, h * .82, w * .17, h * .65)
-          ..lineTo(w * .1, h * .22)
+          ..moveTo(w * 0.5, h * 0.06)
+          ..lineTo(w * 0.9, h * 0.22)
+          ..lineTo(w * 0.83, h * 0.65)
+          ..quadraticBezierTo(w * 0.75, h * 0.84, w * 0.5, h * 0.96)
+          ..quadraticBezierTo(w * 0.22, h * 0.82, w * 0.17, h * 0.65)
+          ..lineTo(w * 0.1, h * 0.22)
           ..close();
         canvas.drawPath(path, paint);
       case GameIconId.empower:
-        canvas.drawLine(Offset(w * .5, h * .9), Offset(w * .5, h * .2), stroke);
+        canvas.drawLine(
+          Offset(w * 0.5, h * 0.9),
+          Offset(w * 0.5, h * 0.2),
+          stroke,
+        );
         path
-          ..moveTo(w * .18, h * .46)
-          ..lineTo(w * .5, h * .13)
-          ..lineTo(w * .82, h * .46)
+          ..moveTo(w * 0.18, h * 0.46)
+          ..lineTo(w * 0.5, h * 0.13)
+          ..lineTo(w * 0.82, h * 0.46)
           ..close();
         canvas.drawPath(path, paint);
       case GameIconId.gavel:
@@ -354,62 +427,62 @@ class _GeometricIconPainter extends CustomPainter {
           RRect.fromRectAndRadius(
             Rect.fromCenter(
               center: Offset.zero,
-              width: w * .28,
-              height: h * .62,
+              width: w * 0.28,
+              height: h * 0.62,
             ),
-            Radius.circular(w * .07),
+            Radius.circular(w * 0.07),
           ),
           paint,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(
-              center: Offset(0, -h * .32),
-              width: w * .62,
-              height: h * .22,
+              center: Offset(0, -h * 0.32),
+              width: w * 0.62,
+              height: h * 0.22,
             ),
-            Radius.circular(w * .06),
+            Radius.circular(w * 0.06),
           ),
           paint,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(
-              center: Offset(0, h * .32),
-              width: w * .62,
-              height: h * .22,
+              center: Offset(0, h * 0.32),
+              width: w * 0.62,
+              height: h * 0.22,
             ),
-            Radius.circular(w * .06),
+            Radius.circular(w * 0.06),
           ),
           paint,
         );
         canvas.restore();
       case GameIconId.key:
-        canvas.drawCircle(Offset(w * .35, h * .34), w * .19, stroke);
+        canvas.drawCircle(Offset(w * 0.35, h * 0.34), w * 0.19, stroke);
         canvas.drawLine(
-          Offset(w * .49, h * .48),
-          Offset(w * .82, h * .82),
+          Offset(w * 0.49, h * 0.48),
+          Offset(w * 0.82, h * 0.82),
           stroke,
         );
         canvas.drawLine(
-          Offset(w * .67, h * .66),
-          Offset(w * .83, h * .54),
+          Offset(w * 0.67, h * 0.66),
+          Offset(w * 0.83, h * 0.54),
           stroke,
         );
       case GameIconId.coin:
-        canvas.drawCircle(center, w * .42, stroke);
-        canvas.drawCircle(center, w * .31, stroke);
+        canvas.drawCircle(center, w * 0.42, stroke);
+        canvas.drawCircle(center, w * 0.31, stroke);
         final star = Path()
-          ..moveTo(center.dx, h * .26)
-          ..lineTo(w * .56, h * .42)
-          ..lineTo(w * .73, h * .43)
-          ..lineTo(w * .6, h * .55)
-          ..lineTo(w * .65, h * .73)
-          ..lineTo(center.dx, h * .63)
-          ..lineTo(w * .35, h * .73)
-          ..lineTo(w * .4, h * .55)
-          ..lineTo(w * .27, h * .43)
-          ..lineTo(w * .44, h * .42)
+          ..moveTo(center.dx, h * 0.26)
+          ..lineTo(w * 0.56, h * 0.42)
+          ..lineTo(w * 0.73, h * 0.43)
+          ..lineTo(w * 0.6, h * 0.55)
+          ..lineTo(w * 0.65, h * 0.73)
+          ..lineTo(center.dx, h * 0.63)
+          ..lineTo(w * 0.35, h * 0.73)
+          ..lineTo(w * 0.4, h * 0.55)
+          ..lineTo(w * 0.27, h * 0.43)
+          ..lineTo(w * 0.44, h * 0.42)
           ..close();
         canvas.drawPath(star, paint);
     }
@@ -423,33 +496,23 @@ class _GeometricIconPainter extends CustomPainter {
 class _SlashPainter extends CustomPainter {
   const _SlashPainter(this.color);
   final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = size.shortestSide * .12
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    canvas.drawLine(
-      Offset(size.width * .27, size.height * .77),
-      Offset(size.width * .75, size.height * .27),
-      paint,
-    );
+    final start = Offset(size.width * 0.27, size.height * 0.77);
+    final end = Offset(size.width * 0.75, size.height * 0.27);
     final edge = Paint()
-      ..color = const Color(colorInk)
-      ..strokeWidth = size.shortestSide * .2
+      ..color = AppPalette.ink
+      ..strokeWidth = size.shortestSide * 0.2
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    canvas.drawLine(
-      Offset(size.width * .27, size.height * .77),
-      Offset(size.width * .75, size.height * .27),
-      edge,
-    );
-    canvas.drawLine(
-      Offset(size.width * .27, size.height * .77),
-      Offset(size.width * .75, size.height * .27),
-      paint,
-    );
+    final fill = Paint()
+      ..color = color
+      ..strokeWidth = size.shortestSide * 0.12
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(start, end, edge);
+    canvas.drawLine(start, end, fill);
   }
 
   @override

@@ -1,4 +1,4 @@
-import 'package:bid_to_brawl/core/constants.dart';
+import 'package:bid_to_brawl/core/theme.dart';
 import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,12 +14,12 @@ class GlossyButton extends StatefulWidget {
     this.minHeight = 48,
     this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
     this.gradientColors = const [
-      Color(colorPrimaryBlue),
-      Color(colorPrimaryBlueDeep),
+      AppPalette.ctaBlueTop,
+      AppPalette.ctaBlueBot,
     ],
     this.lipColor,
     this.enabled = true,
-    this.labelColor = const Color(0xFFFFFFFF),
+    this.labelColor = AppPalette.textPrimary,
     this.borderRadius = 14,
     this.fontSize = 18,
     this.silent = false,
@@ -55,11 +55,8 @@ class GlossyButton extends StatefulWidget {
     enabled: enabled,
     silent: silent,
     onTapSound: onTapSound,
-    gradientColors: const [
-      Color(colorActiveGold),
-      Color(colorActiveGoldDeep),
-    ],
-    lipColor: const Color(0xFFA66600),
+    gradientColors: const [AppPalette.ctaGoldTop, AppPalette.ctaGoldBot],
+    lipColor: AppPalette.ctaGoldLip,
   );
 
   factory GlossyButton.green({
@@ -91,8 +88,8 @@ class GlossyButton extends StatefulWidget {
     enabled: enabled,
     silent: silent,
     onTapSound: onTapSound,
-    gradientColors: const [Color(0xFF55E066), Color(0xFF1FB33A)],
-    lipColor: const Color(0xFF127524),
+    gradientColors: const [AppPalette.ctaGreenTop, AppPalette.ctaGreenBot],
+    lipColor: AppPalette.ctaGreenLip,
   );
 
   factory GlossyButton.danger({
@@ -124,8 +121,41 @@ class GlossyButton extends StatefulWidget {
     enabled: enabled,
     silent: silent,
     onTapSound: onTapSound,
-    gradientColors: const [Color(colorDanger), Color(colorDangerDeep)],
-    lipColor: const Color(0xFF8C1414),
+    gradientColors: const [AppPalette.ctaRedTop, AppPalette.ctaRedBot],
+    lipColor: AppPalette.ctaRedLip,
+  );
+
+  factory GlossyButton.steel({
+    required String label,
+    Key? key,
+    VoidCallback? onPressed,
+    Widget? leading,
+    Widget? trailing,
+    ValueChanged<bool>? onHover,
+    VoidCallback? onDisabledTap,
+    double minHeight = 48,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 20,
+      vertical: 10,
+    ),
+    bool enabled = true,
+    bool silent = false,
+    VoidCallback? onTapSound,
+  }) => GlossyButton(
+    key: key,
+    label: label,
+    onPressed: onPressed,
+    leading: leading,
+    trailing: trailing,
+    onHover: onHover,
+    onDisabledTap: onDisabledTap,
+    minHeight: minHeight,
+    padding: padding,
+    enabled: enabled,
+    silent: silent,
+    onTapSound: onTapSound,
+    gradientColors: const [AppPalette.lockedTop, AppPalette.lockedBot],
+    lipColor: AppPalette.lockedLip,
   );
 
   factory GlossyButton.charge({
@@ -136,8 +166,8 @@ class GlossyButton extends StatefulWidget {
     VoidCallback? onDisabledTap,
     double minHeight = 48,
     EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
-      horizontal: 20,
-      vertical: 10,
+      horizontal: 12,
+      vertical: 8,
     ),
     bool enabled = true,
     bool silent = false,
@@ -153,6 +183,9 @@ class GlossyButton extends StatefulWidget {
     enabled: enabled,
     silent: silent,
     onTapSound: onTapSound,
+    gradientColors: const [AppPalette.chargeTop, AppPalette.chargeBot],
+    lipColor: AppPalette.chargeLip,
+    fontSize: 15,
   );
 
   /// Wire once in app bootstrap so every GlossyButton and GlossyIconButton
@@ -192,13 +225,13 @@ class _GlossyButtonState extends State<GlossyButton> {
   Widget build(BuildContext context) {
     final faceColors = _enabled
         ? widget.gradientColors
-        : const [Color(0xFF5D6E8C), Color(0xFF3E4C66)];
+        : const [AppPalette.lockedTop, AppPalette.lockedBot];
     final lip = _enabled
         ? (widget.lipColor ??
-              Color.lerp(faceColors.last, const Color(0xFF000000), 0.36)!)
-        : const Color(0xFF273145);
-    final drop = _pressed && _enabled ? 3.0 : 0.0;
-    final lipHeight = _pressed && _enabled ? 1.5 : 4.5;
+              Color.lerp(faceColors.last, AppPalette.ink, 0.42)!)
+        : AppPalette.lockedLip;
+    final drop = _pressed && _enabled ? 2.5 : 0.0;
+    final lipHeight = _pressed && _enabled ? 1.5 : 4.0;
     final scale = _hovered && _enabled && !_pressed ? 1.03 : 1.0;
 
     return MouseRegion(
@@ -223,18 +256,18 @@ class _GlossyButtonState extends State<GlossyButton> {
             decoration: BoxDecoration(
               color: lip,
               borderRadius: BorderRadius.circular(widget.borderRadius),
-              border: Border.all(color: const Color(colorInk), width: 2.5),
+              border: Border.all(color: AppPalette.ink, width: 2.6),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0x7A060A14),
-                  offset: Offset(0, _pressed && _enabled ? 1 : 4),
-                  blurRadius: _pressed && _enabled ? 2 : 6,
+                  color: const Color(0x99060A14),
+                  offset: Offset(0, _pressed && _enabled ? 1 : 3.5),
+                  blurRadius: 0,
                 ),
               ],
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: widget.minHeight < 42.0 ? 42.0 : widget.minHeight,
+                minHeight: widget.minHeight < 40.0 ? 40.0 : widget.minHeight,
               ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -248,8 +281,8 @@ class _GlossyButtonState extends State<GlossyButton> {
                   ),
                   border: Border.all(
                     color: _enabled
-                        ? const Color(0x45FFFFFF)
-                        : const Color(0x22FFFFFF),
+                        ? const Color(0x55FFFFFF)
+                        : const Color(0x28FFFFFF),
                     width: 1.2,
                   ),
                 ),
@@ -257,23 +290,17 @@ class _GlossyButtonState extends State<GlossyButton> {
                   alignment: Alignment.center,
                   children: [
                     Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
+                      top: 2,
+                      left: 5,
+                      right: 5,
                       child: Container(
-                        height: 18,
-                        margin: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                        height: 6,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(
-                              (widget.borderRadius - 4).clamp(4.0, 30.0),
-                            ),
-                            bottom: const Radius.circular(12),
-                          ),
+                          borderRadius: BorderRadius.circular(8),
                           gradient: const LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Color(0x5AFFFFFF), Color(0x0AFFFFFF)],
+                            colors: [Color(0x70FFFFFF), Color(0x14FFFFFF)],
                           ),
                         ),
                       ),
@@ -297,8 +324,8 @@ class _GlossyButtonState extends State<GlossyButton> {
                                 strokeWidth: 2.8,
                                 fillColor: _enabled
                                     ? widget.labelColor
-                                    : const Color(0xFFD0DEF5),
-                                maxLines: 1,
+                                    : AppPalette.textSecondary,
+                                maxLines: 2,
                               ),
                             ),
                           ),
@@ -364,13 +391,33 @@ class GlossyIconButton extends StatefulWidget {
     this.size = 44,
     this.enabled = true,
     this.gradientColors = const [
-      Color(colorPrimaryBlue),
-      Color(colorPrimaryBlueDeep),
+      AppPalette.ctaBlueTop,
+      AppPalette.ctaBlueBot,
     ],
     this.lipColor,
+    this.ringColor,
     this.silent = false,
     this.onTapSound,
   });
+
+  /// Circular crimson X button framed in brushed steel, matching ML modals.
+  factory GlossyIconButton.close({
+    Key? key,
+    required VoidCallback? onPressed,
+    String tooltip = 'Close',
+    double size = 42,
+    bool silent = false,
+  }) => GlossyIconButton(
+    key: key,
+    icon: const Icon(Icons.close_rounded, color: AppPalette.textPrimary),
+    tooltip: tooltip,
+    size: size,
+    silent: silent,
+    gradientColors: const [AppPalette.ctaRedTop, AppPalette.ctaRedBot],
+    lipColor: AppPalette.ctaRedLip,
+    ringColor: AppPalette.glassRim,
+    onPressed: onPressed,
+  );
 
   final Widget icon;
   final VoidCallback? onPressed;
@@ -381,6 +428,7 @@ class GlossyIconButton extends StatefulWidget {
   final bool enabled;
   final List<Color> gradientColors;
   final Color? lipColor;
+  final Color? ringColor;
   final bool silent;
   final VoidCallback? onTapSound;
 
@@ -399,11 +447,74 @@ class _GlossyIconButtonState extends State<GlossyIconButton> {
     final size = widget.size < 40.0 ? 40.0 : widget.size;
     final faceColors = _enabled
         ? widget.gradientColors
-        : const [Color(0xFF5D6E8C), Color(0xFF3E4C66)];
+        : const [AppPalette.lockedTop, AppPalette.lockedBot];
     final lip = _enabled
         ? (widget.lipColor ??
-              Color.lerp(faceColors.last, const Color(0xFF000000), 0.36)!)
-        : const Color(0xFF273145);
+              Color.lerp(faceColors.last, AppPalette.ink, 0.42)!)
+        : AppPalette.lockedLip;
+
+    final inner = Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.only(bottom: _pressed && _enabled ? 1.0 : 3.0),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: lip,
+        border: Border.all(color: AppPalette.ink, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x99060A14),
+            offset: Offset(0, 3),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: faceColors,
+          ),
+          border: Border.all(color: const Color(0x55FFFFFF)),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              top: 3,
+              left: 7,
+              right: 7,
+              child: Container(
+                height: size * 0.2,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(size),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x70FFFFFF), Color(0x10FFFFFF)],
+                  ),
+                ),
+              ),
+            ),
+            widget.icon,
+          ],
+        ),
+      ),
+    );
+
+    final framed = widget.ringColor == null
+        ? inner
+        : Container(
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: widget.ringColor,
+              border: Border.all(color: AppPalette.ink, width: 2),
+            ),
+            child: inner,
+          );
 
     final btn = MouseRegion(
       cursor: _enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -423,56 +534,7 @@ class _GlossyIconButtonState extends State<GlossyIconButton> {
           scale: _pressed && _enabled
               ? 0.94
               : (_hovered && _enabled ? 1.05 : 1.0),
-          child: Container(
-            width: size,
-            height: size,
-            padding: EdgeInsets.only(bottom: _pressed && _enabled ? 1.0 : 3.5),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: lip,
-              border: Border.all(color: const Color(colorInk), width: 2.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x7A060A14),
-                  offset: Offset(0, 3),
-                  blurRadius: 4,
-                ),
-              ],
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: faceColors,
-                ),
-                border: Border.all(color: const Color(0x45FFFFFF)),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned(
-                    top: 3,
-                    left: 6,
-                    right: 6,
-                    child: Container(
-                      height: size * 0.22,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(size),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x66FFFFFF), Color(0x0AFFFFFF)],
-                        ),
-                      ),
-                    ),
-                  ),
-                  widget.icon,
-                ],
-              ),
-            ),
-          ),
+          child: framed,
         ),
       ),
     );

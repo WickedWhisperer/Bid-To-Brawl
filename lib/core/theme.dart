@@ -1,63 +1,77 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppPalette {
-  // Core Canvas & Surfaces (warm royal-indigo, never muddy black-gray)
-  static const Color backdrop = Color(0xFF0E1729);
-  static const Color ink = Color(0xFF09101F);
-  static const Color panelDeep = Color(0xFF14223D);
-  static const Color panelBase = Color(0xFF1D3158);
-  static const Color panelLift = Color(0xFF284375);
-  static const Color glassRim = Color(0xFF4F74B3);
+  // Core Canvas & Monster Legends Steel-Teal Chrome
+  static const Color backdrop = Color(0xFF0A1620);
+  static const Color ink = Color(0xFF0A1118);
+  static const Color panelDeep = Color(0xFF0E2B38);
+  static const Color panelBase = Color(0xFF154254);
+  static const Color panelLift = Color(0xFF1E5D75);
+  static const Color glassRim = Color(0xFF9EB5C0);
+
+  // Additional Monster Legends Surface Tokens
+  static const Color headerTealTop = Color(0xFF0F4056);
+  static const Color headerTealBot = Color(0xFF061E29);
+  static const Color insetWarmGrey = Color(0xFF7B8488);
+  static const Color dockTrayTop = Color(0xFFDFC89F);
+  static const Color dockTrayBot = Color(0xFFA88656);
+  static const Color sunburstInner = Color(0xFFFFD85E);
+  static const Color sunburstOuter = Color(0xFFE46B08);
 
   // Trim & High-Contrast Typography
-  static const Color gold = Color(0xFFF7C932);
+  static const Color gold = Color(0xFFFCD243);
   static const Color goldBright = Color(0xFFFFE47A);
-  static const Color goldDeep = Color(0xFFB57C00);
-  static const Color textPrimary = Color(0xFFFAFBFD);
-  static const Color textSecondary = Color(0xFFD0DEF5);
-  static const Color textMuted = Color(0xFF91A8CF);
-  static const Color textOnGold = Color(0xFF2B1B00);
+  static const Color goldDeep = Color(0xFFA66B10);
+  static const Color textPrimary = Color(0xFFFFFFFF);
+  static const Color textSecondary = Color(0xFFD6E6EE);
+  static const Color textMuted = Color(0xFF9BB4C2);
+  static const Color textOnGold = Color(0xFF2B1800);
 
-  // Action Buttons (face top -> face bottom -> 3D bottom lip)
-  static const Color ctaGreenTop = Color(0xFF55E066);
-  static const Color ctaGreenBot = Color(0xFF1FB33A);
-  static const Color ctaGreenLip = Color(0xFF127524);
+  // Semantic Action Buttons (face top -> face bottom -> zero-blur bottom lip)
+  static const Color ctaGreenTop = Color(0xFF6CE048);
+  static const Color ctaGreenBot = Color(0xFF25921E);
+  static const Color ctaGreenLip = Color(0xFF124F0E);
 
-  static const Color ctaGoldTop = Color(0xFFFFDB4D);
-  static const Color ctaGoldBot = Color(0xFFF2A600);
-  static const Color ctaGoldLip = Color(0xFFA66600);
+  static const Color ctaGoldTop = Color(0xFFFFE156);
+  static const Color ctaGoldBot = Color(0xFFE58E00);
+  static const Color ctaGoldLip = Color(0xFF965100);
 
-  static const Color ctaBlueTop = Color(0xFF4EB7FF);
-  static const Color ctaBlueBot = Color(0xFF1A7AD9);
-  static const Color ctaBlueLip = Color(0xFF0E4D91);
+  static const Color ctaBlueTop = Color(0xFF4BC1FF);
+  static const Color ctaBlueBot = Color(0xFF0F68AC);
+  static const Color ctaBlueLip = Color(0xFF083A63);
 
-  static const Color ctaRedTop = Color(0xFFFF6961);
-  static const Color ctaRedBot = Color(0xFFD92B2B);
-  static const Color ctaRedLip = Color(0xFF8C1414);
+  static const Color ctaRedTop = Color(0xFFF74E42);
+  static const Color ctaRedBot = Color(0xFFB71915);
+  static const Color ctaRedLip = Color(0xFF690B09);
 
-  static const Color lockedTop = Color(0xFF5D6E8C);
-  static const Color lockedBot = Color(0xFF3E4C66);
-  static const Color lockedLip = Color(0xFF273145);
+  static const Color lockedTop = Color(0xFF6D7C87);
+  static const Color lockedBot = Color(0xFF39444D);
+  static const Color lockedLip = Color(0xFF1C2329);
+
+  // Dedicated CHARGE Battery Card
+  static const Color chargeTop = Color(0xFFD6F3FF);
+  static const Color chargeBot = Color(0xFF63C1EA);
+  static const Color chargeLip = Color(0xFF0D5D88);
 
   // Combat Status Bars & Feedback
-  static const Color hpHigh = Color(0xFF3BE34F);
-  static const Color hpMid = Color(0xFFFFC107); // 25-50%
-  static const Color hpLow = Color(0xFFFF4242);
-  static const Color hpEnemy = Color(0xFFF04848);
-  static const Color stamina = Color(0xFF28D7F7);
+  static const Color hpHigh = Color(0xFF55C932);
+  static const Color hpMid = Color(0xFFFFC107);
+  static const Color hpLow = Color(0xFFF03737);
+  static const Color hpEnemy = Color(0xFFF03737);
+  static const Color stamina = Color(0xFF36BDFF);
   static const Color shield = Color(0xFF8EEAFF);
   static const Color dmgNormal = Color(0xFFFFFFFF);
-  static const Color dmgWeak = Color(0xFFFFE042);
-  static const Color dmgResist = Color(0xFFB3C2DB);
-  static const Color healPop = Color(0xFF59FF7D);
+  static const Color dmgWeak = Color(0xFFFFE156);
+  static const Color dmgResist = Color(0xFFB0BEC5);
+  static const Color healPop = Color(0xFF6CE048);
   static const Color critGlow = Color(0xFFFF7A18);
 
-  // Elements
-  static const Color elFire = Color(0xFFFF6B1A);
-  static const Color elWater = Color(0xFF22A6F2);
-  static const Color elNature = Color(0xFF3CC74B);
-  static const Color elLight = Color(0xFFFFCE2E);
-  static const Color elDark = Color(0xFF8B4CE6);
+  // Monster Legends Element Tile Accents
+  static const Color elFire = Color(0xFFF2432F);
+  static const Color elWater = Color(0xFF2BA6F7);
+  static const Color elNature = Color(0xFF5BBF38);
+  static const Color elLight = Color(0xFFEDE3C2);
+  static const Color elDark = Color(0xFF4E4959);
   static const Color elSpecial = Color(0xFFEC4899);
 }
 
@@ -79,7 +93,7 @@ class GameTextStyles {
 
   TextStyle get body => const TextStyle(
     fontFamily: AppFonts.body,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     color: AppPalette.textSecondary,
     decoration: TextDecoration.none,
     height: 1.32,
@@ -90,7 +104,7 @@ class GameTextStyles {
   TextStyle get stat => display.copyWith(fontSize: 14, height: 1.0);
   TextStyle get caption => body.copyWith(
     fontSize: 11.5,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
     color: AppPalette.textMuted,
   );
 }
@@ -146,7 +160,7 @@ ThemeData buildGameTheme() {
     bodyLarge: TextStyle(
       fontFamily: AppFonts.body,
       fontSize: 14,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       color: AppPalette.textSecondary,
       decoration: TextDecoration.none,
       height: 1.35,
@@ -154,7 +168,7 @@ ThemeData buildGameTheme() {
     bodyMedium: TextStyle(
       fontFamily: AppFonts.body,
       fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       color: AppPalette.textSecondary,
       decoration: TextDecoration.none,
       height: 1.35,
@@ -162,7 +176,7 @@ ThemeData buildGameTheme() {
     bodySmall: TextStyle(
       fontFamily: AppFonts.body,
       fontSize: 11.5,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w800,
       color: AppPalette.textMuted,
       decoration: TextDecoration.none,
     ),
@@ -199,7 +213,7 @@ ThemeData buildGameTheme() {
       ),
     ),
     dividerTheme: const DividerThemeData(
-      color: Color(0x404F74B3),
+      color: Color(0x459EB5C0),
       thickness: 1.2,
     ),
     iconTheme: const IconThemeData(color: AppPalette.textPrimary),

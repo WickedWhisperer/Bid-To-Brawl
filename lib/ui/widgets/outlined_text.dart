@@ -1,22 +1,22 @@
-import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/core/theme.dart';
 import 'package:flutter/widgets.dart';
 
-/// Bold, ink-outlined display text for game headers and combat feedback.
+/// Bold, ink-outlined display text for Monster Legends-style headers,
+/// buttons, and combat feedback.
 class OutlinedText extends StatelessWidget {
   const OutlinedText({
     super.key,
     required this.text,
     required this.fontSize,
-    this.fillColor = const Color(0xFFFFFFFF),
-    this.strokeColor = const Color(colorInk),
-    this.strokeWidth = 3.5,
+    this.fillColor = AppPalette.textPrimary,
+    this.strokeColor = AppPalette.ink,
+    this.strokeWidth = 3.2,
     this.fontWeight,
     this.textAlign = TextAlign.center,
     this.maxLines,
     this.overflow = TextOverflow.ellipsis,
     this.letterSpacing = 0.3,
-    this.shadowOffset = const Offset(0, 2),
+    this.shadowOffset = const Offset(0, 1.5),
   });
 
   final String text;
@@ -42,7 +42,7 @@ class OutlinedText extends StatelessWidget {
     );
     final shadow = shadowOffset == null
         ? null
-        : [Shadow(color: strokeColor, offset: shadowOffset!, blurRadius: 0)];
+        : [Shadow(color: strokeColor, offset: shadowOffset!)];
     return Stack(
       children: [
         Text(

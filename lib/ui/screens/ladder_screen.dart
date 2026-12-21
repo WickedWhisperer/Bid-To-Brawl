@@ -117,9 +117,9 @@ class _LadderScreenState extends State<LadderScreen>
       height: compact ? 52 : 62,
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14),
       decoration: const BoxDecoration(
-        color: Color(0xCC14223D),
+        color: AppPalette.headerTealBot,
         border: Border(
-          bottom: BorderSide(color: AppPalette.glassRim, width: 1.4),
+          bottom: BorderSide(color: AppPalette.gold, width: 2.0),
         ),
       ),
       child: Row(
@@ -445,7 +445,7 @@ class _LadderScreenState extends State<LadderScreen>
             ),
             boxShadow: [
               const BoxShadow(
-                color: Color(0xAA09101F),
+                color: AppPalette.ink,
                 offset: Offset(0, 4),
                 blurRadius: 0,
               ),
@@ -582,7 +582,11 @@ class _LadderScreenState extends State<LadderScreen>
             width: 2.6,
           ),
           boxShadow: [
-            const BoxShadow(color: Color(0xAA09101F), offset: Offset(0, 4)),
+            const BoxShadow(
+              color: AppPalette.ink,
+              offset: Offset(0, 4),
+              blurRadius: 0,
+            ),
             BoxShadow(
               color: (run.hasAllKeys ? AppPalette.gold : AppPalette.elSpecial)
                   .withValues(alpha: run.hasAllKeys ? 0.58 : 0.30),
@@ -653,7 +657,7 @@ class _LadderScreenState extends State<LadderScreen>
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppPalette.gold, width: 2),
         boxShadow: const [
-          BoxShadow(color: Color(0x9909101F), blurRadius: 10),
+          BoxShadow(color: AppPalette.ink, offset: Offset(0, 3), blurRadius: 0),
         ],
       ),
       child: Wrap(
@@ -748,9 +752,9 @@ class _LadderScreenState extends State<LadderScreen>
         border: Border.all(color: AppPalette.gold, width: 2.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0xAA060A14),
-            blurRadius: 14,
-            offset: Offset(0, -2),
+            color: AppPalette.ink,
+            offset: Offset(0, -3),
+            blurRadius: 0,
           ),
         ],
       ),
@@ -1070,7 +1074,7 @@ class _LadderScreenState extends State<LadderScreen>
     var sfxVol = widget.settingsStore.sfxVol;
     return showDialog<void>(
       context: context,
-      barrierColor: const Color(0xA6060A14),
+      barrierColor: AppPalette.ink.withValues(alpha: 0.72),
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, refresh) => Dialog(
           backgroundColor: Colors.transparent,
@@ -1084,9 +1088,9 @@ class _LadderScreenState extends State<LadderScreen>
               border: Border.all(color: AppPalette.gold, width: 2.8),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0xCC060A14),
-                  blurRadius: 20,
-                  offset: Offset(0, 10),
+                  color: AppPalette.ink,
+                  offset: Offset(0, 6),
+                  blurRadius: 0,
                 ),
               ],
             ),
@@ -1259,7 +1263,6 @@ class _SkyPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Distant sunlit glow behind upper horizon
     final sunPos = Offset(size.width * 0.24, size.height * 0.22);
     canvas.drawCircle(
       sunPos,
@@ -1276,7 +1279,6 @@ class _SkyPainter extends CustomPainter {
             ),
     );
 
-    // Soft drifting cloud bands
     final cloudPaint = Paint()..color = const Color(0x40FFFFFF);
     final drift = math.sin(phase * math.pi * 2) * 18.0;
     for (var i = 0; i < 6; i++) {
@@ -1296,14 +1298,13 @@ class _SkyPainter extends CustomPainter {
       canvas.drawCircle(Offset(cx + rw * 0.18, cy - 10), 24, cloudPaint);
     }
 
-    // Subtle twilight mist along the lower edge behind the dock
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x0009101F), Color(0xAA0E1729)],
+          colors: [Color(0x000A1620), AppPalette.headerTealBot],
           stops: [0.64, 1.0],
         ).createShader(rect),
     );
@@ -1336,13 +1337,11 @@ class _MapPainter extends CustomPainter {
       size.height * gateCenter.dy,
     );
 
-    // Adventure trail: S1 -> S2 -> S3 -> Gate -> S4
     _drawTrail(canvas, pts[0], pts[1], -34, cleared.contains(0));
     _drawTrail(canvas, pts[1], pts[2], -30, cleared.contains(1));
     _drawTrail(canvas, pts[2], gate, -26, cleared.contains(2));
     _drawTrail(canvas, gate, pts[3], -22, hasAllKeys);
 
-    // 4 floating biome islands seated beneath each node
     _drawIsland(
       canvas,
       pts[0] + const Offset(0, 26),
@@ -1447,7 +1446,6 @@ class _MapPainter extends CustomPainter {
       );
     }
 
-    // Faceted underside rock cone
     final rockPath = Path()
       ..moveTo(c.dx - rx * 0.92, c.dy + 2)
       ..lineTo(c.dx - rx * 0.58, c.dy + depth * 0.72)
@@ -1495,7 +1493,6 @@ class _MapPainter extends CustomPainter {
       );
     }
 
-    // Thick rim slab + sunlit turf top
     final rimRect = Rect.fromCenter(
       center: c + const Offset(0, 5),
       width: rx * 2,
@@ -1512,7 +1509,6 @@ class _MapPainter extends CustomPainter {
     canvas.drawOval(topRect, Paint()..color = topColor);
     canvas.drawOval(topRect, inkStroke);
 
-    // Inner specular lip
     canvas.drawOval(
       Rect.fromCenter(
         center: c - const Offset(0, 2.5),

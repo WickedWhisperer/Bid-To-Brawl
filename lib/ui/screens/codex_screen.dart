@@ -55,6 +55,12 @@ class _CodexScreenState extends State<CodexScreen>
     ...widget.gameData.monstersById.values.where((m) => m.isBoss),
   ];
 
+  int get _totalMonsters => monsters.length;
+
+  int get _discoveredMonsters => widget.settingsStore.bossUnlocked
+      ? _totalMonsters
+      : monsters.where((m) => !m.isBoss).length;
+
   bool _isWinged(MonsterDef m) =>
       m.id.toLowerCase().contains('luxwing') ||
       m.name.toLowerCase().contains('luxwing');
@@ -74,7 +80,8 @@ class _CodexScreenState extends State<CodexScreen>
 
   @override
   Widget build(BuildContext context) {
-    final discovered = widget.settingsStore.bossUnlocked ? 7 : 6;
+    final discovered = _discoveredMonsters;
+    final total = _totalMonsters;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -90,7 +97,7 @@ class _CodexScreenState extends State<CodexScreen>
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFF1F3561),
+                AppPalette.headerTealTop,
                 AppPalette.backdrop,
                 AppPalette.ink,
               ],
@@ -103,7 +110,7 @@ class _CodexScreenState extends State<CodexScreen>
                 final compact = constraints.maxWidth < 850;
                 return Column(
                   children: [
-                    _topBar(compact, discovered),
+                    _topBar(compact, discovered, total),
                     Expanded(
                       child: _tab == 0
                           ? (compact
@@ -140,20 +147,20 @@ class _CodexScreenState extends State<CodexScreen>
     );
   }
 
-  Widget _topBar(bool compact, int discovered) => Container(
+  Widget _topBar(bool compact, int discovered, int total) => Container(
     height: compact ? 58 : 66,
     padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
     decoration: const BoxDecoration(
-      color: Color(0xCC14223D),
+      color: AppPalette.headerTealBot,
       border: Border(
-        bottom: BorderSide(color: AppPalette.glassRim, width: 1.4),
+        bottom: BorderSide(color: AppPalette.gold, width: 2.0),
       ),
     ),
     child: Row(
       children: [
         GlossyIconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: widget.onBack,
+          onPressed: _back,
           tooltip: 'Back',
         ),
         SizedBox(width: compact ? 8 : 12),
@@ -176,7 +183,7 @@ class _CodexScreenState extends State<CodexScreen>
         _tabButton('LEDGER', 1, compact),
         const Spacer(),
         _pill(
-          compact ? '$discovered/7' : '$discovered/7 DISCOVERED',
+          compact ? '$discovered/$total' : '$discovered/$total DISCOVERED',
           bg: AppPalette.ink,
           border: AppPalette.gold,
         ),
@@ -284,11 +291,7 @@ class _CodexScreenState extends State<CodexScreen>
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppPalette.gold, width: 2),
         boxShadow: const [
-          BoxShadow(
-            color: Color(0x88060A14),
-            blurRadius: 12,
-            offset: Offset(0, 5),
-          ),
+          BoxShadow(color: AppPalette.ink, offset: Offset(0, 4), blurRadius: 0),
         ],
       ),
       child: ListView.builder(
@@ -441,9 +444,9 @@ class _CodexScreenState extends State<CodexScreen>
               ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x99060A14),
-                  blurRadius: 16,
-                  offset: Offset(0, 6),
+                  color: AppPalette.ink,
+                  offset: Offset(0, 5),
+                  blurRadius: 0,
                 ),
               ],
             ),
@@ -1017,6 +1020,8 @@ class _CodexScreenState extends State<CodexScreen>
 
   Widget _ledger(bool compact) {
     final items = widget.gameData.itemsById.values.toList();
+    final discovered = _discoveredMonsters;
+    final total = _totalMonsters;
     final stats = [
       ('LADDER WINS', '${widget.settingsStore.ladderWins}', GameIconId.key),
       ('LOCAL PVP', '${widget.settingsStore.pvpPlayed}', GameIconId.gavel),
@@ -1027,7 +1032,7 @@ class _CodexScreenState extends State<CodexScreen>
       ),
       (
         'BESTIARIUM',
-        '${widget.settingsStore.bossUnlocked ? 7 : 6}/7',
+        '$discovered/$total',
         GameIconId.key,
       ),
     ];

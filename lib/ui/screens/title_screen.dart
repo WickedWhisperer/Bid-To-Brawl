@@ -44,9 +44,8 @@ class _TitleScreenState extends State<TitleScreen> {
   static const _secondaryLip = Color(0xFF1B2333);
 
   late final BidToBrawlGame _backdrop;
-  bool _muted = false;
-  double _preMuteMusic = 0;
-  double _preMuteSfx = 0;
+  double _preMuteMusic = 0.7;
+  double _preMuteSfx = 0.8;
 
   @override
   void initState() {
@@ -54,6 +53,12 @@ class _TitleScreenState extends State<TitleScreen> {
     _backdrop = BidToBrawlGame.idleBackdrop(
       previewMonsters: widget.gameData.playableMonsters,
     );
+    if (widget.settingsStore.musicVol > 0) {
+      _preMuteMusic = widget.settingsStore.musicVol;
+    }
+    if (widget.settingsStore.sfxVol > 0) {
+      _preMuteSfx = widget.settingsStore.sfxVol;
+    }
     unawaited(widget.audioService.playMusic(MusicTrack.menu));
   }
 
@@ -64,121 +69,117 @@ class _TitleScreenState extends State<TitleScreen> {
   }
 
   Future<void> _settings() {
-    var musicVol = _muted ? 0.0 : widget.settingsStore.musicVol;
-    var sfxVol = _muted ? 0.0 : widget.settingsStore.sfxVol;
+    var musicVol = widget.settingsStore.musicVol;
+    var sfxVol = widget.settingsStore.sfxVol;
     return showDialog<void>(
       context: context,
-      barrierColor: const Color(0xA6060A14),
+      barrierColor: AppPalette.ink.withValues(alpha: 0.72),
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 390),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppPalette.panelBase,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppPalette.gold, width: 2.8),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0xCC060A14),
-                  blurRadius: 20,
-                  offset: Offset(0, 10),
-                ),
-              ],
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const OutlinedText(
-                    text: 'SETTINGS',
-                    fontSize: 24,
-                    strokeWidth: 3,
-                    fillColor: AppPalette.goldBright,
-                    maxLines: 1,
-                  ),
-                  const SizedBox(height: 12),
-                  _volumeSlider('MUSIC', musicVol, (v) {
-                    refresh(() {
-                      musicVol = v;
-                      if (_muted && v > 0) {
-                        _muted = false;
-                        sfxVol = _preMuteSfx;
-                        unawaited(widget.audioService.setSfxVolume(sfxVol));
-                      }
-                    });
-                    unawaited(widget.audioService.setMusicVolume(v));
-                  }),
-                  _volumeSlider('SFX', sfxVol, (v) {
-                    refresh(() {
-                      sfxVol = v;
-                      if (_muted && v > 0) {
-                        _muted = false;
-                        musicVol = _preMuteMusic;
-                        unawaited(
-                          widget.audioService.setMusicVolume(musicVol),
-                        );
-                      }
-                    });
-                    unawaited(widget.audioService.setSfxVolume(v));
-                  }),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    title: Text(
-                      'Auction timer',
-                      style: gameTextStyles.body.copyWith(
-                        color: AppPalette.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    value: widget.settingsStore.auctionTimerEnabled,
-                    onChanged: (value) {
-                      unawaited(
-                        widget.settingsStore.setAuctionTimerEnabled(value),
-                      );
-                      refresh(() {});
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    title: Text(
-                      'Mute audio',
-                      style: gameTextStyles.body.copyWith(
-                        color: AppPalette.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    value: _muted,
-                    onChanged: (value) {
-                      refresh(() {
-                        if (value) {
-                          _preMuteMusic = musicVol;
-                          _preMuteSfx = sfxVol;
-                          musicVol = 0;
-                          sfxVol = 0;
-                        } else {
-                          musicVol = _preMuteMusic;
-                          sfxVol = _preMuteSfx;
-                        }
-                        _muted = value;
-                      });
-                      unawaited(widget.audioService.setMusicVolume(musicVol));
-                      unawaited(widget.audioService.setSfxVolume(sfxVol));
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  GlossyButton.gold(
-                    label: 'DONE',
-                    minHeight: 42,
-                    onPressed: () => Navigator.pop(dialogContext),
+        builder: (context, refresh) {
+          final isMuted = musicVol <= 0.001 && sfxVol <= 0.001;
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 390),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppPalette.panelBase,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppPalette.gold, width: 2.8),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppPalette.ink,
+                    offset: Offset(0, 6),
+                    blurRadius: 0,
                   ),
                 ],
               ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const OutlinedText(
+                      text: 'SETTINGS',
+                      fontSize: 24,
+                      strokeWidth: 3,
+                      fillColor: AppPalette.goldBright,
+                      maxLines: 1,
+                    ),
+                    const SizedBox(height: 12),
+                    _volumeSlider('MUSIC', musicVol, (v) {
+                      refresh(() {
+                        musicVol = v;
+                        if (v > 0) {
+                          _preMuteMusic = v;
+                        }
+                      });
+                      unawaited(widget.audioService.setMusicVolume(v));
+                    }),
+                    _volumeSlider('SFX', sfxVol, (v) {
+                      refresh(() {
+                        sfxVol = v;
+                        if (v > 0) {
+                          _preMuteSfx = v;
+                        }
+                      });
+                      unawaited(widget.audioService.setSfxVolume(v));
+                    }),
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      title: Text(
+                        'Auction timer',
+                        style: gameTextStyles.body.copyWith(
+                          color: AppPalette.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      value: widget.settingsStore.auctionTimerEnabled,
+                      onChanged: (value) {
+                        unawaited(
+                          widget.settingsStore.setAuctionTimerEnabled(value),
+                        );
+                        refresh(() {});
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      title: Text(
+                        'Mute audio',
+                        style: gameTextStyles.body.copyWith(
+                          color: AppPalette.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      value: isMuted,
+                      onChanged: (value) {
+                        refresh(() {
+                          if (value) {
+                            if (musicVol > 0) _preMuteMusic = musicVol;
+                            if (sfxVol > 0) _preMuteSfx = sfxVol;
+                            musicVol = 0;
+                            sfxVol = 0;
+                          } else {
+                            musicVol = _preMuteMusic > 0 ? _preMuteMusic : 0.7;
+                            sfxVol = _preMuteSfx > 0 ? _preMuteSfx : 0.8;
+                          }
+                        });
+                        unawaited(widget.audioService.setMusicVolume(musicVol));
+                        unawaited(widget.audioService.setSfxVolume(sfxVol));
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    GlossyButton.gold(
+                      label: 'DONE',
+                      minHeight: 42,
+                      onPressed: () => Navigator.pop(dialogContext),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -213,7 +214,7 @@ class _TitleScreenState extends State<TitleScreen> {
   Future<void> _newRun() async {
     final yes = await showDialog<bool>(
       context: context,
-      barrierColor: const Color(0xA6060A14),
+      barrierColor: AppPalette.ink.withValues(alpha: 0.72),
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -226,9 +227,9 @@ class _TitleScreenState extends State<TitleScreen> {
             border: Border.all(color: AppPalette.gold, width: 2.8),
             boxShadow: const [
               BoxShadow(
-                color: Color(0xCC060A14),
-                blurRadius: 20,
-                offset: Offset(0, 10),
+                color: AppPalette.ink,
+                offset: Offset(0, 6),
+                blurRadius: 0,
               ),
             ],
           ),
@@ -296,9 +297,9 @@ class _TitleScreenState extends State<TitleScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0x52091322),
-                Color(0x66091322),
-                Color(0xD809111F),
+                Color(0x440A1620),
+                Color(0x550A1620),
+                Color(0xD8061E29),
               ],
               stops: [0.0, 0.45, 1.0],
             ),
