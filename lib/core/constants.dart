@@ -17,14 +17,11 @@ abstract final class CombatLayout {
     (1055, 585, 1.04), // Front-bottom
   ];
 
-  // Sprite render height before slot scale (keeps all 7 silhouettes balanced)
-
   // Soft ground contact shadow anchored directly at feet (y = 0 local)
   static const double shadowWidthRatio = 0.72;
   static const double shadowHeightRatio = 0.16;
   static const double shadowOpacity = 0.45;
 
-  // HP/Stamina floating bar vertical offset ABOVE sprite top edge
 }
 
 abstract final class IdleMotion {
@@ -34,6 +31,10 @@ abstract final class IdleMotion {
   static const double scaleXAmp = 0.018;
   static const double bobPx = 2.5;
   static const double shadowScaleAmp = 0.06;
+  static const double flyingLiftPx = 14.0;
+  static const double flyingBobPx = 9.0;
+  static const double flyingScaleYAmp = 0.025;
+  static const double flyingScaleXAmp = 0.015;
 }
 
 abstract final class CombatTiming {
