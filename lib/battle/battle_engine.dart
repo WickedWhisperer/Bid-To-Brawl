@@ -55,10 +55,14 @@ final class BattleEngine {
     Map<String, int>? initialP1HpById,
     Random? random,
   }) {
-    final runes = activeRunes.map((i) => i.id).toSet();
-    final atkBonus = permAtkBonus + (runes.contains('strength_rune') ? .18 : 0);
-    final hpBonus = runes.contains('life_rune') ? .22 : 0;
-    final spdBonus = runes.contains('speed_rune') ? 15 : 0;
+    final runesById = <String, ItemDef>{
+      for (final rune in activeRunes)
+        if (rune.kind == ItemKind.rune) rune.id: rune,
+    };
+    double runeValue(String id) => runesById[id]?.value ?? 0;
+    final atkBonus = permAtkBonus + runeValue('strength_rune');
+    final hpBonus = runeValue('life_rune');
+    final spdBonus = runeValue('speed_rune').round();
     final units = <BattleUnit>[];
     for (var i = 0; i < p1TeamIds.length; i++) {
       final def = gameData.monstersById[p1TeamIds[i]]!;
@@ -76,10 +80,10 @@ final class BattleEngine {
         atk: (def.atk * (1 + atkBonus)).round(),
         spd: def.spd + spdBonus,
       );
-      if (runes.contains('aegis_rune')) {
+      if (runesById.containsKey('aegis_rune')) {
         unit.shield = min(
           DamageCalc.maxShieldFor(maxHp),
-          DamageCalc.calcShieldAmount(maxHp, .20),
+          DamageCalc.calcShieldAmount(maxHp, runeValue('aegis_rune')),
         );
         unit.shieldTurns = 3;
       }
