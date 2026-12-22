@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:bid_to_brawl/battle/battle_unit.dart';
+import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
@@ -120,11 +121,21 @@ class MonsterActor extends PositionComponent {
 
   double get _scaledVisualHeight => 195.0 * actorScale;
 
+  bool get needsAnchorUpdates =>
+      _anim != _AnimKind.none || (_isFlying && !isDefeated);
+
   Vector2 get footAnchor => absolutePosition.clone();
-  Vector2 get centerAnchor =>
-      absolutePosition + Vector2(0, -_scaledVisualHeight * 0.50);
-  Vector2 get headAnchor =>
-      absolutePosition + Vector2(0, -_scaledVisualHeight * 0.98);
+
+  Vector2 _visualAnchor(double heightFactor) {
+    final localY = -_scaledVisualHeight * heightFactor * _poseScaleY;
+    final sinRotation = math.sin(_poseRotate);
+    final cosRotation = math.cos(_poseRotate);
+    return absolutePosition +
+        Vector2(-localY * sinRotation, _hoverOffset + localY * cosRotation);
+  }
+
+  Vector2 get centerAnchor => _visualAnchor(0.50);
+  Vector2 get headAnchor => _visualAnchor(0.98);
 
   static Color? parseTint(String? value) {
     if (value == null) {
@@ -206,8 +217,15 @@ class MonsterActor extends PositionComponent {
     }
   }
 
-  Future<void> _startAnim(_AnimKind kind) {
+  Future<void> _startAnim(_AnimKind kind, {VoidCallback? onImpact}) {
     _completeAnim();
+    position.setFrom(homePosition);
+    _poseScaleX = 1;
+    _poseScaleY = 1;
+    _poseRotate = 0;
+    _hoverOffset = 0;
+    _impactFired = false;
+    _onImpact = onImpact;
     final c = Completer<void>();
     _anim = kind;
     _animElapsed = 0;
@@ -223,7 +241,7 @@ class MonsterActor extends PositionComponent {
 
     if (_hurtFlash > 0) {
       _hurtFlash = math.max(0.0, _hurtFlash - d);
-      flashStrength = (_hurtFlash / 0.14).clamp(0.0, 1.0);
+      flashStrength = (_hurtFlash / CombatTiming.impactFlashSec).clamp(0.0, 1.0);
     } else {
       flashStrength = 0;
     }
@@ -233,16 +251,19 @@ class MonsterActor extends PositionComponent {
     }
 
     // Idle breathing / floating pose (Monster Legends style: feet stay glued!).
-    final breath = math.sin(_time * (2 * math.pi / 1.95) + _phase);
+    final breath = math.sin(
+      _time * (2 * math.pi / IdleMotion.breathPeriodSec) + _phase,
+    );
     if (_isFlying && !isDefeated) {
-      _hoverOffset = -14.0 + math.sin(_time * 2.8 + _phase) * 9.0;
-      _poseScaleY = 1.0 + breath * 0.025;
-      _poseScaleX = 1.0 - breath * 0.015;
+      _hoverOffset = -IdleMotion.flyingLiftPx +
+          math.sin(_time * 2.8 + _phase) * IdleMotion.flyingBobPx;
+      _poseScaleY = 1.0 + breath * IdleMotion.flyingScaleYAmp;
+      _poseScaleX = 1.0 - breath * IdleMotion.flyingScaleXAmp;
       _poseRotate = math.sin(_time * 1.9 + _phase) * 0.025 * facingSign;
     } else {
       _hoverOffset = 0.0;
-      _poseScaleY = 1.0 + breath * 0.032;
-      _poseScaleX = 1.0 - breath * 0.018;
+      _poseScaleY = 1.0 + breath * IdleMotion.scaleYAmp;
+      _poseScaleX = 1.0 - breath * IdleMotion.scaleXAmp;
       _poseRotate = math.sin(_time * 1.45 + _phase) * 0.012 * facingSign;
     }
 
@@ -260,10 +281,10 @@ class MonsterActor extends PositionComponent {
     switch (_anim) {
       case _AnimKind.lunge:
         // Wind-up (0.22s) -> Lunge (0.20s) -> Hitstop (0.14s) -> Return (0.30s)
-        const windUp = 0.22;
-        const lunge = 0.20;
-        const hold = 0.14;
-        const ret = 0.30;
+        const windUp = CombatTiming.windUpSec;
+        const lunge = CombatTiming.lungeSec;
+        const hold = CombatTiming.hitstopSec;
+        const ret = CombatTiming.returnSec;
         const t1 = windUp;
         const t2 = t1 + lunge;
         const t3 = t2 + hold;
@@ -305,7 +326,7 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.cast:
-        const total = 0.56;
+        const total = CombatTiming.castSec;
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final arc = math.sin(p * math.pi);
@@ -317,7 +338,7 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.hurt:
-        const total = 0.36;
+        const total = CombatTiming.recoilSec;
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final recoil = _easeOutCubic(1.0 - p);
@@ -334,7 +355,7 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.ko:
-        const total = 0.56;
+        const total = CombatTiming.koCollapseSec;
         _koProgress = (_animElapsed / total).clamp(0.0, 1.0);
         final p = _easeInOutSine(_koProgress);
         position.setFrom(
@@ -368,9 +389,7 @@ class MonsterActor extends PositionComponent {
     } else {
       _animTarget = _animStart + delta * 0.55;
     }
-    _impactFired = false;
-    _onImpact = onImpact;
-    return _startAnim(_AnimKind.lunge);
+    return _startAnim(_AnimKind.lunge, onImpact: onImpact);
   }
 
   Future<void> playCast({Color glowColor = const Color(0xFFFFD54F)}) {
