@@ -5,6 +5,7 @@ import 'package:bid_to_brawl/battle/ai_controller.dart';
 import 'package:bid_to_brawl/battle/battle_engine.dart';
 import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
+import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,6 +125,26 @@ void main() {
     final events = e.submitAction(action);
     expect(actor.stamina, 50);
     expect(events.whereType<UnitRecharged>().length, 1);
+  });
+
+  test('Strength Rune is applied exactly once in a ladder battle', () {
+    final state = RunState();
+    final strength = data.getItem('strength_rune');
+    state.applyRune(strength);
+
+    final engine = BattleEngine.forLadderStage(
+      gameData: data,
+      stage: data.getStage(0),
+      p1TeamIds: ['pyroclaw'],
+      rivalDraftedIds: [],
+      activeRunes: state.activeRunes,
+      permAtkBonus: state.permAtkBonus,
+      random: Random(7),
+    );
+
+    final unit = engine.team0Units.single;
+    expect(state.permAtkBonus, 0);
+    expect(unit.atk, (unit.monsterDef.atk * 1.18).round());
   });
 
   test('local PvP has symmetric base stats and independent runes', () {
