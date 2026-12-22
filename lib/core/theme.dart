@@ -1,17 +1,18 @@
+import 'package:bid_to_brawl/core/palette.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppPalette {
-  // Core Canvas & Monster Legends Steel-Teal Chrome
-  static const Color backdrop = Color(0xFF0A1620);
-  static const Color ink = Color(0xFF0A1118);
-  static const Color panelDeep = Color(0xFF0E2B38);
-  static const Color panelBase = Color(0xFF154254);
-  static const Color panelLift = Color(0xFF1E5D75);
-  static const Color glassRim = Color(0xFF9EB5C0);
+  // Core Canvas & Royal-Indigo Chrome
+  static const Color backdrop = Color(GamePalette.backdrop);
+  static const Color ink = Color(GamePalette.ink);
+  static const Color panelDeep = Color(GamePalette.frameDeep);
+  static const Color panelBase = Color(GamePalette.frame);
+  static const Color panelLift = Color(GamePalette.frameLift);
+  static const Color glassRim = Color(GamePalette.goldRim);
 
-  // Additional Monster Legends Surface Tokens
-  static const Color headerTealTop = Color(0xFF0F4056);
-  static const Color headerTealBot = Color(0xFF061E29);
+  // Additional Game Surface Tokens
+  static const Color headerTealTop = Color(GamePalette.frame);
+  static const Color headerTealBot = Color(GamePalette.frameDeep);
   static const Color insetWarmGrey = Color(0xFF7B8488);
   static const Color dockTrayTop = Color(0xFFDFC89F);
   static const Color dockTrayBot = Color(0xFFA88656);
@@ -19,29 +20,29 @@ abstract final class AppPalette {
   static const Color sunburstOuter = Color(0xFFE46B08);
 
   // Trim & High-Contrast Typography
-  static const Color gold = Color(0xFFFCD243);
-  static const Color goldBright = Color(0xFFFFE47A);
-  static const Color goldDeep = Color(0xFFA66B10);
+  static const Color gold = Color(GamePalette.gold);
+  static const Color goldBright = Color(0xFFFFE88A);
+  static const Color goldDeep = Color(GamePalette.goldDeep);
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFFD6E6EE);
   static const Color textMuted = Color(0xFF9BB4C2);
   static const Color textOnGold = Color(0xFF2B1800);
 
   // Semantic Action Buttons (face top -> face bottom -> zero-blur bottom lip)
-  static const Color ctaGreenTop = Color(0xFF6CE048);
-  static const Color ctaGreenBot = Color(0xFF25921E);
+  static const Color ctaGreenTop = Color(GamePalette.green);
+  static const Color ctaGreenBot = Color(GamePalette.greenDeep);
   static const Color ctaGreenLip = Color(0xFF124F0E);
 
   static const Color ctaGoldTop = Color(0xFFFFE156);
   static const Color ctaGoldBot = Color(0xFFE58E00);
   static const Color ctaGoldLip = Color(0xFF965100);
 
-  static const Color ctaBlueTop = Color(0xFF4BC1FF);
-  static const Color ctaBlueBot = Color(0xFF0F68AC);
+  static const Color ctaBlueTop = Color(GamePalette.blue);
+  static const Color ctaBlueBot = Color(GamePalette.blueDeep);
   static const Color ctaBlueLip = Color(0xFF083A63);
 
-  static const Color ctaRedTop = Color(0xFFF74E42);
-  static const Color ctaRedBot = Color(0xFFB71915);
+  static const Color ctaRedTop = Color(GamePalette.danger);
+  static const Color ctaRedBot = Color(GamePalette.dangerDeep);
   static const Color ctaRedLip = Color(0xFF690B09);
 
   static const Color lockedTop = Color(0xFF6D7C87);
@@ -66,12 +67,12 @@ abstract final class AppPalette {
   static const Color healPop = Color(0xFF6CE048);
   static const Color critGlow = Color(0xFFFF7A18);
 
-  // Monster Legends Element Tile Accents
-  static const Color elFire = Color(0xFFF2432F);
-  static const Color elWater = Color(0xFF2BA6F7);
-  static const Color elNature = Color(0xFF5BBF38);
-  static const Color elLight = Color(0xFFEDE3C2);
-  static const Color elDark = Color(0xFF4E4959);
+  // Element Tile Accents
+  static const Color elFire = Color(GamePalette.fire);
+  static const Color elWater = Color(GamePalette.water);
+  static const Color elNature = Color(GamePalette.nature);
+  static const Color elLight = Color(GamePalette.light);
+  static const Color elDark = Color(GamePalette.dark);
   static const Color elSpecial = Color(0xFFEC4899);
 }
 
