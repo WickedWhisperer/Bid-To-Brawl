@@ -33,16 +33,16 @@ _(Automated cloud builds run via GitHub Actions on every push to `main` and publ
 
 - **Framework:** Flutter `3.50.x` (landscape `1280×720` virtual canvas, edge-to-edge scaling for `16:9` and `20:9` screens)
 - **Game Engine:** Flame (arena rendering, 6 procedural animations per unit, particles, damage popups, tap hit-testing)
-- **Audio & UI:** `flame_audio`, `flutter_svg`, `flutter_animate`, `shared_preferences`
+- **Audio & UI:** `flame_audio`, `flutter_svg`, `flutter_animate`, `shared_preferences`; fonts and assets are bundled for offline use.
 - **Pure-Dart Simulation Core:** Zero Flutter/Flame imports inside `lib/battle/` and `lib/auction/`—both engines run standalone in `flutter test`.
 
 ```text
 lib/
 ├── auction/     # Pure-Dart AuctionEngine, AIBidder personalities, events
 ├── battle/      # Pure-Dart BattleEngine, DamageCalc, AIController, events
-├── core/        # Constants, theme, RunState, SettingsStore, AudioService
+├── core/        # Shared palette, constants, theme, RunState, settings and audio
 ├── data/        # Immutable models + GameData JSON repository
-├── game/        # BidToBrawlGame Flame orchestrator + visual components
+├── game/        # Flame orchestrator, battle formations, actors, VFX and painters
 └── ui/          # Screens, overlays (HUD, Guide, Result, Pause), glossy widgets
 assets/
 ├── audio/       # Music loops, stingers, and SFX (silent fallback if absent)
