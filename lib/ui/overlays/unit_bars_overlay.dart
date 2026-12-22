@@ -137,37 +137,31 @@ class UnitBarsOverlay extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: hpRatio.clamp(0, 1).toDouble(),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    hpColor,
-                                    hpColor.withValues(alpha: .75),
-                                  ],
+                          TweenAnimationBuilder<double>(
+                            tween: Tween<double>(
+                              begin: 0,
+                              end: hpRatio.clamp(0, 1).toDouble(),
+                            ),
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, value, _) => FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: value,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      hpColor,
+                                      hpColor.withValues(alpha: .75),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                          if (s.shield > 0)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: FractionallySizedBox(
-                                widthFactor: (s.shield / s.maxHp)
-                                    .clamp(0, 1)
-                                    .toDouble(),
-                                child: const ColoredBox(
-                                  color: Color(0xff29b6f6),
-                                ),
-                              ),
-                            ),
                           Center(
                             child: OutlinedText(
-                              text: s.shield > 0
-                                  ? '${s.hp}+${s.shield}'
-                                  : '${s.hp}/${s.maxHp}',
+                              text: '${s.hp}/${s.maxHp}',
                               fontSize: 10,
                               strokeWidth: 2,
                             ),
@@ -186,6 +180,29 @@ class UnitBarsOverlay extends StatelessWidget {
                   ),
                 ],
               ),
+              if (s.shield > 0) ...[
+                const SizedBox(height: 2),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: Container(
+                    height: 4,
+                    color: const Color(colorInk),
+                    alignment: Alignment.centerLeft,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        begin: 0,
+                        end: (s.shield / s.maxHp).clamp(0, 1).toDouble(),
+                      ),
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) => FractionallySizedBox(
+                        widthFactor: value,
+                        child: const ColoredBox(color: Color(0xff29b6f6)),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 2),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
@@ -193,14 +210,20 @@ class UnitBarsOverlay extends StatelessWidget {
                   height: 5,
                   color: const Color(colorInk),
                   alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: (s.stamina / s.maxStamina)
-                        .clamp(0, 1)
-                        .toDouble(),
-                    child: const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xff29b6f6), Color(0xff0277bd)],
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: 0,
+                      end: (s.stamina / s.maxStamina).clamp(0, 1).toDouble(),
+                    ),
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => FractionallySizedBox(
+                      widthFactor: value,
+                      child: const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xff29b6f6), Color(0xff0277bd)],
+                          ),
                         ),
                       ),
                     ),
