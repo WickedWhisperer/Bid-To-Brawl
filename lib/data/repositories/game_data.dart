@@ -120,6 +120,40 @@ final class GameData {
     required Map<String, ItemDef> itemsById,
     required List<StageDef> stages,
   }) {
+    final playable = monstersById.values.where((monster) => monster.isPlayable).toList();
+    final bosses = monstersById.values.where((monster) => monster.isBoss).toList();
+    if (playable.length != 6) {
+      throw FormatException('Expected exactly six playable monsters; found ${playable.length}.');
+    }
+    if (bosses.length != 1 || bosses.single.isPlayable) {
+      throw const FormatException('Expected exactly one non-playable final boss.');
+    }
+
+    for (final monster in monstersById.values) {
+      if (monster.hp <= 0 || monster.atk <= 0 || monster.spd <= 0 ||
+          monster.stam <= 0) {
+        throw FormatException('Monster "${monster.id}" has non-positive base stats.');
+      }
+      if (monster.moveIds.toSet().length != monster.moveIds.length) {
+        throw FormatException('Monster "${monster.id}" contains duplicate move IDs.');
+      }
+    }
+
+    for (final move in movesById.values) {
+      if (move.powerMult < 0 || move.staminaCost < 0 || move.cooldown < 0 ||
+          move.statusChance < 0 || move.statusChance > 1 ||
+          move.statusDuration < 0 || move.healPercent < 0 ||
+          move.shieldPercent < 0 || move.staminaRestore < 0) {
+        throw FormatException('Move "${move.id}" contains an invalid combat value.');
+      }
+    }
+
+    for (final item in itemsById.values) {
+      if (item.startBid < 0 || item.aiMaxCap < item.startBid || item.value < 0) {
+        throw FormatException('Item "${item.id}" contains an invalid auction value.');
+      }
+    }
+
     for (final attacker in ElementType.values) {
       final defenders = chart[attacker];
       if (defenders == null) {
@@ -144,8 +178,19 @@ final class GameData {
       }
     }
 
+    if (stages.length != 4) {
+      throw FormatException('Expected four ladder stages; found ${stages.length}.');
+    }
     final stageIndexes = <int>{};
-    for (final stage in stages) {
+    var bossStageCount = 0;
+    for (var i = 0; i < stages.length; i++) {
+      final stage = stages[i];
+      if (stage.isBossStage) {
+        bossStageCount++;
+        if (i != stages.length - 1) {
+          throw const FormatException('The boss stage must be the final ladder stage.');
+        }
+      }
       if (!stageIndexes.add(stage.index)) {
         throw FormatException('Duplicate ladder stage index ${stage.index}.');
       }
@@ -162,6 +207,9 @@ final class GameData {
           'Stage "${stage.name}" references missing key item "$keyId".',
         );
       }
+    }
+    if (bossStageCount != 1) {
+      throw FormatException('Expected exactly one final boss stage; found $bossStageCount.');
     }
   }
 
