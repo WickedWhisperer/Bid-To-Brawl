@@ -78,8 +78,9 @@ The project is no longer at the original scaffold/16-prompt stage. The repositor
 
 ### Known presentation/audio limitations to resolve
 
-- [ ] The combat SFX palette was previously too small and several semantic sounds shared fallback assets. In particular, the attack whoosh reused the AoE whoosh and Empower temporarily reused the shield sound.
-- [ ] New SFX have been collected locally by the project owner and placed in the assets audio folder, with some old sounds removed. **Those new files have not yet been pushed to the repository at the time of this update.** Do not guess filenames or write mappings until the pushed asset list is inspected.
+- [x] The new SFX library is now pushed under `assets/audio/sfx/`; the six music tracks are under `assets/audio/music/`. The old placeholder files were removed.
+- [x] Initial event-driven mapping is implemented in the audio integration branch: UI, bidding, gavel, attack variations, normal/weak/resisted impacts, fire/water spell impacts, AoE whoosh, recharge, burn, stun, shield and KO. The Empower event intentionally has no sound rather than reusing the shield cue.
+- [ ] The new files still need an in-game listening/mix review and source/licence confirmation. Do not mark Phase A complete until these checks and playback/lifecycle tests pass.
 - [ ] Static monster PNGs are still single poses. Current procedural movement improves weight and timing but cannot provide expressive frame-by-frame animation.
 - [ ] Formation and HUD geometry have regression coverage, but final visual checks on real 16:9 and 20:9 landscape devices are still required.
 - [ ] Existing VFX/audio may still feel generic or weak in context; judge them in the actual battle sequence, not only by filename.
@@ -92,15 +93,15 @@ Do these phases in order. Finish and verify each phase before starting unrelated
 
 ### Phase A — Integrate and finish the new combat SFX
 
-**Status:** Waiting for the owner's new audio files to be pushed; then ready to implement.
+**Status:** New files are pushed; initial semantic routing is implemented in PR preparation. Listening, licence confirmation, mix review and playback regression remain.
 
-- [ ] Inspect the exact pushed `assets/audio/` tree and identify file formats, durations, sample rates, duplicate/unused files and naming.
+- [x] Inspect the pushed `assets/audio/` tree and identify file formats and naming. A mix of MP3, OGG and WAV files is present; detailed duration/sample-rate and duplicate review remains.
 - [ ] Check each asset's source and licence; retain a small attribution/licence note for anything that requires it. Do not ship unclear or unlicensed recordings.
 - [ ] Listen to the actual files (or generate a preview/contact sheet where supported) and select only sounds that fit the game's stylised monster-battler tone. Do not select by filename alone.
-- [ ] Create a concise semantic SFX map for the events that already exist: light/heavy attack, attack/cast whoosh, impact/weak/resist, burn, stun, shield, empower, heal, recharge, hurt reaction, KO, victory, bid/pass/SOLD and UI feedback.
-- [ ] Replace temporary aliases/fallbacks with dedicated assets where good matches exist. Do not force a dedicated sound where the chosen pack has no suitable recording.
-- [ ] Route sounds from the existing battle/auction events; keep game rules independent of audio.
-- [ ] Sync whooshes to anticipation/launch and impacts to contact. For AoE, use one restrained shared cast/impact cue rather than stacking identical loud sounds on every target.
+- [x] Create the initial semantic SFX map for the existing events: UI feedback, bid/pass/SOLD, attack/cast whoosh, normal/weak/resist impact, fire/water impacts, burn, stun, shield, recharge and KO. Empower is intentionally silent until a suitable cue exists; heal/hurt remain under review.
+- [x] Replace the previous attack/AoE and empower/shield aliases. Do not force a dedicated sound where the chosen pack has no suitable recording.
+- [x] Route the selected sounds from the existing battle/auction events; keep game rules independent of audio.
+- [ ] Verify whooshes against anticipation/launch and impacts against contact in-game. AoE uses one shared impact cue rather than stacking identical loud sounds on every target.
 - [ ] Use only modest pitch/volume variation for repeated impacts; preserve recognisable sound identity.
 - [ ] Balance music, UI, auction and combat SFX independently. Avoid clipping, excessive overlap and sounds that obscure important cues.
 - [ ] Remove stale asset references and unused files; missing optional audio must still fail gracefully.
