@@ -67,9 +67,9 @@ abstract final class BattleFormation {
     final slotIndex = switch (count) {
       <= 1 => 1,
       2 => index + 1,
-      _ => index.clamp(0, slots.length - 1).toInt(),
+      _ => index.clamp(0, slots.length - 1),
     };
-    final safeIndex = slotIndex.clamp(0, slots.length - 1).toInt();
+    final safeIndex = slotIndex.clamp(0, slots.length - 1);
     final (x, y, scale) = slots[safeIndex];
     return (position: Vector2(x, y), scale: scale);
   }
