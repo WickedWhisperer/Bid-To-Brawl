@@ -61,6 +61,14 @@ void main() {
           greaterThan(MonsterMotionProfile.tank.hurtLiftPx));
     });
 
+    test('successive hits build readable but capped reaction strength', () {
+      expect(comboHurtStrength(1), 1.0);
+      expect(comboHurtStrength(2), greaterThan(comboHurtStrength(1)));
+      expect(comboHurtStrength(3), greaterThan(comboHurtStrength(2)));
+      expect(comboHurtStrength(4), 1.48);
+      expect(comboHurtStrength(8), 1.48);
+    });
+
     test('every roster member resolves to a valid family profile', () {
       const ids = [
         'pyroclaw', 'tideguard', 'briarhide',
