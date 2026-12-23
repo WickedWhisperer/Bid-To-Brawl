@@ -101,4 +101,45 @@ void main() {
       expect(action.bidAmount, lessThanOrEqualTo(engine.currentLot!.aiMaxCap!));
     }
   });
+
+  test('timeout advances the active bidder and settles a leading bid', () {
+    final engine = AuctionEngine.forPvpBonusLot(
+      allItems: items,
+      p1Gold: 1000,
+      p2Gold: 1000,
+      random: Random(4),
+    );
+    engine.startAuction();
+    final leadingBid = engine.currentLot!.startingBid;
+    engine.placeBid('p1', leadingBid);
+
+    final events = engine.handleTimeout();
+
+    expect(events.whereType<LotSold>(), hasLength(1));
+    expect(engine.isFinished, isTrue);
+    expect(engine.results.single.winnerId, 'p1');
+    expect(engine.bidder('p1').gold, 1000 - leadingBid);
+  });
+
+  test('unclaimed required key closes cleanly instead of soft-locking', () {
+    final key = items.firstWhere((item) => item.id == 'ember_key');
+    final engine = AuctionEngine.forKeyReauction(
+      keyItem: key,
+      playerGold: 0,
+      brokerGold: 1000,
+      random: Random(2),
+    );
+    engine.startAuction();
+
+    final firstPass = engine.pass('p1');
+    expect(firstPass.whereType<LotUnsold>(), isEmpty);
+    final finalPass = engine.pass('p2');
+
+    expect(finalPass.whereType<LotUnsold>(), hasLength(1));
+    expect(engine.isFinished, isTrue);
+    expect(engine.currentLot, isNull);
+    expect(engine.results.single.wasUnsold, isTrue);
+    expect(engine.summary.missedKeyIds, ['ember_key']);
+  });
+
 }

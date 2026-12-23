@@ -26,6 +26,8 @@ For most modern Android phones, download the **arm64-v8a APK**. The **armeabi-v7
 
 Pushing a version tag in the format `vX.Y.Z` triggers the GitHub Actions release workflow. The workflow runs analysis and tests, builds split Android APKs, and attaches the release APKs to the GitHub Release.
 
+**Signing status:** the current Android release build still uses the debug signing configuration. It is suitable for development and project testing, not a production Play Store release. Configure a private release keystore and CI secrets before public distribution. See [the Android release checklist](docs/RELEASE_CHECKLIST.md).
+
 ## Technology and architecture
 
 - **Flutter / Dart:** Application UI, screens, overlays, settings, and pure-Dart game rules.
