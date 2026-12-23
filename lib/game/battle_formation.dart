@@ -8,8 +8,7 @@ typedef FormationSlot = ({Vector2 position, double scale});
 /// The only source of truth for actor positions, perspective and depth scale.
 abstract final class BattleFormation {
   /// Maps a virtual arena point through the same cover transform as its
-  /// background, then into the contained Flame world. This keeps feet on the
-  /// painted floor on both 16:9 and extra-wide landscape screens.
+  /// background, then into the contained Flame world.
   static Vector2 adaptToViewport(
     Vector2 base, {
     required Vector2 viewportSize,
@@ -20,14 +19,14 @@ abstract final class BattleFormation {
       viewportSize.x / virtualWidth,
       viewportSize.y / virtualHeight,
     );
-    final backgroundOffsetY =
-        (viewportSize.y - virtualHeight * backgroundScale) / 2;
-    final worldOffsetY =
-        (viewportSize.y - virtualHeight * worldScale) / 2;
     final backgroundOffsetX =
         (viewportSize.x - virtualWidth * backgroundScale) / 2;
+    final backgroundOffsetY =
+        (viewportSize.y - virtualHeight * backgroundScale) / 2;
     final worldOffsetX =
         (viewportSize.x - (viewportSize.x / worldScale) * worldScale) / 2;
+    final worldOffsetY =
+        (viewportSize.y - virtualHeight * worldScale) / 2;
     final groundOffset = switch (backgroundId) {
       'dawn_meadow' => 16.0,
       'dusk_canyon' => 20.0,
@@ -36,7 +35,8 @@ abstract final class BattleFormation {
     };
 
     return Vector2(
-      (base.x * backgroundScale + backgroundOffsetX - worldOffsetX) /\n          worldScale,
+      (base.x * backgroundScale + backgroundOffsetX - worldOffsetX) /
+          worldScale,
       ((base.y + groundOffset) * backgroundScale +
               backgroundOffsetY -
               worldOffsetY) /
