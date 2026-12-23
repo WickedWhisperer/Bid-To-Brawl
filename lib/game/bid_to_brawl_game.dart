@@ -662,13 +662,16 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       _safePlaySfx(_impactSoundFor(d, element));
     }
     if (!willBeKnockedOut) {
-      if (playHurtSound) {
+      if (playHurtSound && !(d.absorbed > 0 && d.hpDamage == 0)) {
         _safePlaySfx(SfxId.monsterHurt);
       }
       unawaited(actor.playHurt(isHeavy: d.isWeak || isHeavyAttack));
     }
-    if (d.isWeak || d.rawDamage >= 120) {
-      triggerScreenShake();
+    if (d.isWeak || d.rawDamage >= 120 || isHeavyAttack) {
+      triggerScreenShake(
+        intensity: isHeavyAttack ? 8 : 6,
+        duration: isHeavyAttack ? .22 : .16,
+      );
     }
     onVisualStateDirty?.call(d.targetId);
   }
