@@ -42,6 +42,7 @@ class _CodexScreenState extends State<CodexScreen>
   int _tab = 0;
   int _selected = 0;
   int _move = 0;
+  int _ledgerSection = 0;
 
   late final AnimationController _breath = AnimationController(
     vsync: this,
@@ -883,7 +884,7 @@ class _CodexScreenState extends State<CodexScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 10),
           child: Text(
             'MOVE KIT',
             style: gameTextStyles.display.copyWith(
@@ -1025,32 +1026,24 @@ class _CodexScreenState extends State<CodexScreen>
     final stats = [
       ('LADDER WINS', '${widget.settingsStore.ladderWins}', GameIconId.key),
       ('LOCAL PVP', '${widget.settingsStore.pvpPlayed}', GameIconId.gavel),
-      (
-        'HIGHEST BID',
-        '${widget.settingsStore.highestBidPaid}G',
-        GameIconId.coin,
-      ),
-      (
-        'BESTIARIUM',
-        '$discovered/$total',
-        GameIconId.key,
-      ),
+      ('HIGHEST BID', '${widget.settingsStore.highestBidPaid}G', GameIconId.coin),
+      ('BESTIARIUM', '$discovered/$total', GameIconId.key),
     ];
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
           child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
+            spacing: 10,
+            runSpacing: 8,
             alignment: WrapAlignment.center,
             children: stats
                 .map(
                   (stat) => Container(
                     width: compact ? 150 : 194,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 9,
+                      horizontal: 12,
+                      vertical: 10,
                     ),
                     decoration: BoxDecoration(
                       color: AppPalette.panelBase,
@@ -1060,7 +1053,7 @@ class _CodexScreenState extends State<CodexScreen>
                     child: Row(
                       children: [
                         ElementBadge.icon(stat.$3, size: 28),
-                        const SizedBox(width: 9),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1093,14 +1086,54 @@ class _CodexScreenState extends State<CodexScreen>
                 .toList(),
           ),
         ),
+        if (compact)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+            child: Row(
+              children: [
+                for (final (index, label) in [
+                  (0, 'AUCTION LOG'),
+                  (1, 'VAULT REFERENCE'),
+                ]) ...[
+                  if (index > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _ledgerSection = index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(
+                          color: _ledgerSection == index
+                              ? AppPalette.headerTealBot
+                              : AppPalette.panelDeep,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: _ledgerSection == index
+                                ? AppPalette.gold
+                                : AppPalette.glassRim,
+                            width: _ledgerSection == index ? 2 : 1,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            label,
+                            style: gameTextStyles.display.copyWith(
+                              color: AppPalette.textPrimary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         Expanded(
           child: compact
-              ? Column(
-                  children: [
-                    Expanded(child: _logs()),
-                    Expanded(child: _items(items)),
-                  ],
-                )
+              ? (_ledgerSection == 0 ? _logs() : _items(items))
               : Row(
                   children: [
                     Expanded(flex: 52, child: _logs()),
@@ -1146,7 +1179,7 @@ class _CodexScreenState extends State<CodexScreen>
                   ),
                   child: Row(
                     children: [
-                      ElementBadge.icon(GameIconId.gavel, size: 22),
+                      ElementBadge.icon(GameIconId.gavel, size: 26),
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
@@ -1171,7 +1204,7 @@ class _CodexScreenState extends State<CodexScreen>
       children: [
         for (final kind in ItemKind.values) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 4),
+            padding: const EdgeInsets.fromLTRB(6, 14, 6, 7),
             child: Text(
               kind == ItemKind.sanctumKey
                   ? 'SANCTUM KEYS'
