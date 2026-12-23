@@ -186,9 +186,13 @@ final class BattleEngine {
 
   MoveDef? getSkillMove(int skillIndex) {
     final actor = _current;
-    if (actor == null || skillIndex < 0) return null;
+    if (actor == null || skillIndex < 0) {
+      return null;
+    }
     final moves = gameData.getMovesForMonster(actor.monsterDef);
-    if (skillIndex < moves.length) return moves[skillIndex];
+    if (skillIndex < moves.length) {
+      return moves[skillIndex];
+    }
     if (skillIndex == specialSkillIndex) {
       return gameData.getSpecialMoveForMonster(actor.monsterDef);
     }
@@ -197,18 +201,28 @@ final class BattleEngine {
 
   bool isSkillUsable(int skillIndex) {
     final actor = _current;
-    if (actor == null || !actor.isAlive) return false;
+    if (actor == null || !actor.isAlive) {
+      return false;
+    }
     final move = getSkillMove(skillIndex);
-    if (move == null) return false;
-    if (skillIndex == specialSkillIndex) return actor.specialReady;
+    if (move == null) {
+      return false;
+    }
+    if (skillIndex == specialSkillIndex) {
+      return actor.specialReady;
+    }
     return actor.stamina >= move.staminaCost &&
         (actor.cooldowns[move.id] ?? 0) == 0;
   }
 
   List<List<String>> getValidTargets(int skillIndex) {
-    if (_current == null) return const [];
+    if (_current == null) {
+      return const [];
+    }
     final move = getSkillMove(skillIndex);
-    if (move == null) return const [];
+    if (move == null) {
+      return const [];
+    }
     final actor = _current!;
     final pool = _units.where((u) => u.isAlive).toList();
     switch (move.targetType) {
@@ -290,7 +304,9 @@ final class BattleEngine {
         throw ArgumentError('Skill cannot be used');
       }
       final move = getSkillMove(idx);
-      if (move == null) throw ArgumentError('Unknown skill');
+      if (move == null) {
+        throw ArgumentError('Unknown skill');
+      }
       final targets = getValidTargets(idx).expand((x) => x).toSet();
       if (action.targetIds.isEmpty ||
           action.targetIds.any((id) => !targets.contains(id))) {
