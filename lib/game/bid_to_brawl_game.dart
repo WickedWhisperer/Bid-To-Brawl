@@ -564,7 +564,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                   _spawnDamage(
                     d,
                     move.element,
-willBeKnockedOut: group.whereType<UnitKO>().any(
+                    willBeKnockedOut: group.whereType<UnitKO>().any(
                       (ko) => ko.unitId == d.targetId,
                     ),
                   );
@@ -632,7 +632,7 @@ willBeKnockedOut: group.whereType<UnitKO>().any(
   void _spawnDamage(
     DamageDealt d,
     ElementType element, {
-bool isHeavyAttack = false,
+    bool isHeavyAttack = false,
     bool willBeKnockedOut = false,
   }) {
     final actor = _actors[d.targetId];

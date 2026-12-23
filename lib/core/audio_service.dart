@@ -17,8 +17,6 @@ enum SfxId {
   bidPlace,
   bidPass,
   gavelSlam,
-  attackWhoosh,
-  attackHeavyWhoosh,
   aoeWhoosh,
   recharge,
   statusStun,
@@ -39,8 +37,6 @@ extension on SfxId {
     SfxId.bidPlace => ['sfx/bid_place.mp3'],
     SfxId.bidPass => ['sfx/bid_pass.mp3'],
     SfxId.gavelSlam => ['sfx/gavel_slam.mp3'],
-    SfxId.attackWhoosh => ['sfx/attack_02.ogg'],
-    SfxId.attackHeavyWhoosh => ['sfx/attack_02.ogg'],
     SfxId.aoeWhoosh => ['sfx/aoe_whoosh.mp3'],
     SfxId.recharge => ['sfx/recharge.mp3'],
     SfxId.statusStun => ['sfx/status_stun.mp3'],
@@ -222,7 +218,7 @@ class AudioService with WidgetsBindingObserver {
       'briarhide': 'sfx/grunt_03.ogg',
       'dreadmonarch': 'sfx/grunt_06.ogg',
     };
-    final relative = monsterId == 'luxwing' && aoe
+    final relative = monsterId == 'luxwing' && (aoe || heavy)
         ? 'sfx/scream_01.ogg'
         : heavy
         ? (grunts[monsterId] ?? signatures[monsterId])
