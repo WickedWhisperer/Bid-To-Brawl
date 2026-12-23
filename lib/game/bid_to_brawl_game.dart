@@ -516,6 +516,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         ) ?? Future<void>.value());
         await actor.playAttackLunge(
           target?.position.clone() ?? actor.position,
+          isHeavy: isHeavyAttack,
           onImpact: () {
             if (move.element == ElementType.fire &&
                 (actor.monsterId == 'pyroclaw' ||
@@ -527,6 +528,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                 d,
                 move.element,
                 isHeavyAttack: isHeavyAttack,
+                sourceFacingSign: actor.facingSign,
                 willBeKnockedOut: group.whereType<UnitKO>().any(
                   (ko) => ko.unitId == d.targetId,
                 ),
@@ -558,27 +560,25 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
             },
           ));
         }
-        unawaited(actor.playAoeCast(glowColor: Color(move.element.colorHex)));
-        for (var i = 0; i < damages.length; i++) {
-          final d = damages[i];
-          unawaited(
-            Future<void>.delayed(
-              Duration(milliseconds: (40 * i / _animSpeed).round()),
-              () {
-                if (_valid(generation)) {
-                  _spawnDamage(
-                    d,
-                    move.element,
-                    willBeKnockedOut: group.whereType<UnitKO>().any(
-                      (ko) => ko.unitId == d.targetId,
-                    ),
-                  );
-                }
-              },
-            ),
-          );
-        }
-        await _pause(180, generation);
+        await actor.playAoeCast(
+          glowColor: Color(move.element.colorHex),
+          onImpact: () {
+            for (final d in damages) {
+              if (!_valid(generation)) {
+                break;
+              }
+              _spawnDamage(
+                d,
+                move.element,
+                isHeavyAttack: isHeavyAttack,
+                sourceFacingSign: actor.facingSign,
+                willBeKnockedOut: group.whereType<UnitKO>().any(
+                  (ko) => ko.unitId == d.targetId,
+                ),
+              );
+            }
+          },
+        );
       }
       onVisualStateDirty?.call(move.actorId);
     } else if (actor != null) {
@@ -638,6 +638,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     DamageDealt d,
     ElementType element, {
     bool isHeavyAttack = false,
+    double? sourceFacingSign,
     bool willBeKnockedOut = false,
   }) {
     final actor = _actors[d.targetId];
@@ -667,7 +668,10 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     };
     _popup(d.targetId, text, style);
     if (!willBeKnockedOut) {
-      unawaited(actor.playHurt(isHeavy: d.isWeak || isHeavyAttack));
+      unawaited(actor.playHurt(
+        isHeavy: d.isWeak || isHeavyAttack,
+        sourceFacingSign: sourceFacingSign,
+      ));
     }
     if (d.isWeak || d.rawDamage >= 120 || isHeavyAttack) {
       triggerScreenShake(
