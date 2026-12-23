@@ -457,6 +457,22 @@ class MonsterActor extends PositionComponent {
     return _startAnim(_AnimKind.victory);
   }
 
+  /// Places a carried-over KO actor directly into its finished visual state.
+  /// No KO animation is replayed when a new stage is constructed.
+  void showDefeated() {
+    _completeAnim();
+    position.setFrom(homePosition);
+    actorOpacity = 1;
+    flashStrength = 0;
+    _hurtFlash = 0;
+    _castGlow = 0;
+    _koProgress = 1;
+    isDefeated = true;
+    isActiveTurn = false;
+    isTargetable = false;
+    isDimmed = true;
+  }
+
   Future<void> playKo() {
     isDefeated = true;
     _koProgress = 0;

@@ -53,12 +53,12 @@ abstract final class BattleFormation {
   }) {
     if (team == 1 && hasBoss && count >= 3) {
       if (isBoss) {
-        return (position: Vector2(980, 510), scale: 1.16);
+        return (position: Vector2(980, 500), scale: 1.38);
       }
       final minionPosition = index == 1
-          ? Vector2(825, 435)
-          : Vector2(1120, 570);
-      return (position: minionPosition, scale: 1);
+          ? Vector2(805, 430)
+          : Vector2(1135, 555);
+      return (position: minionPosition, scale: .92);
     }
 
     final slots = team == 0

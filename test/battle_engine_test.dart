@@ -73,6 +73,36 @@ void main() {
     }
   });
 
+  test('one or two fallen monsters remain at zero HP between stages', () {
+    final engine = BattleEngine.forLadderStage(
+      gameData: data,
+      stage: data.getStage(1),
+      p1TeamIds: ['pyroclaw', 'tideguard', 'briarhide'],
+      rivalDraftedIds: [],
+      initialP1HpById: {'pyroclaw': 0, 'tideguard': 0},
+      random: Random(11),
+    );
+
+    expect(engine.team0Units.map((unit) => unit.hp), [0, 0, 360]);
+    expect(engine.team0Units.map((unit) => unit.isAlive), [false, false, true]);
+  });
+
+  test('final boss has upgraded stats and remains stun immune', () {
+    final engine = BattleEngine.forLadderStage(
+      gameData: data,
+      stage: data.getStage(3),
+      p1TeamIds: ['pyroclaw', 'tideguard', 'briarhide'],
+      rivalDraftedIds: [],
+      random: Random(12),
+    );
+    final boss = engine.team1Units.singleWhere((unit) => unit.isBoss);
+
+    expect(boss.maxHp, greaterThan(760));
+    expect(boss.atk, greaterThan(118));
+    expect(boss.spd, 88);
+    expect(boss.permanentStunImmune, isTrue);
+  });
+
   test('stage 3 rival draft and stage 4 minions', () {
     final s3 = data.getStage(2);
     final drafted = BattleEngine.forLadderStage(
