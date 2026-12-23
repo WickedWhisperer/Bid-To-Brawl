@@ -10,9 +10,9 @@ Three shared motion families:
 - **Tank / large:** Tideguard, Briarhide, and Dreadmonarch.
 - **Agile / flying:** Luxwing and Vexshade, with a more pronounced hover and attack arc.
 
-Each family shares its timing and reaction profile. The idle loop layers a slow breath with a restrained weight shift. Single-target attacks use anticipation, a fast lunge, a readable impact hold, and a return. Heavy attacks exaggerate the same motion instead of introducing a separate rig.
+Each family shares its timing and reaction profile. The idle loop layers a slow breath with a restrained weight shift. Single-target attacks use a clearly visible anticipation, a stronger forward lunge, a readable impact hold, and a return. Heavy attacks exaggerate the same motion instead of introducing a separate rig. The latest tuning increases lunge travel, arc, and squash/stretch while keeping the animation short.
 
-AOE is a distinct four-beat action: brace/compress, family-shaped rise, release/impact pulse, and recovery. Tanks stay grounded and hit with weight; lizards use a quicker balanced release; agile flyers rise higher and settle lightly.
+AOE remains a stationary four-beat action: brace/compress, family-shaped rise, release/impact pulse, and recovery. The release lift and ground pulse are tuned to read more clearly without moving the caster across the arena. Tanks stay grounded and hit with weight; lizards use a quicker balanced release; agile flyers rise higher and settle lightly.
 
 Hit reactions now have a contact squash before directional knockback and recovery. Heavy hits increase the recoil and stagger. Tank reactions absorb more of the hit with less travel; agile monsters lift and travel farther. The impact callback is synchronized with the AOE release so target reactions and damage feedback begin together.
 

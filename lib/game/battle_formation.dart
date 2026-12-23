@@ -53,7 +53,8 @@ abstract final class BattleFormation {
   }) {
     if (team == 1 && hasBoss && count >= 3) {
       if (isBoss) {
-        return (position: Vector2(980, 500), scale: 1.38);
+        // Give the non-playable final boss a true boss-scale silhouette.
+        return (position: Vector2(980, 500), scale: 1.8);
       }
       final minionPosition = index == 1
           ? Vector2(805, 430)

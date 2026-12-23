@@ -29,7 +29,7 @@ void main() {
     expect(boss.position.x, greaterThan(640));
     expect(leftMinion.position.x, greaterThan(640));
     expect(rightMinion.position.x, greaterThan(640));
-    expect(boss.scale, greaterThan(1));
+    expect(boss.scale, greaterThan(1.7));
   });
 
   test('regular formation uses a visible triangle with a larger foreground fighter', () {
