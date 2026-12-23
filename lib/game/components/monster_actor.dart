@@ -522,11 +522,11 @@ class MonsterActor extends PositionComponent {
                 5.0 * staggerKick + 46.0 * collapse,
               ),
         );
-        _poseRotate = -facingSign * (0.28 * staggerKick + 1.42 * collapse);
-        _poseScaleX = 1.0 - 0.10 * staggerKick - 0.15 * collapse +
-            0.035 * settle;
-        _poseScaleY = 1.0 - 0.10 * staggerKick - 0.40 * collapse +
+        _poseRotate = -facingSign * (0.34 * staggerKick + 1.72 * collapse);
+        _poseScaleX = 1.0 - 0.12 * staggerKick - 0.18 * collapse +
             0.045 * settle;
+        _poseScaleY = 1.0 - 0.12 * staggerKick - 0.44 * collapse +
+            0.055 * settle;
         if (_animElapsed >= total) {
           _koProgress = 1.0;
           _completeAnim();
@@ -552,10 +552,10 @@ class MonsterActor extends PositionComponent {
     final len = delta.length;
     // Travel roughly halfway to the target instead of nearly reaching its
     // feet. This creates a visible attack advance without sprite overlap.
-    final available = math.max(0.0, len - 96.0);
+    final available = math.max(0.0, len - 112.0);
     final travelDistance = math.min(
       available,
-      math.max(118.0, len * 0.52),
+      math.max(156.0, len * 0.70),
     );
     _animTarget = len > 0
         ? _animStart + delta.normalized() * travelDistance
@@ -815,7 +815,48 @@ class MonsterActor extends PositionComponent {
       );
     }
 
-    // 6. Sprite body (translated only by hover offset, pivoted at feet!)
+    // 6. AOE charge: a bright rotating elemental seal and rising sparks.
+    // It is drawn independently of the sprite so the stationary cast reads
+    // clearly even when the monster art itself has a dark silhouette.
+    if (_anim == _AnimKind.aoeCast) {
+      final castProgress = (_animElapsed / (_motion.castDurationSec * 1.48))
+          .clamp(0.0, 1.0);
+      final charge = castProgress < _motion.aoeImpactRatio
+          ? math.sin((castProgress / _motion.aoeImpactRatio) * math.pi / 2)
+          : (1.0 - castProgress) * 0.35;
+      final radius = (62.0 + charge * 34.0) * actorScale;
+      final center = Offset(0, -104.0 * actorScale + _hoverOffset);
+      c.drawOval(
+        Rect.fromCenter(center: center, width: radius * 2.2, height: radius * .72),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.2 * actorScale
+          ..color = _castColor.withValues(alpha: (0.35 + charge * 0.55) * fade),
+      );
+      for (var i = 0; i < 8; i++) {
+        final angle = i * math.pi / 4 + _time * 2.4;
+        final inner = radius * .72;
+        final outer = radius * (1.05 + charge * .30);
+        final start = Offset(
+          center.dx + math.cos(angle) * inner,
+          center.dy + math.sin(angle) * inner * .42,
+        );
+        final end = Offset(
+          center.dx + math.cos(angle) * outer,
+          center.dy + math.sin(angle) * outer * .42,
+        );
+        c.drawLine(
+          start,
+          end,
+          Paint()
+            ..strokeWidth = 3.0 * actorScale
+            ..strokeCap = StrokeCap.round
+            ..color = _castColor.withValues(alpha: charge * .82 * fade),
+        );
+      }
+    }
+
+    // 7. Sprite body (translated only by hover offset, pivoted at feet!)
     c.save();
     c.translate(0, _hoverOffset);
     c.rotate(_poseRotate);
@@ -823,6 +864,24 @@ class MonsterActor extends PositionComponent {
 
     final img = _spriteImage;
     if (img != null) {
+      // Two short-lived afterimages make the forward attack travel legible.
+      if (_anim == _AnimKind.lunge) {
+        final windUp = _motion.windUpSec * (_attackHeavy ? 1.16 : 1.0);
+        final lunge = _motion.lungeSec * (_attackHeavy ? 1.08 : 1.0);
+        final travelProgress = ((_animElapsed - windUp) / lunge)
+            .clamp(0.0, 1.0);
+        if (_animElapsed >= windUp && _animElapsed < windUp + lunge) {
+          final strength = math.sin(travelProgress * math.pi).clamp(0.0, 1.0);
+          c.save();
+          c.translate(-34.0, 0);
+          _drawSprite(c, img, fade * strength * 0.22);
+          c.restore();
+          c.save();
+          c.translate(-66.0, 0);
+          _drawSprite(c, img, fade * strength * 0.11);
+          c.restore();
+        }
+      }
       _drawSprite(c, img, fade);
     } else {
       _drawFallbackSilhouette(c, fade);
