@@ -517,10 +517,12 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         await actor.playAttackLunge(
           target?.position.clone() ?? actor.position,
           onImpact: () {
+            if (move.element == ElementType.fire &&
+                (actor.monsterId == 'pyroclaw' ||
+                    actor.monsterId == 'cinderdart')) {
+              unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+            }
             for (final d in damages) {
-              if (move.element == ElementType.fire) {
-                unawaited(audioService?.playFireImpact() ?? Future<void>.value());
-              }
               _spawnDamage(
                 d,
                 move.element,
@@ -539,8 +541,17 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           heavy: isHeavyAttack,
           aoe: true,
         ) ?? Future<void>.value());
-        if (move.element == ElementType.fire) {
-          unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+        if (move.element == ElementType.fire &&
+            (actor.monsterId == 'pyroclaw' ||
+                actor.monsterId == 'cinderdart')) {
+          unawaited(Future<void>.delayed(
+            Duration(milliseconds: (120 / _animSpeed).round()),
+            () {
+              if (_valid(generation)) {
+                unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+              }
+            },
+          ));
         }
         unawaited(actor.playAoeCast(glowColor: Color(move.element.colorHex)));
         for (var i = 0; i < damages.length; i++) {
