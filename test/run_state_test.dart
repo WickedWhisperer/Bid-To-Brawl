@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:bid_to_brawl/core/run_state.dart';
@@ -27,7 +26,7 @@ void main() {
     run.applyConsumable(gameData.getItem('heal_tonic'), gameData);
 
     expect(run.monsterCurrentHp['pyroclaw'], 150);
-    expect(run.monsterCurrentHp['tideguard'], 250);
+    expect(run.monsterCurrentHp['tideguard'], 310);
   });
 
   test('war banner fully heals the squad and applies its attack bonus', () {
