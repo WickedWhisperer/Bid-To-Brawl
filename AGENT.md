@@ -137,3 +137,15 @@ test/ (battle_engine_test.dart, auction_engine_test.dart)
 - Keep auction bid/pass controls compact (roughly 42 px face height) so the action dock does not crowd the auction content.
 - Use a dark, explicit backing for the battle turn-order strip; avoid default/light material surfaces behind monster portraits.
 - Any presentation refactor must be checked at 16:9 and a wider phone landscape aspect ratio, including HUD anchor alignment during movement and after a resize.
+
+
+## 19. Grounded arena staging, compact combat HUD and ledger readability
+
+- Monster PNGs use a transparent 512×512 canvas. Do not align the canvas bottom to the ground: align the last opaque alpha row for each monster. The known vertical alpha bounds are encoded in `MonsterActor`; update them only when the source art changes.
+- Keep the Flame world and the arena background on the same cover/contain transform. For wide landscape screens, map formation points through the background's cover scale and vertical crop before converting them into world-local coordinates. Do not scale only X and leave Y in the old 16:9 coordinate space.
+- Each supplied arena has a slightly different painted floor/horizon. Keep its ground-plane correction centralized in `BattleFormation`, not scattered through screens or actor constructors.
+- Derive health/status overlay placement from the visible sprite head anchor (alpha bounds), not from the transparent sprite canvas or a guessed 195px height. Keep the HP/shield/stamina/status stack compact and readable.
+- Preserve a large battlefield. The bottom action dock should normally stay around 70–84 logical pixels, with skill cards and CHARGE controls around 60–66px; do not let the action panel consume a fifth of the screen on landscape phones.
+- On narrow Bestiarium layouts, show the Auction Log and Vault Reference as separate full-height selectable panels instead of stacking both into half-height cards. On wide layouts, keep them side by side. Use generous row spacing, readable text, and independent scrolling.
+- Static PNGs cannot produce true frame animation. Use restrained procedural breathing, weight shift, anticipation, lunge arc, impact hold, and recoil as an interim presentation layer. When real animation sheets are supplied, use Flame sprite animations rather than adding more hand-authored motion offsets.
+- Verify the formation transform for 16:9 and 20:9, plus all three supplied arenas (`dawn_meadow`, `dusk_canyon`, `storm_sanctum`). Run `dart analyze` and `flutter test` before merging.
