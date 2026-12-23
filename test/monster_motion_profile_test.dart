@@ -71,6 +71,12 @@ void main() {
         expect(profile.lungeSec, greaterThan(0));
         expect(profile.castDurationSec, greaterThan(0));
         expect(profile.reachFactor, greaterThan(0));
+        expect(profile.aoeWindUpRatio, greaterThan(0));
+        expect(profile.aoeImpactRatio,
+            greaterThan(profile.aoeWindUpRatio));
+        expect(profile.aoeImpactRatio, lessThan(0.84));
+        expect(profile.hurtDuration, greaterThan(0));
+        expect(profile.hurtKnockbackMultiplier, greaterThan(0));
       }
     });
   });
