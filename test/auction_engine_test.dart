@@ -126,7 +126,7 @@ void main() {
     final engine = AuctionEngine.forKeyReauction(
       keyItem: key,
       playerGold: 0,
-      brokerGold: 0,
+      brokerGold: 1000,
       random: Random(2),
     );
     engine.startAuction();
