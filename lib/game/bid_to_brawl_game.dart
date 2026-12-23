@@ -521,10 +521,10 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           target?.position.clone() ?? actor.position,
           isHeavy: isHeavyAttack,
           onImpact: () {
-            final target = _actors[damages.first.targetId];
-            if (target != null) {
+            final impactTarget = _actors[damages.first.targetId];
+            if (impactTarget != null) {
               _effect(CombatAttackEffect.slash(
-                target.centerAnchor,
+                impactTarget.centerAnchor,
                 elementColor: Color(move.element.colorHex),
                 animSpeed: _animSpeed,
                 isHeavy: isHeavyAttack,
