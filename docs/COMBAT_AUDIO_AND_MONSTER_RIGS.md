@@ -20,6 +20,12 @@ This document records the current combat-audio routing and the production contra
 | Burn / stun / shield | `status_burn.mp3`, `status_stun.mp3`, `status_shield.mp3` | Existing status IDs |
 | Recharge | `recharge.mp3` | `recharge` |
 
+### Non-combat sounds preserved
+
+- UI: `ui_hover.mp3`, `ui_click.mp3`, and `ui_locked.mp3` remain unchanged.
+- Auction: `bid_place.mp3`, `bid_pass.mp3`, and `gavel_slam.mp3` remain unchanged.
+- Music tracks and victory/defeat stingers are outside the monster-combat remap and remain unchanged.
+
 ### Deliberately unassigned
 
 - `Ice Spell Impact 1–5.wav`: there is no Ice element in the current game. Do not introduce a new element just to use these files.
