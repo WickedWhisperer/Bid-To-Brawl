@@ -149,3 +149,13 @@ test/ (battle_engine_test.dart, auction_engine_test.dart)
 - On narrow Bestiarium layouts, show the Auction Log and Vault Reference as separate full-height selectable panels instead of stacking both into half-height cards. On wide layouts, keep them side by side. Use generous row spacing, readable text, and independent scrolling.
 - Static PNGs cannot produce true frame animation. Use restrained procedural breathing, weight shift, anticipation, lunge arc, impact hold, and recoil as an interim presentation layer. When real animation sheets are supplied, use Flame sprite animations rather than adding more hand-authored motion offsets.
 - Verify the formation transform for 16:9 and 20:9, plus all three supplied arenas (`dawn_meadow`, `dusk_canyon`, `storm_sanctum`). Run `dart analyze` and `flutter test` before merging.
+
+## Battle presentation polish — attack, impact, defeat and audio cadence
+
+- Keep the battlefield dominant. The bottom skill dock should target roughly 54–62 logical pixels on landscape phones; cards and CHARGE must remain readable but must not cover monster bodies. Avoid adding a second permanent control row.
+- A single-target physical attack should have a readable wind-up, a decisive forward lunge toward (but not through) the target, a short impact hold, a target hit reaction, and a clean return to the exact home anchor. Trigger the attack whoosh at the start of the strike and the impact sound at contact.
+- Area attacks should use one shared cast/whoosh cue and one restrained impact cue, not one loud hit sound per target. Target damage popups and hit reactions can still appear per target.
+- Defeat must be a distinct beat after damage: show the hit/KO reaction, collapse or fall, then fade out. Do not let the ordinary hurt animation overwrite the KO animation when a hit is lethal.
+- Auction countdown warnings are visual pacing beats, not repeated gavel strikes. Reserve the gavel for the final SOLD confirmation; auto-assignment and unsold outcomes should not replay it.
+- Current creature PNGs are single static poses. Procedural transforms can improve timing and weight, but they are not a substitute for real idle/attack/hit/defeat sprite frames. When original licensed frame sheets are available, load them as Flame SpriteAnimation states and keep the procedural motion as a fallback.
+- Verify attack timing, damage/KO event ordering, sound count for single-target and AoE moves, auction sound count, and HUD sizing at 16:9 and 20:9. Run dart analyze, flutter test, and the Android build before merging.
