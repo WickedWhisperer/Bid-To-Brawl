@@ -374,7 +374,7 @@ class MonsterActor extends PositionComponent {
   }
 
   Future<void> playAttackLunge(
-    Vector2 targetWorldPos, {
+    Vector2 targetPosition, {
     VoidCallback? onImpact,
   }) {
     if (isDefeated) {
@@ -382,7 +382,7 @@ class MonsterActor extends PositionComponent {
       return Future<void>.value();
     }
     _animStart = homePosition.clone();
-    final delta = targetWorldPos - _animStart;
+    final delta = targetPosition - _animStart;
     final len = delta.length;
     if (len > 105) {
       _animTarget = _animStart + delta.normalized() * (len - 105);
