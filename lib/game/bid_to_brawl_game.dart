@@ -467,7 +467,16 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           if (_valid(generation)) {
             setActiveUnit(null);
             clearHighlights();
-            onBattleEnded?.call(event);
+            final victors = _units.entries
+                .where((entry) =>
+                    entry.value.team == event.winnerTeam && entry.value.isAlive)
+                .map((entry) => _actors[entry.key])
+                .whereType<MonsterActor>()
+                .toList();
+            await Future.wait(victors.map((actor) => actor.playVictory()));
+            if (_valid(generation)) {
+              onBattleEnded?.call(event);
+            }
           }
         }
       }
