@@ -12,6 +12,7 @@ class CombatAttackEffect extends PositionComponent {
     required this.animSpeed,
     required this.kind,
     this.isHeavy = false,
+    this.isSpecial = false,
     this.targetCount = 1,
   }) : super(
          position: position,
@@ -37,11 +38,13 @@ class CombatAttackEffect extends PositionComponent {
     Vector2 position, {
     required Color elementColor,
     double animSpeed = 1,
+    bool isSpecial = false,
   }) => CombatAttackEffect._(
     position,
     elementColor: elementColor,
     animSpeed: animSpeed,
     kind: _CombatEffectKind.charge,
+    isSpecial: isSpecial,
   );
 
   factory CombatAttackEffect.aoeImpact(
@@ -50,6 +53,7 @@ class CombatAttackEffect extends PositionComponent {
     double animSpeed = 1,
     int targetCount = 1,
     bool isHeavy = false,
+    bool isSpecial = false,
   }) => CombatAttackEffect._(
     position,
     elementColor: elementColor,
@@ -57,12 +61,26 @@ class CombatAttackEffect extends PositionComponent {
     kind: _CombatEffectKind.aoeImpact,
     targetCount: targetCount,
     isHeavy: isHeavy,
+    isSpecial: isSpecial,
+  );
+
+  factory CombatAttackEffect.heavyImpact(
+    Vector2 position, {
+    required Color elementColor,
+    double animSpeed = 1,
+  }) => CombatAttackEffect._(
+    position,
+    elementColor: elementColor,
+    animSpeed: animSpeed,
+    kind: _CombatEffectKind.heavyImpact,
+    isHeavy: true,
   );
 
   final Color elementColor;
   final double animSpeed;
   final _CombatEffectKind kind;
   final bool isHeavy;
+  final bool isSpecial;
   final int targetCount;
   double _elapsed = 0;
   bool _released = false;
@@ -78,7 +96,8 @@ class CombatAttackEffect extends PositionComponent {
   double get _duration => switch (kind) {
     _CombatEffectKind.slash => isHeavy ? .34 : .27,
     _CombatEffectKind.charge => _released ? .34 : 1.8,
-    _CombatEffectKind.aoeImpact => isHeavy ? .58 : .46,
+    _CombatEffectKind.aoeImpact => isSpecial ? .72 : isHeavy ? .58 : .46,
+    _CombatEffectKind.heavyImpact => .40,
   };
 
   @override
@@ -96,6 +115,8 @@ class CombatAttackEffect extends PositionComponent {
       _drawCharge(canvas, center);
     } else if (kind == _CombatEffectKind.slash) {
       _drawSlash(canvas, center);
+    } else if (kind == _CombatEffectKind.heavyImpact) {
+      _drawHeavyImpact(canvas, center);
     } else {
       _drawAoeImpact(canvas, center);
     }
@@ -132,6 +153,28 @@ class CombatAttackEffect extends PositionComponent {
       ..color = elementColor.withValues(alpha: .16 + pulse * .12)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13);
     canvas.drawCircle(center, radius * .75, glow);
+    if (isSpecial) {
+      final orbitPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..color = const Color(0xffffffff).withValues(alpha: .76 + pulse * .18);
+      for (var ring = 0; ring < 3; ring++) {
+        final ringRect = Rect.fromCenter(
+          center: center,
+          width: (radius * (2.4 + ring * .48)),
+          height: (radius * (.82 + ring * .16)),
+        );
+        canvas.drawOval(ringRect, orbitPaint..strokeWidth = 3 - ring * .55);
+      }
+      for (var i = 0; i < 12; i++) {
+        final angle = i * math.pi / 6 - _elapsed * (2.2 + i % 3 * .35);
+        final node = Offset(
+          center.dx + math.cos(angle) * radius * 1.55,
+          center.dy + math.sin(angle) * radius * .62,
+        );
+        canvas.drawCircle(node, 4.5 + pulse * 2, Paint()..color = elementColor);
+      }
+    }
   }
 
   void _drawSlash(Canvas canvas, Offset center) {
@@ -176,21 +219,22 @@ class CombatAttackEffect extends PositionComponent {
     final t = (_elapsed / _duration).clamp(0.0, 1.0);
     final eased = 1 - math.pow(1 - t, 3).toDouble();
     final fade = 1 - t;
-    final spread = 42 + eased * (targetCount > 1 ? 115 : 82);
-    final height = 18 + eased * 36;
-    final stroke = isHeavy ? 9.0 : 6.0;
-    for (var ring = 0; ring < 3; ring++) {
+    final spread = 42 + eased * (isSpecial ? 170 : targetCount > 1 ? 115 : 82);
+    final height = 18 + eased * (isSpecial ? 64 : 36);
+    final stroke = isSpecial ? 10.0 : isHeavy ? 9.0 : 6.0;
+    final ringCount = isSpecial ? 5 : 3;
+    for (var ring = 0; ring < ringCount; ring++) {
       final phase = (eased + ring * .17).clamp(0.0, 1.0);
       canvas.drawOval(
         Rect.fromCenter(
           center: Offset(center.dx, center.dy + (ring - 1) * 10),
-          width: (spread + ring * 15) * 2,
-          height: height + ring * 9,
+          width: (spread + ring * (isSpecial ? 18 : 15)) * 2,
+          height: height + ring * (isSpecial ? 12 : 9),
         ),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke - ring
-          ..color = elementColor.withValues(alpha: fade * (1 - phase) * .9),
+          ..color = elementColor.withValues(alpha: fade * (1 - phase) * (isSpecial ? 1.0 : .9)),
       );
     }
     final burst = Paint()
@@ -200,8 +244,8 @@ class CombatAttackEffect extends PositionComponent {
       Rect.fromCenter(center: center, width: spread * 2.2, height: height * 2),
       burst,
     );
-    for (var i = 0; i < 10; i++) {
-      final angle = i * math.pi / 5;
+    for (var i = 0; i < (isSpecial ? 18 : 10); i++) {
+      final angle = i * math.pi / (isSpecial ? 9 : 5);
       final inner = spread * .55;
       final outer = spread * (1.0 + eased * .35);
       canvas.drawLine(
@@ -210,12 +254,56 @@ class CombatAttackEffect extends PositionComponent {
         Offset(center.dx + math.cos(angle) * outer,
             center.dy + math.sin(angle) * outer * .35),
         Paint()
-          ..strokeWidth = isHeavy ? 4 : 2.5
+          ..strokeWidth = isSpecial ? 4.8 : isHeavy ? 4 : 2.5
           ..strokeCap = StrokeCap.round
           ..color = const Color(0xffffffff).withValues(alpha: fade * .72),
+      );
+    }
+    if (isSpecial) {
+      canvas.drawCircle(
+        center,
+        34 + eased * 52,
+        Paint()
+          ..color = const Color(0xffffffff).withValues(alpha: fade * .55)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+      );
+    }
+  }
+
+  void _drawHeavyImpact(Canvas canvas, Offset center) {
+    final t = (_elapsed / _duration).clamp(0.0, 1.0);
+    final eased = 1 - math.pow(1 - t, 3).toDouble();
+    final fade = 1 - t;
+    final radius = 18 + eased * 82;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 10 * fade
+      ..color = elementColor.withValues(alpha: fade * .9);
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: radius * 2.0, height: radius * .72),
+      paint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: radius * 1.35, height: radius * .42),
+      paint..strokeWidth = 4.5 * fade,
+    );
+    for (var i = 0; i < 12; i++) {
+      final angle = i * math.pi / 6;
+      final inner = radius * .62;
+      final outer = radius * (1.0 + .35 * eased);
+      canvas.drawLine(
+        Offset(center.dx + math.cos(angle) * inner,
+            center.dy + math.sin(angle) * inner * .45),
+        Offset(center.dx + math.cos(angle) * outer,
+            center.dy + math.sin(angle) * outer * .45),
+        Paint()
+          ..strokeWidth = 3.5 * fade
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xffffffff).withValues(alpha: fade * .88),
       );
     }
   }
 }
 
-enum _CombatEffectKind { slash, charge, aoeImpact }
+enum _CombatEffectKind { slash, charge, aoeImpact, heavyImpact }
