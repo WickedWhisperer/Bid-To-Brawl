@@ -123,3 +123,17 @@ test/ (battle_engine_test.dart, auction_engine_test.dart)
 - **No placeholders left broken:** Never leave `TODO` crashes, unused imports, or broken references.
 - **Verify every task:** Run `dart analyze` and fix all errors/warnings introduced. When touching `lib/battle/` or `lib/auction/`, run `flutter test`.
 - Summarize strictly: (1) files changed, (2) verify output, (3) any manual step left for the user.
+
+
+## 18. Combat presentation and audio regression rules (December 2026)
+
+- Keep Flame actor anchors in `worldContainer`-local coordinates. Convert them to screen coordinates exactly once when publishing HUD projections; never mix `absolutePosition` with a second manual viewport transform.
+- Attack targets must be expressed in the same local coordinate space as the attacker. Use foot anchors for grounded lunges so a creature does not jump toward a target's floating center.
+- Keep monster formations centered at the 1280×720 reference size, then expand the virtual battlefield horizontally on wider landscape screens. Preserve uniform sprite scaling; do not stretch creature artwork to fill a wide aspect ratio.
+- Position floating HP, shield, stamina, and status indicators from the projected head anchor, not from the feet anchor. Keep their layout above the creature silhouette and within safe screen bounds.
+- Reuse Flutter/Flame easing and animation primitives before adding another animation package. Keep idle motion subtle and attack beats readable; animation must never mutate battle rules.
+- For `audioplayers`, `resume()` is for a paused player, not a reliable way to start playback after `stop()`. A pooled SFX player must explicitly `play(AssetSource(...))` for each trigger. Keep independent music/SFX volume and use semantic SFX IDs.
+- Do not mark an interactive button `silent` unless the action itself is guaranteed to emit a meaningful semantic sound (for example, bid placed/pass). Skill cards need explicit click feedback because they are not `GlossyButton` instances.
+- Keep auction bid/pass controls compact (roughly 42 px face height) so the action dock does not crowd the auction content.
+- Use a dark, explicit backing for the battle turn-order strip; avoid default/light material surfaces behind monster portraits.
+- Any presentation refactor must be checked at 16:9 and a wider phone landscape aspect ratio, including HUD anchor alignment during movement and after a resize.
