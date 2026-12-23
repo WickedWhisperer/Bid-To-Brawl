@@ -38,7 +38,7 @@ This document records the current combat-audio routing and the production contra
 
 The repository connector exposes the audio files and their metadata, but this workflow cannot reliably listen to them. Therefore no claim is made here that a particular sample has been subjectively approved. Before final audio sign-off, audition every candidate in context and record: perceived event fit, duration, peak/loudness, clipping, tail/reverb, loop points, and whether it masks music or another simultaneous cue. Test on an Android device at low, medium, and high SFX volume. Preserve the current UI sounds unless device testing reveals a concrete problem.
 
-The current asset pack has no clearly identified dedicated Nature or Dark impact bank. The generic punch fallback is temporary; a future dedicated nature/wood and dark/void impact set would make those elements read more distinctly. Light currently uses the Lightning bank as its closest existing match.
+Randomized multi-sample pools now avoid choosing the same file twice in a row for the same SFX ID. The current asset pack has no clearly identified dedicated Nature or Dark impact bank. The generic punch fallback is temporary; a future dedicated nature/wood and dark/void impact set would make those elements read more distinctly. Light currently uses the Lightning bank as its closest existing match.
 
 ## Articulation pipeline
 
