@@ -233,6 +233,7 @@ void main() {
     e.startBattle();
     final actor = e.currentUnit!;
     actor.stamina = 0;
+    actor.specialReady = false;
     final action = AIController(random: Random(1)).chooseAction(e);
     expect(action.isRecharge, true);
     final events = e.submitAction(action);
