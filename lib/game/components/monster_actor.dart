@@ -10,7 +10,7 @@ import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _AnimKind { none, lunge, cast, hurt, victory, ko }
+enum _AnimKind { none, lunge, heavyLunge, cast, aoeCast, specialCast, hurt, victory, ko }
 
 class MonsterActor extends PositionComponent {
   MonsterActor({
@@ -315,10 +315,13 @@ class MonsterActor extends PositionComponent {
     _animElapsed += d;
     switch (_anim) {
       case _AnimKind.lunge:
+      case _AnimKind.heavyLunge:
+        final isHeavy = _anim == _AnimKind.heavyLunge;
+        final power = isHeavy ? 1.4 : 1.0;
         // Monster-specific anticipation and travel, with a shared hit-stop
         // and return window so battle pacing remains predictable.
-        final windUp = motion.windUpSec;
-        final lunge = motion.lungeSec;
+        final windUp = motion.windUpSec * (isHeavy ? 1.4 : 1.0);
+        final lunge = motion.lungeSec * (isHeavy ? 1.18 : 1.0);
         const hold = CombatTiming.hitstopSec;
         const ret = CombatTiming.returnSec;
         final t1 = windUp;
@@ -327,20 +330,21 @@ class MonsterActor extends PositionComponent {
         final t4 = t3 + ret;
 
         final windPos = _animStart +
-            Vector2(-motion.windUpDistance * facingSign, 0);
+            Vector2(-motion.windUpDistance * (isHeavy ? 1.3 : 1.0) * facingSign, 0);
         if (_animElapsed < t1) {
           final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
           position.setFrom(_animStart + (windPos - _animStart) * p);
-          _poseScaleY = 1.0 - motion.attackSquashY * p;
-          _poseScaleX = 1.0 + motion.attackStretchX * p;
+          _poseScaleY = 1.0 - motion.attackSquashY * power * p;
+          _poseScaleX = 1.0 + motion.attackStretchX * power * p;
           _poseRotate = -motion.attackTilt * facingSign * p;
         } else if (_animElapsed < t2) {
           final p = _easeInOutSine(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
           final travel = windPos + (_animTarget - windPos) * p;
-          travel.y -= math.sin(p * math.pi) * motion.lungeArcPx * actorScale;
+          travel.y -= math.sin(p * math.pi) * motion.lungeArcPx * actorScale *
+              (isHeavy ? 1.2 : 1.0);
           position.setFrom(travel);
-          _poseScaleX = 1.0 + motion.attackStretchX * (1 - p * 0.35);
-          _poseScaleY = 1.0 - motion.attackSquashY * (1 - p * 0.25);
+          _poseScaleX = 1.0 + motion.attackStretchX * power * (1 - p * 0.35);
+          _poseScaleY = 1.0 - motion.attackSquashY * power * (1 - p * 0.25);
           _poseRotate = (-motion.attackTilt + motion.attackTilt * 2.0 * p) *
               facingSign;
         } else if (_animElapsed < t3) {
@@ -351,14 +355,14 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          _poseScaleX = 1.0 + motion.impactStretchX;
-          _poseScaleY = 1.0 - motion.impactSquashY;
+          _poseScaleX = 1.0 + motion.impactStretchX * power;
+          _poseScaleY = 1.0 - motion.impactSquashY * power;
           _poseRotate = motion.impactTilt * facingSign;
         } else if (_animElapsed < t4) {
           final p = _easeOutCubic(((_animElapsed - t3) / ret).clamp(0.0, 1.0));
           position.setFrom(_animTarget + (homePosition - _animTarget) * p);
-          _poseScaleX = 1.0 + motion.impactStretchX * (1 - p);
-          _poseScaleY = 1.0 - motion.impactSquashY * (1 - p);
+          _poseScaleX = 1.0 + motion.impactStretchX * power * (1 - p);
+          _poseScaleY = 1.0 - motion.impactSquashY * power * (1 - p);
           _poseRotate = motion.impactTilt * facingSign * (1.0 - p);
         } else {
           position.setFrom(homePosition);
@@ -366,15 +370,22 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.cast:
-        final total = motion.castDurationSec;
+      case _AnimKind.aoeCast:
+      case _AnimKind.specialCast:
+        final castPower = switch (_anim) {
+          _AnimKind.aoeCast => 1.25,
+          _AnimKind.specialCast => 1.55,
+          _ => 1.0,
+        };
+        final total = motion.castDurationSec * castPower;
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final arc = math.sin(p * math.pi);
           // Set from the idle baseline; accumulating this each frame made
           // the caster drift progressively farther off its ground anchor.
-          _hoverOffset = idleHoverOffset - arc * motion.castLiftPx;
-          _poseScaleY = 1.0 + arc * motion.castStretchY;
-          _poseScaleX = 1.0 - arc * motion.castSquashX;
+          _hoverOffset = idleHoverOffset - arc * motion.castLiftPx * castPower;
+          _poseScaleY = 1.0 + arc * motion.castStretchY * castPower;
+          _poseScaleX = 1.0 - arc * motion.castSquashX * castPower;
         } else {
           _completeAnim();
         }
@@ -385,11 +396,14 @@ class MonsterActor extends PositionComponent {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final recoil = _easeOutCubic(1.0 - p);
           final dist = motion.hurtDistance * (_hurtHeavy ? 1.35 : 1.0);
+          final stagger = _hurtHeavy
+              ? math.sin(_animElapsed * 34) * 3.0 * recoil
+              : 0.0;
           position.setFrom(
-            homePosition + Vector2(-facingSign * dist * recoil, 0),
+            homePosition + Vector2(-facingSign * dist * recoil + stagger, 0),
           );
-          _poseScaleX = 1.0 - 0.08 * recoil;
-          _poseScaleY = 1.0 + 0.07 * recoil;
+          _poseScaleX = 1.0 - (_hurtHeavy ? 0.12 : 0.08) * recoil;
+          _poseScaleY = 1.0 + (_hurtHeavy ? 0.10 : 0.07) * recoil;
           _poseRotate = -motion.hurtTilt * facingSign * recoil;
         } else {
           position.setFrom(homePosition);
@@ -448,10 +462,37 @@ class MonsterActor extends PositionComponent {
     return _startAnim(_AnimKind.lunge, onImpact: onImpact);
   }
 
-  Future<void> playCast({Color glowColor = const Color(0xFFFFD54F)}) {
+  Future<void> playHeavyAttackLunge(
+    Vector2 targetPosition, {
+    VoidCallback? onImpact,
+  }) {
+    if (isDefeated) {
+      onImpact?.call();
+      return Future<void>.value();
+    }
+    _animStart = homePosition.clone();
+    final delta = targetPosition - _animStart;
+    final len = delta.length;
+    final reach = len > 72 ? (len - 72) * _motion.reachFactor : 0.0;
+    _animTarget = len > 72
+        ? _animStart + delta.normalized() * reach
+        : _animStart + delta * 0.55;
+    return _startAnim(_AnimKind.heavyLunge, onImpact: onImpact);
+  }
+
+  Future<void> playCast({Color glowColor = const Color(0xFFFFD54F)}) =>
+      _playCastAs(_AnimKind.cast, glowColor);
+
+  Future<void> playAoeCast({Color glowColor = const Color(0xFFFFD54F)}) =>
+      _playCastAs(_AnimKind.aoeCast, glowColor);
+
+  Future<void> playSpecialCast({Color glowColor = const Color(0xFFFFD54F)}) =>
+      _playCastAs(_AnimKind.specialCast, glowColor);
+
+  Future<void> _playCastAs(_AnimKind kind, Color glowColor) {
     _castColor = glowColor;
     _castGlow = 1.0;
-    return _startAnim(_AnimKind.cast);
+    return _startAnim(kind);
   }
 
   Future<void> playHurt({bool isHeavy = false}) {

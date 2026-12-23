@@ -423,7 +423,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           await _pause(120, generation);
         } else if (event is TurnStarted) {
           setActiveUnit(event.unitId);
-          _safePlaySfx(SfxId.turnPing);
           onVisualStateDirty?.call(event.unitId);
           await _pause(140, generation);
         } else if (event is BurnTicked) {
@@ -497,6 +496,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   ) async {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
+    final isHeavyAttack = _heavyAttackMoveIds.contains(move.moveId);
     final subtitle = damages.map((d) => d.targetId).toSet().length > 1
         ? 'AOE'
         : move.element.label.toUpperCase();
@@ -505,14 +505,18 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     if (damages.isNotEmpty && actor != null) {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
-        _safePlaySfx(SfxId.attackWhoosh);
-        await actor.playAttackLunge(
+        _safePlaySfx(_attackWhooshFor(move.moveId));
+        final attack = isHeavyAttack
+            ? actor.playHeavyAttackLunge
+            : actor.playAttackLunge;
+        await attack(
           target?.position.clone() ?? actor.position,
           onImpact: () {
             for (final d in damages) {
               _spawnDamage(
                 d,
                 move.element,
+                isHeavyAttack: isHeavyAttack,
                 willBeKnockedOut: group.whereType<UnitKO>().any(
                   (ko) => ko.unitId == d.targetId,
                 ),
@@ -522,7 +526,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
       } else {
         _safePlaySfx(SfxId.aoeWhoosh);
-        unawaited(actor.playCast(glowColor: Color(move.element.colorHex)));
+        unawaited(actor.playAoeCast(glowColor: Color(move.element.colorHex)));
         for (var i = 0; i < damages.length; i++) {
           final d = damages[i];
           unawaited(
@@ -534,6 +538,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                     d,
                     move.element,
                     playImpactSound: false,
+                    playHurtSound: i == 0,
                     willBeKnockedOut: group.whereType<UnitKO>().any(
                       (ko) => ko.unitId == d.targetId,
                     ),
@@ -592,6 +597,21 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     }
   }
 
+  static const Set<String> _heavyAttackMoveIds = {
+    'magma_rend',
+    'ironwood_slam',
+    'solar_lance',
+    'eclipse_fang',
+    'inferno_pike',
+    'sovereign_claw',
+    'monarch_edict',
+  };
+
+  SfxId _attackWhooshFor(String moveId) =>
+      _heavyAttackMoveIds.contains(moveId)
+          ? SfxId.attackHeavyWhoosh
+          : SfxId.attackWhoosh;
+
   SfxId _impactSoundFor(DamageDealt damage, ElementType element) {
     if (damage.isWeak) return SfxId.hitWeak;
     if (damage.isResist) return SfxId.hitResist;
@@ -599,7 +619,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       ElementType.fire => SfxId.fireImpact,
       ElementType.water => SfxId.waterImpact,
       ElementType.light => SfxId.electricImpact,
-      ElementType.dark => SfxId.electricImpact,
+      ElementType.dark => SfxId.hitNormal,
       _ => SfxId.hitNormal,
     };
   }
@@ -608,6 +628,8 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     DamageDealt d,
     ElementType element, {
     bool playImpactSound = true,
+    bool playHurtSound = true,
+    bool isHeavyAttack = false,
     bool willBeKnockedOut = false,
   }) {
     final actor = _actors[d.targetId];
@@ -619,7 +641,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         element,
         actor.centerAnchor,
         animSpeed: _animSpeed,
-        isHeavy: d.isWeak,
+        isHeavy: d.isWeak || isHeavyAttack,
       ),
     );
     final style = d.absorbed > 0 && d.hpDamage == 0
@@ -640,10 +662,16 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       _safePlaySfx(_impactSoundFor(d, element));
     }
     if (!willBeKnockedOut) {
-      unawaited(actor.playHurt(isHeavy: d.isWeak));
+      if (playHurtSound && !(d.absorbed > 0 && d.hpDamage == 0)) {
+        _safePlaySfx(SfxId.monsterHurt);
+      }
+      unawaited(actor.playHurt(isHeavy: d.isWeak || isHeavyAttack));
     }
-    if (d.isWeak || d.rawDamage >= 120) {
-      triggerScreenShake();
+    if (d.isWeak || d.rawDamage >= 120 || isHeavyAttack) {
+      triggerScreenShake(
+        intensity: isHeavyAttack ? 8 : 6,
+        duration: isHeavyAttack ? .22 : .16,
+      );
     }
     onVisualStateDirty?.call(d.targetId);
   }

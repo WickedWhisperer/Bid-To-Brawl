@@ -19,7 +19,8 @@ enum SfxId {
   bidPass,
   gavelSlam,
   attackWhoosh,
-  turnPing,
+  attackHeavyWhoosh,
+  monsterHurt,
   hitNormal,
   hitWeak,
   hitResist,
@@ -47,12 +48,13 @@ extension on SfxId {
     SfxId.bidPlace => ['sfx/bid_place.mp3'],
     SfxId.bidPass => ['sfx/bid_pass.mp3'],
     SfxId.gavelSlam => ['sfx/gavel_slam.mp3'],
-    SfxId.attackWhoosh => [
-      'sfx/attack_01.ogg',
-      'sfx/attack_02.ogg',
-      'sfx/attack_03.ogg',
+    SfxId.attackWhoosh => ['sfx/attack_01.ogg', 'sfx/attack_03.ogg'],
+    SfxId.attackHeavyWhoosh => ['sfx/attack_02.ogg', 'sfx/attack_03.ogg'],
+    SfxId.monsterHurt => [
+      'sfx/hurt_01.ogg',
+      'sfx/hurt_02.ogg',
+      'sfx/hurt_03.ogg',
     ],
-    SfxId.turnPing => ['sfx/turn_ping.mp3'],
     SfxId.hitNormal => [
       'sfx/impactPunch_medium_000.ogg',
       'sfx/impactPunch_medium_003.ogg',
@@ -116,6 +118,7 @@ class AudioService with WidgetsBindingObserver {
   final Map<SfxId, List<AudioPlayer>> _players = {};
   final Map<SfxId, List<String>> _sfxPaths = {};
   final Map<SfxId, int> _playerIndex = {};
+  final Map<SfxId, String> _lastPathBySfx = {};
   final _random = Random();
   SettingsStore? _settings;
   MusicTrack? _activeTrack;
@@ -243,7 +246,14 @@ class AudioService with WidgetsBindingObserver {
       );
       final paths = _sfxPaths[id];
       if (paths == null || paths.isEmpty) return;
-      final path = paths[_random.nextInt(paths.length)];
+      var path = paths[_random.nextInt(paths.length)];
+      final previousPath = _lastPathBySfx[id];
+      if (paths.length > 1 && path == previousPath) {
+        final previousIndex = paths.indexOf(path);
+        path = paths[(previousIndex + 1 + _random.nextInt(paths.length - 1)) %
+            paths.length];
+      }
+      _lastPathBySfx[id] = path;
       await player.play(
         AssetSource(path),
         volume: _settings?.sfxVol ?? 0.85,
@@ -336,6 +346,7 @@ class AudioService with WidgetsBindingObserver {
       }
     }
     _players.clear();
+    _lastPathBySfx.clear();
     await FlameAudio.bgm.stop();
     await FlameAudio.bgm.dispose();
   }
