@@ -498,13 +498,16 @@ class MonsterActor extends PositionComponent {
       case _AnimKind.ko:
         const total = CombatTiming.koCollapseSec;
         _koProgress = (_animElapsed / total).clamp(0.0, 1.0);
-        final p = _easeInOutSine(_koProgress);
+        // Separate the lethal hit, fall and final fade so defeat reads as a
+        // deliberate animation instead of disappearing on the damage frame.
+        final fall = _easeInOutSine((_koProgress / 0.72).clamp(0.0, 1.0));
+        final settle = _easeOutCubic(((_koProgress - 0.72) / 0.28).clamp(0.0, 1.0));
         position.setFrom(
-          homePosition + Vector2(-facingSign * 24.0 * p, 30.0 * p),
+          homePosition + Vector2(-facingSign * 34.0 * fall, 42.0 * fall),
         );
-        _poseRotate = -1.12 * facingSign * p;
-        _poseScaleX = 1.0 - 0.12 * p;
-        _poseScaleY = 1.0 - 0.34 * p;
+        _poseRotate = -1.34 * facingSign * fall;
+        _poseScaleX = 1.0 - 0.16 * fall + 0.025 * settle;
+        _poseScaleY = 1.0 - 0.42 * fall + 0.035 * settle;
         if (_animElapsed >= total) {
           _koProgress = 1.0;
           _completeAnim();
@@ -673,7 +676,7 @@ class MonsterActor extends PositionComponent {
       _tryReadCache();
     }
 
-    final koFade = 1.0 - ((_koProgress - 0.62) / 0.38).clamp(0.0, 1.0);
+    final koFade = 1.0 - ((_koProgress - 0.76) / 0.24).clamp(0.0, 1.0);
     final fade = (isDefeated ? koFade : actorOpacity).clamp(0.0, 1.0);
     if (fade <= 0.01) {
       return;
