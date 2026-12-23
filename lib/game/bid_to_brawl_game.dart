@@ -423,7 +423,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           await _pause(120, generation);
         } else if (event is TurnStarted) {
           setActiveUnit(event.unitId);
-          _safePlaySfx(SfxId.turnPing);
           onVisualStateDirty?.call(event.unitId);
           await _pause(140, generation);
         } else if (event is BurnTicked) {
@@ -505,7 +504,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     if (damages.isNotEmpty && actor != null) {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
-        _safePlaySfx(SfxId.attackWhoosh);
+        _safePlaySfx(_attackWhooshFor(move.moveId));
         await actor.playAttackLunge(
           target?.position.clone() ?? actor.position,
           onImpact: () {
@@ -534,6 +533,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                     d,
                     move.element,
                     playImpactSound: false,
+                    playHurtSound: i == 0,
                     willBeKnockedOut: group.whereType<UnitKO>().any(
                       (ko) => ko.unitId == d.targetId,
                     ),
@@ -592,6 +592,21 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     }
   }
 
+  static const Set<String> _heavyAttackMoveIds = {
+    'magma_rend',
+    'ironwood_slam',
+    'solar_lance',
+    'eclipse_fang',
+    'inferno_pike',
+    'sovereign_claw',
+    'monarch_edict',
+  };
+
+  SfxId _attackWhooshFor(String moveId) =>
+      _heavyAttackMoveIds.contains(moveId)
+          ? SfxId.attackHeavyWhoosh
+          : SfxId.attackWhoosh;
+
   SfxId _impactSoundFor(DamageDealt damage, ElementType element) {
     if (damage.isWeak) return SfxId.hitWeak;
     if (damage.isResist) return SfxId.hitResist;
@@ -608,6 +623,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     DamageDealt d,
     ElementType element, {
     bool playImpactSound = true,
+    bool playHurtSound = true,
     bool willBeKnockedOut = false,
   }) {
     final actor = _actors[d.targetId];
@@ -640,6 +656,9 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       _safePlaySfx(_impactSoundFor(d, element));
     }
     if (!willBeKnockedOut) {
+      if (playHurtSound) {
+        _safePlaySfx(SfxId.monsterHurt);
+      }
       unawaited(actor.playHurt(isHeavy: d.isWeak));
     }
     if (d.isWeak || d.rawDamage >= 120) {
