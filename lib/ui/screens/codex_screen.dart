@@ -1150,61 +1150,68 @@ class _CodexScreenState extends State<CodexScreen>
     widget.settingsStore.recentAuctionLogs.isEmpty
         ? Center(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               child: Text(
                 'No auctions recorded yet. Win a Monster Draft or Sanctum '
                 'Auction to fill your ledger!',
                 textAlign: TextAlign.center,
                 style: gameTextStyles.body.copyWith(
                   color: AppPalette.textMuted,
-                  fontSize: 12.5,
+                  fontSize: 13.5,
+                  height: 1.35,
                 ),
               ),
             ),
           )
-        : ListView(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            children: [
-              for (final row in widget.settingsStore.recentAuctionLogs.reversed)
-                Container(
-                  margin: const EdgeInsets.symmetric(vertical: 3),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppPalette.panelDeep,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0x554F74B3)),
-                  ),
-                  child: Row(
-                    children: [
-                      ElementBadge.icon(GameIconId.gavel, size: 26),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          row,
-                          style: gameTextStyles.body.copyWith(
-                            color: AppPalette.textPrimary,
-                            fontSize: 12,
-                          ),
+        : ListView.separated(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+            itemCount: widget.settingsStore.recentAuctionLogs.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final row = widget.settingsStore.recentAuctionLogs.reversed
+                  .elementAt(index);
+              return Container(
+                constraints: const BoxConstraints(minHeight: 58),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.panelDeep,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0x554F74B3)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    ElementBadge.icon(GameIconId.gavel, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        row,
+                        softWrap: true,
+                        style: gameTextStyles.body.copyWith(
+                          color: AppPalette.textPrimary,
+                          fontSize: 13,
+                          height: 1.3,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-            ],
+              );
+            },
           ),
   );
 
   Widget _items(List<ItemDef> items) => _ledgerPanel(
     'VAULT REFERENCE',
     ListView(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
       children: [
         for (final kind in ItemKind.values) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 14, 6, 7),
+            padding: const EdgeInsets.fromLTRB(6, 14, 6, 9),
             child: Text(
               kind == ItemKind.sanctumKey
                   ? 'SANCTUM KEYS'
@@ -1213,18 +1220,18 @@ class _CodexScreenState extends State<CodexScreen>
                   : 'CONSUMABLES',
               style: gameTextStyles.display.copyWith(
                 color: AppPalette.goldBright,
-                fontSize: 13.5,
-                letterSpacing: 0.5,
+                fontSize: 14.5,
+                letterSpacing: 0.6,
               ),
             ),
           ),
           for (final item in items.where((i) => i.kind == kind))
             Container(
-              margin: const EdgeInsets.symmetric(vertical: 3),
-              padding: const EdgeInsets.all(9),
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
                 color: AppPalette.panelDeep,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: const Color(0x554F74B3)),
               ),
               child: Row(
@@ -1232,15 +1239,15 @@ class _CodexScreenState extends State<CodexScreen>
                 children: [
                   Image.asset(
                     item.iconPath,
-                    width: 34,
-                    height: 34,
+                    width: 42,
+                    height: 42,
                     errorBuilder: (_, __, ___) => const Icon(
                       Icons.stars_rounded,
                       color: AppPalette.gold,
-                      size: 28,
+                      size: 32,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1249,24 +1256,26 @@ class _CodexScreenState extends State<CodexScreen>
                           item.name,
                           style: gameTextStyles.display.copyWith(
                             color: AppPalette.textPrimary,
-                            fontSize: 14.5,
+                            fontSize: 15.5,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
-                          '${item.statTag} \u2022 Opens: ${item.startBid}G',
+                          '${item.statTag} • Opens: ${item.startBid}G',
                           style: gameTextStyles.body.copyWith(
                             color: AppPalette.goldBright,
-                            fontSize: 10.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 5),
                         Text(
                           item.description,
+                          softWrap: true,
                           style: gameTextStyles.body.copyWith(
                             color: AppPalette.textSecondary,
-                            fontSize: 11.5,
+                            fontSize: 12.5,
+                            height: 1.3,
                           ),
                         ),
                       ],
@@ -1281,8 +1290,8 @@ class _CodexScreenState extends State<CodexScreen>
   );
 
   Widget _ledgerPanel(String title, Widget child) => Container(
-    margin: const EdgeInsets.all(8),
-    padding: const EdgeInsets.all(10),
+    margin: const EdgeInsets.all(10),
+    padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppPalette.panelBase.withValues(alpha: 0.95),
       borderRadius: BorderRadius.circular(16),
@@ -1291,13 +1300,13 @@ class _CodexScreenState extends State<CodexScreen>
     child: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 10),
           child: Text(
             title,
             style: gameTextStyles.display.copyWith(
               color: AppPalette.goldBright,
-              fontSize: 16,
-              letterSpacing: 0.6,
+              fontSize: 17,
+              letterSpacing: 0.7,
             ),
           ),
         ),
