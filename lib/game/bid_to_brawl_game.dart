@@ -80,7 +80,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   final ValueNotifier<bool> isAnimatingNotifier = ValueNotifier(false);
   final Map<String, MonsterActor> _actors = {};
   final Map<String, BattleUnit> _units = {};
-  final Map<MonsterActor, String> _ids = {};
   final List<BattleUnit>? _initialUnits;
   final List<MonsterDef>? _previewMonsters;
   final String _backgroundId;
