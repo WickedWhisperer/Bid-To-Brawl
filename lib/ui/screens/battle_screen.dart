@@ -101,6 +101,7 @@ class _BattleScreenState extends State<BattleScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.audioService.setCombatMode(true);
     snapshots = _capture();
     game = BidToBrawlGame(
       backgroundId: widget.backgroundId,
@@ -627,6 +628,7 @@ class _BattleScreenState extends State<BattleScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.audioService.setCombatMode(false);
     _generation++;
     game.abortPlayback();
     game.dispose();
