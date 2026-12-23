@@ -308,7 +308,7 @@ class MonsterActor extends PositionComponent {
         const t3 = t2 + hold;
         const t4 = t3 + ret;
 
-        final windPos = _animStart + Vector2(-28.0 * facingSign, 0);
+        final windPos = _animStart + Vector2(-38.0 * facingSign, 0);
         if (_animElapsed < t1) {
           final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
           position.setFrom(_animStart + (windPos - _animStart) * p);
@@ -316,12 +316,12 @@ class MonsterActor extends PositionComponent {
           _poseScaleX = 1.0 + 0.09 * p;
           _poseRotate = -0.09 * facingSign * p;
         } else if (_animElapsed < t2) {
-          final p = _easeInCubic(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
+          final p = _easeInOutSine(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
           final travel = windPos + (_animTarget - windPos) * p;
-          travel.y -= math.sin(p * math.pi) * 9.0 * actorScale;
+          travel.y -= math.sin(p * math.pi) * 15.0 * actorScale;
           position.setFrom(travel);
-          _poseScaleX = 1.09 - 0.01 * p;
-          _poseScaleY = 0.90 + 0.04 * p;
+          _poseScaleX = 1.12 - 0.03 * p;
+          _poseScaleY = 0.86 + 0.08 * p;
           _poseRotate = (-0.09 + 0.20 * p) * facingSign;
         } else if (_animElapsed < t3) {
           position.setFrom(_animTarget);
@@ -379,10 +379,11 @@ class MonsterActor extends PositionComponent {
         _koProgress = (_animElapsed / total).clamp(0.0, 1.0);
         final p = _easeInOutSine(_koProgress);
         position.setFrom(
-          homePosition + Vector2(-facingSign * 16.0 * p, 16.0 * p),
+          homePosition + Vector2(-facingSign * 24.0 * p, 30.0 * p),
         );
-        _poseRotate = -0.78 * facingSign * p;
-        _poseScaleY = 1.0 - 0.16 * p;
+        _poseRotate = -1.12 * facingSign * p;
+        _poseScaleX = 1.0 - 0.12 * p;
+        _poseScaleY = 1.0 - 0.34 * p;
         if (_animElapsed >= total) {
           _koProgress = 1.0;
           _completeAnim();
@@ -404,8 +405,8 @@ class MonsterActor extends PositionComponent {
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
-    if (len > 105) {
-      _animTarget = _animStart + delta.normalized() * (len - 105);
+    if (len > 72) {
+      _animTarget = _animStart + delta.normalized() * (len - 72);
     } else {
       _animTarget = _animStart + delta * 0.55;
     }
@@ -504,10 +505,8 @@ class MonsterActor extends PositionComponent {
       _tryReadCache();
     }
 
-    final fade = (isDefeated ? (1.0 - _koProgress) : actorOpacity).clamp(
-      0.0,
-      1.0,
-    );
+    final koFade = 1.0 - ((_koProgress - 0.62) / 0.38).clamp(0.0, 1.0);
+    final fade = (isDefeated ? koFade : actorOpacity).clamp(0.0, 1.0);
     if (fade <= 0.01) {
       return;
     }
