@@ -1,4 +1,5 @@
 import 'package:bid_to_brawl/game/battle_formation.dart';
+import 'package:flame/components.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -59,5 +60,4 @@ void main() {
     expect(wide.x, 287.5);
     expect(wide.y, 365);
   });
-
 }
