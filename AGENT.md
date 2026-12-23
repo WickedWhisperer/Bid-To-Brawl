@@ -24,8 +24,8 @@
   - `flutter_animate: ^4.5.2`
   - `flutter_svg: ^2.3.0`
   - `shared_preferences: ^2.5.6` (use `SharedPreferencesWithCache`, NEVER legacy `SharedPreferences.getInstance()`)
-  - `flutter_native_splash: ^2.4.8`
   - `flame_lint: ^1.4.4` (dev)
+  - `flutter_native_splash: ^2.4.8` (dev build tool)
 - Fonts are bundled offline and registered under `flutter.fonts` in `pubspec.yaml`.
 - Prefer Flame `AudioPool` for simple high-frequency SFX; keep specialized pooled `AudioPlayer`s when per-playback pitch jitter is needed.
 - State management: Built-in `ChangeNotifier` / `ValueNotifier` ONLY.
