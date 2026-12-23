@@ -247,7 +247,6 @@ class MonsterActor extends PositionComponent {
     _poseScaleX = 1;
     _poseScaleY = 1;
     _poseRotate = 0;
-    _hoverOffset = 0;
     _impactFired = false;
     _onImpact = onImpact;
     final c = Completer<void>();
