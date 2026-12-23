@@ -132,7 +132,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           defs[i],
           team: team,
           scale: slot.scale,
-          position: BattleFormation.adaptToWorldWidth(slot.position),
+          position: BattleFormation.adaptToWorldWidth(slot.position, _worldWidth),
         );
         actor.animSpeed = _animSpeed;
         actor.isActiveTurn = false;
@@ -169,7 +169,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       for (final entry in _actors.entries) {
         final base = _formationPositions[entry.key];
         if (base != null) {
-          entry.value.setHomePosition(BattleFormation.adaptToWorldWidth(base));
+          entry.value.setHomePosition(BattleFormation.adaptToWorldWidth(base, _worldWidth));
         }
       }
     }
@@ -202,7 +202,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
         final actor = MonsterActor.fromDef(
           unit.monsterDef,
-          position: BattleFormation.adaptToWorldWidth(slot.position),
+          position: BattleFormation.adaptToWorldWidth(slot.position, _worldWidth),
           team: unit.team,
           scale: unit.scale * slot.scale,
           isBoss: unit.isBoss,
