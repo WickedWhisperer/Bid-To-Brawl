@@ -224,6 +224,9 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           tintHex: unit.tintHex,
         );
         actor.animSpeed = _animSpeed;
+        if (!unit.isAlive) {
+          actor.showDefeated();
+        }
         actor.priority = actor.position.y.round();
         _actors[unit.instanceId] = actor;
         _formationPositions[unit.instanceId] = slot.position.clone();
@@ -595,6 +598,8 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     return switch (element) {
       ElementType.fire => SfxId.fireImpact,
       ElementType.water => SfxId.waterImpact,
+      ElementType.light => SfxId.electricImpact,
+      ElementType.dark => SfxId.electricImpact,
       _ => SfxId.hitNormal,
     };
   }

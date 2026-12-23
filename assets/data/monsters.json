@@ -138,9 +138,9 @@
     "role": "Final Boss",
     "flavorTitle": "Keeper of the locked Storm Sanctum.",
     "bio": "An ancient horned sovereign sealed behind three golden Sanctum Keys for centuries. Completely immune to Stun, Dreadmonarch crushes careless squads with storm-fueled waves and obsidian shields. Only well-prepared teams who outbid The Broker survive its throne.",
-    "hp": 760,
-    "atk": 118,
-    "spd": 82,
+    "hp": 1050,
+    "atk": 142,
+    "spd": 88,
     "stam": 100,
     "moveIds": [
       "sovereign_claw",

@@ -25,6 +25,7 @@ enum SfxId {
   hitResist,
   fireImpact,
   waterImpact,
+  electricImpact,
   aoeWhoosh,
   recharge,
   statusStun,
@@ -78,6 +79,13 @@ extension on SfxId {
       'sfx/Water Spell Impact 4.wav',
       'sfx/Water Spell Impact 5.wav',
     ],
+    SfxId.electricImpact => [
+      'sfx/Lightning Spell Impact 1.wav',
+      'sfx/Lightning Spell Impact 2.wav',
+      'sfx/Lightning Spell Impact 3.wav',
+      'sfx/Lightning Spell Impact 4.wav',
+      'sfx/Lightning Spell Impact 5.wav',
+    ],
     SfxId.aoeWhoosh => ['sfx/aoe_whoosh.mp3'],
     SfxId.recharge => ['sfx/recharge.mp3'],
     SfxId.statusStun => ['sfx/status_stun.mp3'],
@@ -85,7 +93,14 @@ extension on SfxId {
     SfxId.statusShield => ['sfx/status_shield.mp3'],
     // No distinct empowerment cue was included; do not reuse the shield sound.
     SfxId.statusEmpower => const [],
-    SfxId.monsterKo => ['sfx/die_01.ogg', 'sfx/die_02.ogg'],
+    SfxId.monsterKo => [
+      'sfx/grunt_01.ogg',
+      'sfx/grunt_02.ogg',
+      'sfx/grunt_03.ogg',
+      'sfx/grunt_06.ogg',
+      'sfx/roar_01.ogg',
+      'sfx/roar_03.ogg',
+    ],
   };
 }
 
