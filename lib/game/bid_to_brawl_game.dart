@@ -498,7 +498,8 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
     final isHeavyAttack = _heavyAttackMoveIds.contains(move.moveId);
-    final isSpecialAttack = _specialAttackMoveIds.contains(move.moveId);
+    final isSpecialAttack =
+        _units[move.actorId]?.monsterDef.specialMoveId == move.moveId;
     final isAoeAttack = _aoeAttackMoveIds.contains(move.moveId) ||
         damages.map((d) => d.targetId).toSet().length > 1;
     final subtitle = isAoeAttack
@@ -689,16 +690,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     'dread_mist',
     'flare_volley',
     'cataclysm_wave',
-    'caldera_rupture',
-    'abyssal_tempest',
-    'verdant_cataclysm',
-    'solar_supernova',
-    'eclipse_devour',
-    'dragonflare_nova',
-    'eternal_ruin',
-  };
-
-  static const Set<String> _specialAttackMoveIds = {
     'caldera_rupture',
     'abyssal_tempest',
     'verdant_cataclysm',
