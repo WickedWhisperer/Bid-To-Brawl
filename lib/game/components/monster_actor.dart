@@ -278,7 +278,7 @@ class MonsterActor extends PositionComponent {
       _poseScaleX = 1.0 - breath * IdleMotion.flyingScaleXAmp;
       _poseRotate = math.sin(_time * 1.9 + _phase) * 0.025 * facingSign;
     } else {
-      _hoverOffset = math.sin(_time * 2.1 + _phase) * IdleMotion.groundBobPx;
+      _hoverOffset =\n          math.sin(_time * 2.1 + _phase) * IdleMotion.groundBobPx;
       _poseScaleY = 1.0 + breath * IdleMotion.scaleYAmp;
       _poseScaleX = 1.0 - breath * IdleMotion.scaleXAmp;
       _poseRotate = math.sin(_time * 1.25 + _phase) * 0.018 * facingSign;
