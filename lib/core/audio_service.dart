@@ -19,7 +19,8 @@ enum SfxId {
   bidPass,
   gavelSlam,
   attackWhoosh,
-  turnPing,
+  attackHeavyWhoosh,
+  monsterHurt,
   hitNormal,
   hitWeak,
   hitResist,
@@ -47,12 +48,13 @@ extension on SfxId {
     SfxId.bidPlace => ['sfx/bid_place.mp3'],
     SfxId.bidPass => ['sfx/bid_pass.mp3'],
     SfxId.gavelSlam => ['sfx/gavel_slam.mp3'],
-    SfxId.attackWhoosh => [
-      'sfx/attack_01.ogg',
-      'sfx/attack_02.ogg',
-      'sfx/attack_03.ogg',
+    SfxId.attackWhoosh => ['sfx/attack_01.ogg', 'sfx/attack_03.ogg'],
+    SfxId.attackHeavyWhoosh => ['sfx/attack_02.ogg', 'sfx/attack_03.ogg'],
+    SfxId.monsterHurt => [
+      'sfx/hurt_01.ogg',
+      'sfx/hurt_02.ogg',
+      'sfx/hurt_03.ogg',
     ],
-    SfxId.turnPing => ['sfx/turn_ping.mp3'],
     SfxId.hitNormal => [
       'sfx/impactPunch_medium_000.ogg',
       'sfx/impactPunch_medium_003.ogg',
