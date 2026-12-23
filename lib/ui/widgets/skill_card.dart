@@ -177,7 +177,9 @@ class _SkillCardState extends State<SkillCard> {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: OutlinedText(
-                                  text: widget.isSpecial ? '\u2605 ${widget.move.name}' : widget.move.name,
+                                  text: widget.isSpecial
+                                      ? '\u2605 ${widget.move.name}'
+                                      : widget.move.name,
                                   fontSize: compact ? 10.5 : 14,
                                   strokeWidth: 2.4,
                                   maxLines: 1,
