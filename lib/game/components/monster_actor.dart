@@ -124,13 +124,13 @@ class MonsterActor extends PositionComponent {
   bool get needsAnchorUpdates =>
       _anim != _AnimKind.none || (_isFlying && !isDefeated);
 
-  Vector2 get footAnchor => absolutePosition.clone();
+  Vector2 get footAnchor => position.clone();
 
   Vector2 _visualAnchor(double heightFactor) {
     final localY = -_scaledVisualHeight * heightFactor * _poseScaleY;
     final sinRotation = math.sin(_poseRotate);
     final cosRotation = math.cos(_poseRotate);
-    return absolutePosition +
+    return position +
         Vector2(-localY * sinRotation, _hoverOffset + localY * cosRotation);
   }
 
@@ -416,6 +416,17 @@ class MonsterActor extends PositionComponent {
     _hurtFlash = 0.16;
     flashStrength = 1.0;
     return _startAnim(_AnimKind.ko);
+  }
+
+  void setHomePosition(Vector2 value) {
+    if (_anim == _AnimKind.ko) _koProgress = 1;
+    _completeAnim();
+    homePosition.setFrom(value);
+    position.setFrom(value);
+    _poseScaleX = 1;
+    _poseScaleY = 1;
+    _poseRotate = 0;
+    _hoverOffset = 0;
   }
 
   void resetToHome() {
