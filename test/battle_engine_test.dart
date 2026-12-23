@@ -276,3 +276,18 @@ void main() {
     expect(e.team1Units.single.atk, e.team1Units.single.monsterDef.atk);
   });
 }
+
+class _FixedRandom implements Random {
+  const _FixedRandom(this.value);
+
+  final double value;
+
+  @override
+  bool nextBool() => value < 0.5;
+
+  @override
+  double nextDouble() => value;
+
+  @override
+  int nextInt(int max) => 0;
+}
