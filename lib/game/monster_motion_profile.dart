@@ -97,3 +97,10 @@ class MonsterMotionProfile {
     };
   }
 }
+
+/// Raises recoil slightly for consecutive impacts in one short combo.
+/// The cap prevents rapid multi-target hits from launching a monster away.
+double comboHurtStrength(int hitCount) {
+  final extraHits = (hitCount - 1).clamp(0, 3);
+  return 1.0 + extraHits * 0.16;
+}
