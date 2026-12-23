@@ -131,14 +131,7 @@ class BattleHudOverlay extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppPalette.headerTealTop,
-                      AppPalette.headerTealBot,
-                    ],
-                  ),
+                  color: AppPalette.ink.withValues(alpha: 0.92),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(color: AppPalette.gold, width: 2.0),
                   boxShadow: const [
@@ -300,7 +293,10 @@ class BattleHudOverlay extends StatelessWidget {
                             : unit.cooldowns[moves[index].id] ?? 0,
                         isSelected: targetingIndex == index,
                         isDisabled: !canAct,
-                        onTap: () => onSkill(index),
+                        onTap: () {
+                          unawaited(audioService.playSfx(SfxId.uiClick));
+                          onSkill(index);
+                        },
                         onDisabledTap: () => unawaited(
                           audioService.playSfx(SfxId.uiLocked),
                         ),

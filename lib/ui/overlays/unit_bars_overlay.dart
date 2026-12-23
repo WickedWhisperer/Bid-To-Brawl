@@ -100,7 +100,7 @@ class UnitBarsOverlay extends StatelessWidget {
   ) {
     final w = s.isBoss ? 136.0 : 108.0;
     final left = (a.footScreenPos.dx - w / 2).clamp(4.0, box.maxWidth - w - 4);
-    final top = (a.footScreenPos.dy + 6).clamp(0.0, box.maxHeight - 68);
+    final top = (a.headScreenPos.dy - 46).clamp(4.0, box.maxHeight - 58);
     final hpRatio = s.hp / s.maxHp;
     final hpColor = s.team == 0
         ? (hpRatio < .25

@@ -55,6 +55,9 @@ class BidToBrawlAppState extends State<BidToBrawlApp> {
   void _initialized(SettingsStore s, GameData d, AudioService a) {
     GlossyButton.defaultClickSfx = a.playUiClick;
     GlossyButton.defaultLockedSfx = a.playUiLocked;
+    GlossyButton.defaultHoverSfx = (hovered) {
+      if (hovered) unawaited(a.playSfx(SfxId.uiHover));
+    };
     setState(() {
       settings = s;
       gameData = d;

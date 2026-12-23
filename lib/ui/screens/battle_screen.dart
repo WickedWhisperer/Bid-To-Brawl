@@ -323,6 +323,7 @@ class _BattleScreenState extends State<BattleScreen>
         !validTargets.contains(id)) {
       return;
     }
+    unawaited(widget.audioService.playSfx(SfxId.uiClick));
     final lists = widget.engine.getValidTargets(i);
     final target = lists.firstWhere((l) => l.contains(id), orElse: () => [id]);
     _cancelTarget();

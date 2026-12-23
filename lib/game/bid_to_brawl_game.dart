@@ -80,7 +80,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   final ValueNotifier<bool> isAnimatingNotifier = ValueNotifier(false);
   final Map<String, MonsterActor> _actors = {};
   final Map<String, BattleUnit> _units = {};
-  final Map<MonsterActor, String> _ids = {};
   final List<BattleUnit>? _initialUnits;
   final List<MonsterDef>? _previewMonsters;
   final String _backgroundId;
@@ -89,6 +88,8 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   late final PositionComponent worldContainer;
   double _animSpeed;
   double _worldScale = 1;
+  double _worldWidth = virtualWidth;
+  final Map<String, Vector2> _formationPositions = {};
   Vector2 _worldOffset = Vector2.zero();
   Vector2 _shakeOffset = Vector2.zero();
   bool _anchorsWereDynamic = false;
@@ -107,8 +108,10 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     arenaBackground.size = size.clone();
     await add(arenaBackground);
     worldContainer = PositionComponent(
-      size: Vector2(virtualWidth, virtualHeight),
-    );
+      size: Vector2(_worldWidth, virtualHeight),
+    )
+      ..position = _worldOffset
+      ..scale = Vector2.all(_worldScale);
     await add(worldContainer);
     if (_initialUnits != null) {
       await loadUnits(_initialUnits);
@@ -129,13 +132,13 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           defs[i],
           team: team,
           scale: slot.scale,
-          position: slot.position,
+          position: BattleFormation.adaptToWorldWidth(slot.position, _worldWidth),
         );
         actor.animSpeed = _animSpeed;
         actor.isActiveTurn = false;
         final id = 'preview_${i}_${defs[i].id}';
         _actors[id] = actor;
-        _ids[actor] = id;
+        _formationPositions[id] = slot.position.clone();
         actor.priority = actor.position.y.round();
         await worldContainer.add(actor);
       }
@@ -153,13 +156,22 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       .0001,
       math.min(size.x / virtualWidth, size.y / virtualHeight),
     );
+    _worldWidth = size.x / _worldScale;
     _worldOffset = Vector2(
-      (size.x - virtualWidth * _worldScale) / 2,
+      (size.x - _worldWidth * _worldScale) / 2,
       (size.y - virtualHeight * _worldScale) / 2,
     );
     if (isLoaded) {
-      worldContainer.position = _worldOffset + _shakeOffset * _worldScale;
-      worldContainer.scale = Vector2.all(_worldScale);
+      worldContainer
+        ..size = Vector2(_worldWidth, virtualHeight)
+        ..position = _worldOffset + _shakeOffset * _worldScale
+        ..scale = Vector2.all(_worldScale);
+      for (final entry in _actors.entries) {
+        final base = _formationPositions[entry.key];
+        if (base != null) {
+          entry.value.setHomePosition(BattleFormation.adaptToWorldWidth(base, _worldWidth));
+        }
+      }
     }
     _publishAnchors();
   }
@@ -173,7 +185,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       actor.removeFromParent();
     }
     _actors.clear();
-    _ids.clear();
+    _formationPositions.clear();
     _units.clear();
     for (var team = 0; team < 2; team++) {
       final roster = units.where((u) => u.team == team).toList()
@@ -190,7 +202,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
         final actor = MonsterActor.fromDef(
           unit.monsterDef,
-          position: slot.position,
+          position: BattleFormation.adaptToWorldWidth(slot.position, _worldWidth),
           team: unit.team,
           scale: unit.scale * slot.scale,
           isBoss: unit.isBoss,
@@ -199,7 +211,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         actor.animSpeed = _animSpeed;
         actor.priority = actor.position.y.round();
         _actors[unit.instanceId] = actor;
-        _ids[actor] = unit.instanceId;
+        _formationPositions[unit.instanceId] = slot.position.clone();
         _units[unit.instanceId] = unit;
         await worldContainer.add(actor);
       }
@@ -467,7 +479,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
         await actor.playAttackLunge(
-          target?.centerAnchor ?? actor.position,
+          target?.position.clone() ?? actor.position,
           onImpact: () {
             for (final d in damages) {
               _spawnDamage(d, move.element);
