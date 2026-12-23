@@ -18,6 +18,7 @@ void main() {
 
       expect(profiles.map((p) => p.breathPeriodSec).toSet(), hasLength(6));
       expect(profiles.map((p) => p.lungeSec).toSet(), hasLength(6));
+      expect(profiles.map((p) => p.castDurationSec).toSet(), hasLength(6));
       expect(profiles.every((p) => p.reachFactor > 0), isTrue);
       expect(profiles.every((p) => p.hurtDuration > 0), isTrue);
     });
