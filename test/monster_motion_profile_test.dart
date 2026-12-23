@@ -1,3 +1,4 @@
+import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/game/monster_motion_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,6 +60,22 @@ void main() {
           lessThan(MonsterMotionProfile.agile.hurtKnockbackMultiplier));
       expect(MonsterMotionProfile.agile.hurtLiftPx,
           greaterThan(MonsterMotionProfile.tank.hurtLiftPx));
+    });
+
+    test('combat motion profiles retain visibly stronger attack beats', () {
+      for (final profile in [
+        MonsterMotionProfile.lizard,
+        MonsterMotionProfile.tank,
+        MonsterMotionProfile.agile,
+      ]) {
+        expect(profile.windUpDistance, greaterThanOrEqualTo(36));
+        expect(profile.windUpSec, greaterThanOrEqualTo(0.20));
+        expect(profile.lungeSec, greaterThanOrEqualTo(0.38));
+        expect(profile.castLiftPx, greaterThanOrEqualTo(23));
+        expect(profile.castStretchY, greaterThanOrEqualTo(0.17));
+        expect(profile.aoeLiftMultiplier, greaterThan(1.0));
+      }
+      expect(CombatTiming.koCollapseSec, 1.65);
     });
 
     test('successive hits build readable but capped reaction strength', () {
