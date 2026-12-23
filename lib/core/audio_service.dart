@@ -67,6 +67,10 @@ class AudioService with WidgetsBindingObserver {
   bool _disposed = false;
   bool _isDucked = false;
   int _fireImpactIndex = 0;
+  int _hurtVoiceIndex = 0;
+  int _deathVoiceIndex = 0;
+  int _mediumImpactIndex = 0;
+  int _heavyImpactIndex = 0;
   bool _combatMode = false;
   final Map<String, AudioPool> _oneShotPools = {};
 
@@ -76,6 +80,10 @@ class AudioService with WidgetsBindingObserver {
     'sfx/monster_01.ogg', 'sfx/monster_03.ogg', 'sfx/monster_05.ogg',
     'sfx/monster_08.ogg', 'sfx/monster_10.ogg', 'sfx/monster_12.ogg',
     'sfx/scream_01.ogg',
+    'sfx/hurt_01.ogg', 'sfx/hurt_02.ogg', 'sfx/hurt_03.ogg',
+    'sfx/die_01.ogg', 'sfx/die_02.ogg',
+    'sfx/impactPunch_medium_000.ogg', 'sfx/impactPunch_medium_003.ogg',
+    'sfx/impactPunch_heavy_001.ogg', 'sfx/impactPunch_heavy_003.ogg',
     'sfx/Fire Spell Impact 1.wav', 'sfx/Fire Spell Impact 2.wav',
     'sfx/Fire Spell Impact 3.wav', 'sfx/Fire Spell Impact 4.wav',
     'sfx/Fire Spell Impact 5.wav',
@@ -277,6 +285,37 @@ class AudioService with WidgetsBindingObserver {
 
   Future<void> playMonsterAttack(String monsterId, {required bool heavy}) =>
       _playOneShot(attackAssetForMonster(monsterId, heavy: heavy));
+
+  /// One contact cue per attack; AoE callers must not play this per target.
+  Future<void> playCombatImpact({required bool heavy}) {
+    final paths = heavy
+        ? const ['sfx/impactPunch_heavy_001.ogg', 'sfx/impactPunch_heavy_003.ogg']
+        : const ['sfx/impactPunch_medium_000.ogg', 'sfx/impactPunch_medium_003.ogg'];
+    if (heavy) {
+      final path = paths[_heavyImpactIndex % paths.length];
+      _heavyImpactIndex++;
+      return _playOneShot(path);
+    }
+    final path = paths[_mediumImpactIndex % paths.length];
+    _mediumImpactIndex++;
+    return _playOneShot(path);
+  }
+
+  /// Short, varied creature reaction for a single-target hit.
+  Future<void> playMonsterHurt() {
+    const paths = ['sfx/hurt_01.ogg', 'sfx/hurt_02.ogg', 'sfx/hurt_03.ogg'];
+    final path = paths[_hurtVoiceIndex % paths.length];
+    _hurtVoiceIndex++;
+    return _playOneShot(path);
+  }
+
+  /// A single defeat cue is reserved for the KO sequence.
+  Future<void> playMonsterDefeat() {
+    const paths = ['sfx/die_01.ogg', 'sfx/die_02.ogg'];
+    final path = paths[_deathVoiceIndex % paths.length];
+    _deathVoiceIndex++;
+    return _playOneShot(path);
+  }
 
   Future<void> _prepareOneShotPool(String relative) async {
     if (_oneShotPools.containsKey(relative) || _resolve(relative) == null) return;
