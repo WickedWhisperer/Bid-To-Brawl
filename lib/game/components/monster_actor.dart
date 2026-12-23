@@ -57,7 +57,18 @@ class MonsterActor extends PositionComponent {
     position: position,
   );
 
-  static const Map<String, double> _footInsetOverrides = {};
+  // Normalized alpha bounds measured from the supplied 512px monster PNGs.
+  // The renderer aligns the last opaque row to the ground anchor instead of
+  // aligning the transparent image canvas (which made every creature float).
+  static const Map<String, (double, double)> _spriteVerticalBounds = {
+    'dreadmonarch': (99 / 512, 412 / 512),
+    'luxwing': (98 / 512, 413 / 512),
+    'pyroclaw': (92 / 512, 420 / 512),
+    'vexshade': (90 / 512, 421 / 512),
+    'tideguard': (81 / 512, 431 / 512),
+    'cinderdart': (95 / 512, 416 / 512),
+    'briarhide': (76 / 512, 436 / 512),
+  };
   static const Set<String> _leftFacingSprites = {};
   static const Set<String> _flyingMonsters = {'luxwing'};
 
@@ -119,7 +130,13 @@ class MonsterActor extends PositionComponent {
     return raw.startsWith('assets/images/') ? raw.substring(14) : raw;
   }
 
-  double get _scaledVisualHeight => 195.0 * actorScale;
+  (double, double) get _spriteBounds =>
+      _spriteVerticalBounds[monsterId] ?? (0.16, 0.84);
+
+  double get _scaledVisualHeight =>
+      212.0 * (_spriteBounds.$2 - _spriteBounds.$1) * actorScale;
+
+  double get _footInsetRatio => 1.0 - _spriteBounds.$2;
 
   bool get needsAnchorUpdates =>
       _anim != _AnimKind.none || (_isFlying && !isDefeated);
@@ -261,7 +278,7 @@ class MonsterActor extends PositionComponent {
       _poseScaleX = 1.0 - breath * IdleMotion.flyingScaleXAmp;
       _poseRotate = math.sin(_time * 1.9 + _phase) * 0.025 * facingSign;
     } else {
-      _hoverOffset = 0.0;
+      _hoverOffset = math.sin(_time * 2.1 + _phase) * IdleMotion.groundBobPx;
       _poseScaleY = 1.0 + breath * IdleMotion.scaleYAmp;
       _poseScaleX = 1.0 - breath * IdleMotion.scaleXAmp;
       _poseRotate = math.sin(_time * 1.45 + _phase) * 0.012 * facingSign;
@@ -299,7 +316,9 @@ class MonsterActor extends PositionComponent {
           _poseRotate = -0.09 * facingSign * p;
         } else if (_animElapsed < t2) {
           final p = _easeInCubic(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
-          position.setFrom(windPos + (_animTarget - windPos) * p);
+          final travel = windPos + (_animTarget - windPos) * p;
+          travel.y -= math.sin(p * math.pi) * 9.0 * actorScale;
+          position.setFrom(travel);
           _poseScaleX = 1.09 - 0.01 * p;
           _poseScaleY = 0.90 + 0.04 * p;
           _poseRotate = (-0.09 + 0.20 * p) * facingSign;
@@ -641,11 +660,11 @@ class MonsterActor extends PositionComponent {
   }
 
   void _drawSprite(Canvas c, ui.Image image, double fade) {
-    const maxBox = 212.0; // clean_art.py 512x512 -> ~195px visible height
+    const maxBox = 212.0; // Sprite canvas; alpha bounds below define visible feet/head.
     final fit = math.min(maxBox / image.width, maxBox / image.height);
     final drawW = image.width * fit;
     final drawH = image.height * fit;
-    final footInset = drawH * (_footInsetOverrides[monsterId] ?? 0.042);
+    final footInset = drawH * _footInsetRatio;
 
     final src = Rect.fromLTWH(
       0,
