@@ -21,12 +21,10 @@ final class AIController implements ActionController {
     }
     var bestScore = double.negativeInfinity;
     BattleAction? best;
-    final moves = engine.gameData.getMovesForMonster(actor.monsterDef);
-    for (var i = 0; i < moves.length; i++) {
-      if (!engine.isSkillUsable(i)) {
-        continue;
-      }
-      final move = moves[i];
+    for (var i = 0; i <= BattleEngine.specialSkillIndex; i++) {
+      if (!engine.isSkillUsable(i)) continue;
+      final move = engine.getSkillMove(i);
+      if (move == null) continue;
       for (final ids in engine.getValidTargets(i)) {
         var score = _score(engine, move, ids);
         score *= 0.9 + random.nextDouble() * 0.2;
