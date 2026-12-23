@@ -52,6 +52,7 @@ class AudioService with WidgetsBindingObserver {
   static const _duckFactor = 0.63;
   final Map<String, String> _audioAssets = {};
   final Map<SfxId, List<AudioPlayer>> _players = {};
+  final Map<SfxId, String> _sfxPaths = {};
   final Map<SfxId, int> _playerIndex = {};
   final _random = Random();
   SettingsStore? _settings;
@@ -85,6 +86,7 @@ class AudioService with WidgetsBindingObserver {
       final id = sfxIds[i];
       final path = _resolve('${id.path}.mp3') ?? _resolve('${id.path}.wav');
       if (path != null) {
+        _sfxPaths[id] = path;
         final players = <AudioPlayer>[];
         for (var slot = 0; slot < 3; slot++) {
           final player = AudioPlayer()..audioCache = FlameAudio.audioCache;
@@ -174,11 +176,15 @@ class AudioService with WidgetsBindingObserver {
     final player = players[index];
     try {
       await player.stop();
-      await player.setVolume(_settings?.sfxVol ?? 0.85);
       await player.setPlaybackRate(
         randomizePitch ? 0.94 + _random.nextDouble() * 0.12 : 1,
       );
-      await player.resume();
+      final path = _sfxPaths[id];
+      if (path == null) return;
+      await player.play(
+        AssetSource(path),
+        volume: _settings?.sfxVol ?? 0.85,
+      );
     } on Object catch (_) {
       // A failed or unsupported audio backend safely degrades to silence.
     }
