@@ -13,6 +13,7 @@ final class MonsterDef {
     required this.spd,
     required this.stam,
     required this.moveIds,
+    required this.specialMoveId,
     required this.isBoss,
     required this.permanentStunImmune,
     required this.isPlayable,
@@ -30,6 +31,7 @@ final class MonsterDef {
   final int spd;
   final int stam;
   final List<String> moveIds;
+  final String specialMoveId;
   final bool isBoss;
   final bool permanentStunImmune;
   final bool isPlayable;
@@ -47,6 +49,7 @@ final class MonsterDef {
     spd: json['spd'] as int,
     stam: json['stam'] as int,
     moveIds: List<String>.unmodifiable(json['moveIds'] as List<dynamic>),
+    specialMoveId: json['specialMoveId'] as String,
     isBoss: json['isBoss'] as bool,
     permanentStunImmune: json['permanentStunImmune'] as bool,
     isPlayable: json['isPlayable'] as bool,
