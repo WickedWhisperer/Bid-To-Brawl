@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
+import 'package:bid_to_brawl/game/monster_motion_profile.dart';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
 import 'package:material_ui/material_ui.dart';
@@ -119,6 +120,9 @@ class MonsterActor extends PositionComponent {
   double _poseRotate = 0;
   double _hoverOffset = 0;
   double _breathPulse = 0;
+
+  MonsterMotionProfile get _motion =>
+      MonsterMotionProfile.forMonster(monsterId, isBoss: isBoss);
 
   bool get _isFlying => _flyingMonsters.contains(monsterId);
   double get _renderFlip =>
@@ -269,22 +273,30 @@ class MonsterActor extends PositionComponent {
       _castGlow = math.max(0.0, _castGlow - d / 0.56);
     }
 
-    // Idle breathing / floating pose (Monster Legends style: feet stay glued!).
+    // Each creature has its own idle rhythm even though the source art is
+    // a single PNG. Keep the feet anchored while varying breath, sway and lift.
+    final motion = _motion;
     final breath = math.sin(
-      _time * (2 * math.pi / IdleMotion.breathPeriodSec) + _phase,
+      _time * (2 * math.pi / motion.breathPeriodSec) + _phase,
     );
     if (_isFlying && !isDefeated) {
       _hoverOffset = -IdleMotion.flyingLiftPx +
-          math.sin(_time * 2.8 + _phase) * IdleMotion.flyingBobPx;
-      _poseScaleY = 1.0 + breath * IdleMotion.flyingScaleYAmp;
-      _poseScaleX = 1.0 - breath * IdleMotion.flyingScaleXAmp;
-      _poseRotate = math.sin(_time * 1.9 + _phase) * 0.025 * facingSign;
+          math.sin(_time * motion.hoverFrequency + _phase) *
+              motion.hoverAmplitude;
+      _poseScaleY = 1.0 + breath * motion.breathScaleY;
+      _poseScaleX = 1.0 - breath * motion.breathScaleX;
+      _poseRotate =
+          math.sin(_time * motion.swayFrequency + _phase) *
+          motion.idleSway * facingSign;
     } else {
       _hoverOffset =
-          math.sin(_time * 2.1 + _phase) * IdleMotion.groundBobPx;
-      _poseScaleY = 1.0 + breath * IdleMotion.scaleYAmp;
-      _poseScaleX = 1.0 - breath * IdleMotion.scaleXAmp;
-      _poseRotate = math.sin(_time * 1.25 + _phase) * 0.018 * facingSign;
+          math.sin(_time * motion.hoverFrequency + _phase) *
+          motion.groundBobPx;
+      _poseScaleY = 1.0 + breath * motion.breathScaleY;
+      _poseScaleX = 1.0 - breath * motion.breathScaleX;
+      _poseRotate =
+          math.sin(_time * motion.swayFrequency + _phase) *
+          motion.idleSway * facingSign;
     }
 
     _breathPulse = breath;
@@ -303,9 +315,10 @@ class MonsterActor extends PositionComponent {
     _animElapsed += d;
     switch (_anim) {
       case _AnimKind.lunge:
-        // Wind-up (0.22s) -> Lunge (0.20s) -> Hitstop (0.14s) -> Return (0.30s)
-        const windUp = CombatTiming.windUpSec;
-        const lunge = CombatTiming.lungeSec;
+        // Monster-specific anticipation and travel, with a shared hit-stop
+        // and return window so battle pacing remains predictable.
+        final windUp = motion.windUpSec;
+        final lunge = motion.lungeSec;
         const hold = CombatTiming.hitstopSec;
         const ret = CombatTiming.returnSec;
         const t1 = windUp;
@@ -313,21 +326,23 @@ class MonsterActor extends PositionComponent {
         const t3 = t2 + hold;
         const t4 = t3 + ret;
 
-        final windPos = _animStart + Vector2(-38.0 * facingSign, 0);
+        final windPos = _animStart +
+            Vector2(-motion.windUpDistance * facingSign, 0);
         if (_animElapsed < t1) {
           final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
           position.setFrom(_animStart + (windPos - _animStart) * p);
-          _poseScaleY = 1.0 - 0.10 * p;
-          _poseScaleX = 1.0 + 0.09 * p;
-          _poseRotate = -0.09 * facingSign * p;
+          _poseScaleY = 1.0 - motion.attackSquashY * p;
+          _poseScaleX = 1.0 + motion.attackStretchX * p;
+          _poseRotate = -motion.attackTilt * facingSign * p;
         } else if (_animElapsed < t2) {
           final p = _easeInOutSine(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
           final travel = windPos + (_animTarget - windPos) * p;
-          travel.y -= math.sin(p * math.pi) * 15.0 * actorScale;
+          travel.y -= math.sin(p * math.pi) * motion.lungeArcPx * actorScale;
           position.setFrom(travel);
-          _poseScaleX = 1.12 - 0.03 * p;
-          _poseScaleY = 0.86 + 0.08 * p;
-          _poseRotate = (-0.09 + 0.20 * p) * facingSign;
+          _poseScaleX = 1.0 + motion.attackStretchX * (1 - p * 0.35);
+          _poseScaleY = 1.0 - motion.attackSquashY * (1 - p * 0.25);
+          _poseRotate = (-motion.attackTilt + motion.attackTilt * 2.0 * p) *
+              facingSign;
         } else if (_animElapsed < t3) {
           position.setFrom(_animTarget);
           if (!_impactFired) {
@@ -336,15 +351,15 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          _poseScaleX = 1.08;
-          _poseScaleY = 0.93;
-          _poseRotate = 0.11 * facingSign;
+          _poseScaleX = 1.0 + motion.impactStretchX;
+          _poseScaleY = 1.0 - motion.impactSquashY;
+          _poseRotate = motion.impactTilt * facingSign;
         } else if (_animElapsed < t4) {
           final p = _easeOutCubic(((_animElapsed - t3) / ret).clamp(0.0, 1.0));
           position.setFrom(_animTarget + (homePosition - _animTarget) * p);
-          _poseScaleX = 1.08 - 0.08 * p;
-          _poseScaleY = 0.93 + 0.07 * p;
-          _poseRotate = 0.11 * facingSign * (1.0 - p);
+          _poseScaleX = 1.0 + motion.impactStretchX * (1 - p);
+          _poseScaleY = 1.0 - motion.impactSquashY * (1 - p);
+          _poseRotate = motion.impactTilt * facingSign * (1.0 - p);
         } else {
           position.setFrom(homePosition);
           _completeAnim();
@@ -365,17 +380,17 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.hurt:
-        const total = CombatTiming.recoilSec;
+        final total = motion.hurtDuration;
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final recoil = _easeOutCubic(1.0 - p);
-          final dist = _hurtHeavy ? 28.0 : 18.0;
+          final dist = motion.hurtDistance * (_hurtHeavy ? 1.35 : 1.0);
           position.setFrom(
             homePosition + Vector2(-facingSign * dist * recoil, 0),
           );
           _poseScaleX = 1.0 - 0.08 * recoil;
           _poseScaleY = 1.0 + 0.07 * recoil;
-          _poseRotate = -0.14 * facingSign * recoil;
+          _poseRotate = -motion.hurtTilt * facingSign * recoil;
         } else {
           position.setFrom(homePosition);
           _completeAnim();
@@ -385,9 +400,9 @@ class MonsterActor extends PositionComponent {
         const total = 0.82;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
         final hop = math.sin((p / 0.48).clamp(0.0, 1.0) * math.pi);
-        _hoverOffset = -hop * 18.0;
-        _poseScaleY = 1.0 + hop * 0.12;
-        _poseScaleX = 1.0 - hop * 0.06;
+        _hoverOffset = -hop * motion.victoryHopPx;
+        _poseScaleY = 1.0 + hop * motion.victoryStretchY;
+        _poseScaleX = 1.0 - hop * motion.victorySquashX;
         _poseRotate = math.sin(p * math.pi * 2) * 0.035 * facingSign * (1 - p);
         if (_animElapsed >= total) {
           _completeAnim();
@@ -424,8 +439,9 @@ class MonsterActor extends PositionComponent {
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
+    final reach = math.max(0.0, len - 72) * _motion.reachFactor;
     if (len > 72) {
-      _animTarget = _animStart + delta.normalized() * (len - 72);
+      _animTarget = _animStart + delta.normalized() * reach;
     } else {
       _animTarget = _animStart + delta * 0.55;
     }
