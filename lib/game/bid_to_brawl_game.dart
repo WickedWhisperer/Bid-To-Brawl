@@ -518,7 +518,14 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
               Duration(milliseconds: (40 * i / _animSpeed).round()),
               () {
                 if (_valid(generation)) {
-                  _spawnDamage(d, move.element, playImpactSound: false);
+                  _spawnDamage(
+                    d,
+                    move.element,
+                    playImpactSound: false,
+                    willBeKnockedOut: group.whereType<UnitKO>().any(
+                      (ko) => ko.unitId == d.targetId,
+                    ),
+                  );
                 }
               },
             ),
