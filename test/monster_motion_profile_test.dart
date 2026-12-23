@@ -13,7 +13,7 @@ void main() {
         'cinderdart',
       ];
       final profiles = ids
-          .map((id) => MonsterMotionProfile.forMonster(id))
+          .map(MonsterMotionProfile.forMonster)
           .toList();
 
       expect(profiles.map((p) => p.breathPeriodSec).toSet(), hasLength(6));
@@ -23,13 +23,16 @@ void main() {
       expect(profiles.every((p) => p.hurtDuration > 0), isTrue);
     });
 
-    test('Luxwing has a stronger aerial hover and swoop than grounded units', () {
+    test(
+      'Luxwing has a stronger aerial hover and swoop than grounded units',
+      () {
       final luxwing = MonsterMotionProfile.forMonster('luxwing');
       final pyroclaw = MonsterMotionProfile.forMonster('pyroclaw');
 
       expect(luxwing.hoverAmplitude, greaterThan(pyroclaw.hoverAmplitude));
-      expect(luxwing.lungeArcPx, greaterThan(pyroclaw.lungeArcPx));
-    });
+        expect(luxwing.lungeArcPx, greaterThan(pyroclaw.lungeArcPx));
+      },
+    );
 
     test('Dreadmonarch uses a heavier slower boss motion profile', () {
       final boss = MonsterMotionProfile.forMonster(

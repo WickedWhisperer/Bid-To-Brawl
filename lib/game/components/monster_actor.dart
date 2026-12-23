@@ -321,10 +321,10 @@ class MonsterActor extends PositionComponent {
         final lunge = motion.lungeSec;
         const hold = CombatTiming.hitstopSec;
         const ret = CombatTiming.returnSec;
-        const t1 = windUp;
-        const t2 = t1 + lunge;
-        const t3 = t2 + hold;
-        const t4 = t3 + ret;
+        final t1 = windUp;
+        final t2 = t1 + lunge;
+        final t3 = t2 + hold;
+        final t4 = t3 + ret;
 
         final windPos = _animStart +
             Vector2(-motion.windUpDistance * facingSign, 0);
