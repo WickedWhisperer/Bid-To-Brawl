@@ -498,6 +498,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
     final isHeavyAttack = _heavyAttackMoveIds.contains(move.moveId);
+    final isSpecialAttack = _specialAttackMoveIds.contains(move.moveId);
     final isAoeAttack = _aoeAttackMoveIds.contains(move.moveId) ||
         damages.map((d) => d.targetId).toSet().length > 1;
     final subtitle = isAoeAttack
@@ -529,11 +530,30 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                 animSpeed: _animSpeed,
                 isHeavy: isHeavyAttack,
               ));
+              if (isHeavyAttack) {
+                _effect(CombatAttackEffect.heavyImpact(
+                  impactTarget.centerAnchor,
+                  elementColor: Color(move.element.colorHex),
+                  animSpeed: _animSpeed,
+                ));
+              }
             }
-            if (move.element == ElementType.fire &&
+            final usesFireImpact = move.element == ElementType.fire &&
                 (actor.monsterId == 'pyroclaw' ||
-                    actor.monsterId == 'cinderdart')) {
+                    actor.monsterId == 'cinderdart');
+            if (usesFireImpact) {
               unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+            } else {
+              unawaited(audioService?.playCombatImpact(
+                heavy: isHeavyAttack,
+              ) ?? Future<void>.value());
+            }
+            final firstDamage = damages.first;
+            final firstIsKo = group.whereType<UnitKO>().any(
+              (ko) => ko.unitId == firstDamage.targetId,
+            );
+            if (!firstIsKo) {
+              unawaited(audioService?.playMonsterHurt() ?? Future<void>.value());
             }
             for (final d in damages) {
               _spawnDamage(
@@ -564,6 +584,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           actor.centerAnchor,
           elementColor: Color(move.element.colorHex),
           animSpeed: _animSpeed,
+          isSpecial: isSpecialAttack,
         );
         _effect(chargeEffect);
         await actor.playAoeCast(
@@ -586,12 +607,18 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                 animSpeed: _animSpeed,
                 targetCount: targetAnchors.length,
                 isHeavy: isHeavyAttack,
+                isSpecial: isSpecialAttack,
               ));
             }
-            if (move.element == ElementType.fire &&
+            final usesFireImpact = move.element == ElementType.fire &&
                 (actor.monsterId == 'pyroclaw' ||
-                    actor.monsterId == 'cinderdart')) {
+                    actor.monsterId == 'cinderdart');
+            if (usesFireImpact) {
               unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+            } else {
+              unawaited(audioService?.playCombatImpact(
+                heavy: isHeavyAttack,
+              ) ?? Future<void>.value());
             }
             for (final d in damages) {
               if (!_valid(generation)) {
@@ -662,6 +689,16 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     'dread_mist',
     'flare_volley',
     'cataclysm_wave',
+    'caldera_rupture',
+    'abyssal_tempest',
+    'verdant_cataclysm',
+    'solar_supernova',
+    'eclipse_devour',
+    'dragonflare_nova',
+    'eternal_ruin',
+  };
+
+  static const Set<String> _specialAttackMoveIds = {
     'caldera_rupture',
     'abyssal_tempest',
     'verdant_cataclysm',
@@ -776,6 +813,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       return;
     }
     unawaited(audioService?.duckMusic() ?? Future<void>.value());
+    unawaited(audioService?.playMonsterDefeat() ?? Future<void>.value());
     _effect(VfxBurst.ko(actor.centerAnchor, animSpeed: _animSpeed));
     await actor.playKo();
     if (!_valid(generation)) {
