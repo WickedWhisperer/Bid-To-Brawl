@@ -70,18 +70,99 @@ final class GameData {
     final stages = _decodeList(ladder, StageDef.fromJson)
       ..sort((a, b) => a.index.compareTo(b.index));
 
+    final movesById = _indexById(moveDefs, (move) => move.id, 'move');
+    final monstersById = _indexById(
+      monsterDefs,
+      (monster) => monster.id,
+      'monster',
+    );
+    final itemsById = _indexById(itemDefs, (item) => item.id, 'item');
+    _validateReferences(
+      chart: chart,
+      movesById: movesById,
+      monstersById: monstersById,
+      itemsById: itemsById,
+      stages: stages,
+    );
+
     return GameData._(
       elementChart: Map.unmodifiable(chart),
-      movesById: Map.unmodifiable({for (final move in moveDefs) move.id: move}),
-      monstersById: Map.unmodifiable({
-        for (final monster in monsterDefs) monster.id: monster,
-      }),
+      movesById: Map.unmodifiable(movesById),
+      monstersById: Map.unmodifiable(monstersById),
       playableMonsters: List.unmodifiable(
         monsterDefs.where((monster) => monster.isPlayable),
       ),
-      itemsById: Map.unmodifiable({for (final item in itemDefs) item.id: item}),
+      itemsById: Map.unmodifiable(itemsById),
       stages: List.unmodifiable(stages),
     );
+  }
+
+  static Map<String, T> _indexById<T>(
+    List<T> values,
+    String Function(T) idOf,
+    String kind,
+  ) {
+    final indexed = <String, T>{};
+    for (final value in values) {
+      final id = idOf(value);
+      if (indexed.containsKey(id)) {
+        throw FormatException('Duplicate $kind id "$id" in game data.');
+      }
+      indexed[id] = value;
+    }
+    return indexed;
+  }
+
+  static void _validateReferences({
+    required Map<ElementType, Map<ElementType, double>> chart,
+    required Map<String, MoveDef> movesById,
+    required Map<String, MonsterDef> monstersById,
+    required Map<String, ItemDef> itemsById,
+    required List<StageDef> stages,
+  }) {
+    for (final attacker in ElementType.values) {
+      final defenders = chart[attacker];
+      if (defenders == null) {
+        throw FormatException('Missing element chart row "${attacker.name}".');
+      }
+      for (final defender in ElementType.values) {
+        if (!defenders.containsKey(defender)) {
+          throw FormatException(
+            'Missing element matchup ${attacker.name} vs ${defender.name}.',
+          );
+        }
+      }
+    }
+
+    for (final monster in monstersById.values) {
+      for (final moveId in monster.moveIds) {
+        if (!movesById.containsKey(moveId)) {
+          throw FormatException(
+            'Monster "${monster.id}" references missing move "$moveId".',
+          );
+        }
+      }
+    }
+
+    final stageIndexes = <int>{};
+    for (final stage in stages) {
+      if (!stageIndexes.add(stage.index)) {
+        throw FormatException('Duplicate ladder stage index ${stage.index}.');
+      }
+      for (final monsterId in stage.enemyMonsterIds) {
+        if (!monstersById.containsKey(monsterId)) {
+          throw FormatException(
+            'Stage "${stage.name}" references missing monster "$monsterId".',
+          );
+        }
+      }
+      final keyId = stage.intermissionKeyId;
+      if (keyId != null && !itemsById.containsKey(keyId)) {
+        throw FormatException(
+          'Stage "${stage.name}" references missing key item "$keyId".',
+        );
+      }
+    }
   }
 
   static List<T> _decodeList<T>(

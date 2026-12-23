@@ -83,11 +83,6 @@ class AudioService with WidgetsBindingObserver {
     const sfxIds = SfxId.values;
     for (var i = 0; i < sfxIds.length; i++) {
       final id = sfxIds[i];
-      // Keep Bid and Pass actions silent; gavel slam still plays on lot win.
-      if (id == SfxId.bidPlace || id == SfxId.bidPass) {
-        onProgress?.call((i + 1) / sfxIds.length);
-        continue;
-      }
       final path = _resolve('${id.path}.mp3') ?? _resolve('${id.path}.wav');
       if (path != null) {
         final players = <AudioPlayer>[];
@@ -167,9 +162,6 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> playSfx(SfxId id, {bool randomizePitch = true}) async {
-    if (id == SfxId.bidPlace || id == SfxId.bidPass) {
-      return;
-    }
     final players = _players[id];
     if (players == null || players.isEmpty || _disposed) {
       return;

@@ -21,16 +21,21 @@
 - Approved dependencies ONLY (never add Riverpod, Bloc, GetX, freezed, build_runner, or HTTP packages):
   - `flame: ^1.38.2`
   - `flame_audio: ^2.12.2`
-  - `google_fonts: ^9.0.0` (use `package:google_fonts/google_fonts_lite.dart` + offline TTFs in `assets/fonts/` with safe fallback)
   - `flutter_animate: ^4.5.2`
   - `flutter_svg: ^2.3.0`
   - `shared_preferences: ^2.5.6` (use `SharedPreferencesWithCache`, NEVER legacy `SharedPreferences.getInstance()`)
   - `flutter_native_splash: ^2.4.8`
   - `flame_lint: ^1.4.4` (dev)
+- Fonts are bundled offline and registered under `flutter.fonts` in `pubspec.yaml`.
+- Prefer Flame `AudioPool` for simple high-frequency SFX; keep specialized pooled `AudioPlayer`s when per-playback pitch jitter is needed.
 - State management: Built-in `ChangeNotifier` / `ValueNotifier` ONLY.
 - Modern Flutter API rules: Use `.withValues(alpha: x)` (NOT deprecated `.withOpacity()`). Avoid heavy `BackdropFilter` blurs to maintain 60 fps on mid-range Android devices.
 
 ## Non-Negotiable Architecture Rules
+
+- Use original creature art, interface artwork, audio, names, and game-specific expression. Genre-level inspiration is acceptable; do not reproduce proprietary Monster Legends assets, branding, or exact screen compositions.
+- Keep one source of truth for battle formations, design colors, animation timing, and game-data IDs.
+- Fonts are bundled offline and registered under `flutter.fonts` in `pubspec.yaml`; do not fetch fonts at runtime.
 
 1. **Pure Dart Core Logic:**
    - `lib/battle/` and `lib/auction/` MUST have **ZERO imports** from `flutter`, `flame`, `flame_audio`, or `dart:ui`.

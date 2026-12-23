@@ -31,10 +31,9 @@ final class RunState extends ChangeNotifier {
     if (activeRunes.any((rune) => rune.id == item.id)) {
       return;
     }
+    // Active runes are passed to BattleEngine and applied there exactly once.
+    // permAtkBonus is reserved for permanent consumable bonuses such as War Banner.
     activeRunes.add(item);
-    if (item.id == 'strength_rune') {
-      permAtkBonus += item.value;
-    }
     notifyListeners();
   }
 

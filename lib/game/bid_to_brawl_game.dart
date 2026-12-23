@@ -10,6 +10,7 @@ import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
+import 'package:bid_to_brawl/game/battle_formation.dart';
 import 'package:bid_to_brawl/game/components/arena_background.dart';
 import 'package:bid_to_brawl/game/components/damage_popup.dart';
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
@@ -90,6 +91,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   double _worldScale = 1;
   Vector2 _worldOffset = Vector2.zero();
   Vector2 _shakeOffset = Vector2.zero();
+  bool _anchorsWereDynamic = false;
   async.Timer? _shakeTimer;
   int _generation = 0;
   bool _disposed = false;
@@ -114,10 +116,20 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       final defs = _previewMonsters.take(6).toList();
       for (var i = 0; i < defs.length; i++) {
         final team = i < 3 ? 0 : 1;
+        final teamStart = team * 3;
+        final teamRoster = defs.skip(teamStart).take(3).toList();
+        final slot = BattleFormation.slotFor(
+          team: team,
+          index: i - teamStart,
+          count: teamRoster.length,
+          hasBoss: teamRoster.any((monster) => monster.isBoss),
+          isBoss: defs[i].isBoss,
+        );
         final actor = MonsterActor.fromDef(
           defs[i],
           team: team,
-          position: _slot(team, i % 3, 3, defs[i].isBoss),
+          scale: slot.scale,
+          position: slot.position,
         );
         actor.animSpeed = _animSpeed;
         actor.isActiveTurn = false;
@@ -166,11 +178,23 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     for (var team = 0; team < 2; team++) {
       final roster = units.where((u) => u.team == team).toList()
         ..sort((a, b) => a.slotIndex.compareTo(b.slotIndex));
+      final hasBoss = roster.any((unit) => unit.isBoss);
       for (var i = 0; i < roster.length; i++) {
         final unit = roster[i];
-        final actor = MonsterActor.fromUnit(
-          unit,
-          position: _slot(team, i, roster.length, unit.isBoss),
+        final slot = BattleFormation.slotFor(
+          team: team,
+          index: i,
+          count: roster.length,
+          hasBoss: hasBoss,
+          isBoss: unit.isBoss,
+        );
+        final actor = MonsterActor.fromDef(
+          unit.monsterDef,
+          position: slot.position,
+          team: unit.team,
+          scale: unit.scale * slot.scale,
+          isBoss: unit.isBoss,
+          tintHex: unit.tintHex,
         );
         actor.animSpeed = _animSpeed;
         actor.priority = actor.position.y.round();
@@ -181,29 +205,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       }
     }
     _publishAnchors();
-  }
-
-  Vector2 _slot(int team, int index, int count, bool boss) {
-    final List<Offset> slots;
-    if (boss && count >= 3) {
-      slots = [
-        const Offset(845, 380),
-        const Offset(1030, 465),
-        const Offset(865, 510),
-      ];
-    } else if (count <= 1) {
-      slots = [const Offset(330, 445)];
-    } else if (count == 2) {
-      slots = [const Offset(290, 395), const Offset(360, 495)];
-    } else {
-      slots = [
-        const Offset(230, 365),
-        const Offset(405, 435),
-        const Offset(250, 510),
-      ];
-    }
-    final p = slots[index.clamp(0, slots.length - 1)];
-    return Vector2(team == 0 ? p.dx : virtualWidth - p.dx, p.dy);
   }
 
   void setAnimSpeed(double speed) {
@@ -242,9 +243,16 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   @override
   void update(double dt) {
     super.update(dt);
-    if (_shakeOffset.x != 0 || _shakeOffset.y != 0) {
+    final anchorsDynamic = _actors.values.any(
+      (actor) => actor.needsAnchorUpdates,
+    );
+    if (_shakeOffset.x != 0 ||
+        _shakeOffset.y != 0 ||
+        anchorsDynamic ||
+        _anchorsWereDynamic) {
       _publishAnchors();
     }
+    _anchorsWereDynamic = anchorsDynamic;
   }
 
   @override
