@@ -71,7 +71,7 @@ class MonsterActor extends PositionComponent {
     'briarhide': (76 / 512, 436 / 512),
   };
   static const Set<String> _leftFacingSprites = {};
-  static const Set<String> _flyingMonsters = {'luxwing'};
+  static const Set<String> _flyingMonsters = {'luxwing', 'vexshade'};
 
   final String monsterId;
   final String name;

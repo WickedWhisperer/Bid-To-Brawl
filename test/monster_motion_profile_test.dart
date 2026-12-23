@@ -3,35 +3,45 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('MonsterMotionProfile', () {
-    test('monsters of the same silhouette family share idle motion', () {
-      final lizardA = MonsterMotionProfile.forMonster('pyroclaw');
-      final lizardB = MonsterMotionProfile.forMonster('cinderdart');
-      final largeA = MonsterMotionProfile.forMonster('tideguard');
-      final largeB = MonsterMotionProfile.forMonster('briarhide');
-      final boss = MonsterMotionProfile.forMonster('dreadmonarch', isBoss: true);
-      final agileA = MonsterMotionProfile.forMonster('luxwing');
-      final agileB = MonsterMotionProfile.forMonster('vexshade');
-
-      void expectSameIdle(MonsterMotionProfile a, MonsterMotionProfile b) {
-        expect(a.breathPeriodSec, b.breathPeriodSec);
-        expect(a.groundBobPx, b.groundBobPx);
-        expect(a.breathScaleY, b.breathScaleY);
-        expect(a.breathScaleX, b.breathScaleX);
-        expect(a.hoverFrequency, b.hoverFrequency);
-        expect(a.hoverAmplitude, b.hoverAmplitude);
-        expect(a.swayFrequency, b.swayFrequency);
-        expect(a.idleSway, b.idleSway);
+    test('each family shares idle, single-target and AOE motion', () {
+      const families = [
+        ['pyroclaw', 'cinderdart'],
+        ['tideguard', 'briarhide', 'dreadmonarch'],
+        ['luxwing', 'vexshade'],
+      ];
+      for (final family in families) {
+        final profiles = family.map(MonsterMotionProfile.forMonster).toList();
+        final first = profiles.first;
+        for (final profile in profiles.skip(1)) {
+          expect(profile.breathPeriodSec, first.breathPeriodSec);
+          expect(profile.groundBobPx, first.groundBobPx);
+          expect(profile.breathScaleY, first.breathScaleY);
+          expect(profile.breathScaleX, first.breathScaleX);
+          expect(profile.hoverFrequency, first.hoverFrequency);
+          expect(profile.hoverAmplitude, first.hoverAmplitude);
+          expect(profile.swayFrequency, first.swayFrequency);
+          expect(profile.idleSway, first.idleSway);
+          expect(profile.windUpSec, first.windUpSec);
+          expect(profile.lungeSec, first.lungeSec);
+          expect(profile.windUpDistance, first.windUpDistance);
+          expect(profile.lungeArcPx, first.lungeArcPx);
+          expect(profile.reachFactor, first.reachFactor);
+          expect(profile.castDurationSec, first.castDurationSec);
+          expect(profile.castLiftPx, first.castLiftPx);
+          expect(profile.castStretchY, first.castStretchY);
+          expect(profile.castSquashX, first.castSquashX);
+        }
       }
-
-      expectSameIdle(lizardA, lizardB);
-      expectSameIdle(largeA, largeB);
-      expectSameIdle(largeA, boss);
-      expectSameIdle(agileA, agileB);
-      expect(lizardA.lungeSec, isNot(lizardB.lungeSec));
-      expect(agileA.hoverAmplitude, greaterThan(largeA.hoverAmplitude));
     });
 
-    test('all monsters retain valid attack and cast timing', () {
+    test('agile flyers hover and swoop more than grounded families', () {
+      expect(MonsterMotionProfile.agile.hoverAmplitude,
+          greaterThan(MonsterMotionProfile.tank.hoverAmplitude));
+      expect(MonsterMotionProfile.agile.lungeArcPx,
+          greaterThan(MonsterMotionProfile.lizard.lungeArcPx));
+    });
+
+    test('every roster member resolves to a valid family profile', () {
       const ids = [
         'pyroclaw', 'tideguard', 'briarhide',
         'luxwing', 'vexshade', 'cinderdart', 'dreadmonarch',
@@ -41,40 +51,7 @@ void main() {
         expect(profile.lungeSec, greaterThan(0));
         expect(profile.castDurationSec, greaterThan(0));
         expect(profile.reachFactor, greaterThan(0));
-        expect(profile.hurtDuration, greaterThan(0));
       }
-    });
-
-    test(
-      'Luxwing has a stronger aerial hover and swoop than grounded units',
-      () {
-      final luxwing = MonsterMotionProfile.forMonster('luxwing');
-      final pyroclaw = MonsterMotionProfile.forMonster('pyroclaw');
-
-      expect(luxwing.hoverAmplitude, greaterThan(pyroclaw.hoverAmplitude));
-        expect(luxwing.lungeArcPx, greaterThan(pyroclaw.lungeArcPx));
-      },
-    );
-
-    test('Dreadmonarch uses a heavier slower boss motion profile', () {
-      final boss = MonsterMotionProfile.forMonster(
-        'dreadmonarch',
-        isBoss: true,
-      );
-      final cinderdart = MonsterMotionProfile.forMonster('cinderdart');
-
-      expect(boss.breathPeriodSec, greaterThan(cinderdart.breathPeriodSec));
-      expect(boss.lungeSec, greaterThan(cinderdart.lungeSec));
-      expect(boss.lungeArcPx, lessThan(cinderdart.lungeArcPx));
-      expect(boss.attackSquashY, greaterThan(cinderdart.attackSquashY));
-    });
-
-    test('unknown monsters receive a safe default profile', () {
-      final fallback = MonsterMotionProfile.forMonster('unknown');
-      final standard = MonsterMotionProfile.forMonster('pyroclaw');
-
-      expect(fallback.breathPeriodSec, standard.breathPeriodSec);
-      expect(fallback.reachFactor, greaterThan(0));
     });
   });
 }

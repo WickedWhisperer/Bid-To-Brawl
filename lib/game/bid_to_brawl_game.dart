@@ -536,6 +536,11 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
       } else {
         _safePlaySfx(SfxId.aoeWhoosh);
+        // AOE uses the monster's family attack cue as well as the shared cast.
+        unawaited(audioService?.playMonsterAttack(
+          actor.monsterId,
+          heavy: isHeavyAttack,
+        ) ?? Future<void>.value());
         unawaited(audioService?.playMonsterVoice(
           actor.monsterId,
           heavy: isHeavyAttack,
