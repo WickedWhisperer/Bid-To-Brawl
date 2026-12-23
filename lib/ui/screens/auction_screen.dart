@@ -828,7 +828,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
       buttons.add(_dockButton('PASS', _pass, enabled: human, danger: true));
     }
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 6),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -872,7 +872,8 @@ class _AuctionScreenState extends State<AuctionScreen> {
         silent: true,
         onPressed: enabled ? onTap : null,
         onDisabledTap: onLocked,
-        minHeight: 54,
+        minHeight: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       );
     }
     if (danger) {
@@ -881,7 +882,8 @@ class _AuctionScreenState extends State<AuctionScreen> {
         silent: true,
         onPressed: enabled ? onTap : null,
         onDisabledTap: onLocked,
-        minHeight: 54,
+        minHeight: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       );
     }
     return GlossyButton(
@@ -889,7 +891,8 @@ class _AuctionScreenState extends State<AuctionScreen> {
       silent: true,
       onPressed: enabled ? onTap : null,
       onDisabledTap: onLocked,
-      minHeight: 54,
+      minHeight: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     );
   }
 
