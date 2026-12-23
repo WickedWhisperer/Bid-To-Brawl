@@ -82,7 +82,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   final Map<String, BattleUnit> _units = {};
   final List<BattleUnit>? _initialUnits;
   final List<MonsterDef>? _previewMonsters;
-  final String _backgroundId;
+  String _backgroundId;
   final Color? _arenaTintColor;
   late final ArenaBackground arenaBackground;
   late final PositionComponent worldContainer;
@@ -132,7 +132,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           defs[i],
           team: team,
           scale: slot.scale,
-          position: BattleFormation.adaptToWorldWidth(slot.position, _worldWidth),
+          position: _adaptPosition(slot.position),
         );
         actor.animSpeed = _animSpeed;
         actor.isActiveTurn = false;
@@ -169,15 +169,30 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       for (final entry in _actors.entries) {
         final base = _formationPositions[entry.key];
         if (base != null) {
-          entry.value.setHomePosition(BattleFormation.adaptToWorldWidth(base, _worldWidth));
+          entry.value.setHomePosition(_adaptPosition(base));
         }
       }
     }
     _publishAnchors();
   }
 
+  Vector2 _adaptPosition(Vector2 base) => BattleFormation.adaptToViewport(
+    base,
+    viewportSize: size,
+    worldScale: _worldScale,
+    backgroundId: _backgroundId,
+  );
+
   Future<void> setArena(String backgroundId, {Color? tintOverlayColor}) async {
+    _backgroundId = backgroundId;
     arenaBackground.setBiome(backgroundId, tintOverlayColor: tintOverlayColor);
+    for (final entry in _actors.entries) {
+      final base = _formationPositions[entry.key];
+      if (base != null) {
+        entry.value.setHomePosition(_adaptPosition(base));
+      }
+    }
+    _publishAnchors();
   }
 
   Future<void> loadUnits(List<BattleUnit> units) async {
@@ -202,7 +217,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
         final actor = MonsterActor.fromDef(
           unit.monsterDef,
-          position: BattleFormation.adaptToWorldWidth(slot.position, _worldWidth),
+          position: _adaptPosition(slot.position),
           team: unit.team,
           scale: unit.scale * slot.scale,
           isBoss: unit.isBoss,

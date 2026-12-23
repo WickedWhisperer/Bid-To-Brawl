@@ -26,10 +26,11 @@ abstract final class CombatLayout {
 
 abstract final class IdleMotion {
   // Subtle Monster Legends breathing squash-and-stretch + float offset
-  static const double breathPeriodSec = 1.95;
-  static const double scaleYAmp = 0.032;
-  static const double scaleXAmp = 0.018;
+  static const double breathPeriodSec = 2.25;
+  static const double scaleYAmp = 0.040;
+  static const double scaleXAmp = 0.022;
   static const double bobPx = 2.5;
+  static const double groundBobPx = 1.2;
   static const double shadowScaleAmp = 0.06;
   static const double flyingLiftPx = 14.0;
   static const double flyingBobPx = 9.0;
@@ -38,13 +39,13 @@ abstract final class IdleMotion {
 }
 
 abstract final class CombatTiming {
-  // Beat-by-beat timing (~1.15s per single-target attack - readable & punchy!)
-  static const double windUpSec = 0.22;
-  static const double lungeSec = 0.20;
-  static const double hitstopSec = 0.14;
+  // Beat-by-beat timing (~0.9s for wind-up, strike, hit-stop and return).
+  static const double windUpSec = 0.18;
+  static const double lungeSec = 0.24;
+  static const double hitstopSec = 0.12;
   static const double impactFlashSec = 0.14;
   static const double recoilSec = 0.36;
-  static const double returnSec = 0.30;
+  static const double returnSec = 0.34;
 
   // AoE / Status / KO / End screens
   static const double castSec = 0.56;

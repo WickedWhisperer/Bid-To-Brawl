@@ -51,13 +51,68 @@ void main() {
     expect(front.scale, greaterThan(back.scale));
     expect(back.position.x, lessThan(640));
   });
-  test('formation expands proportionally on wider landscape canvases', () {
-    final base = Vector2(230, 365);
-    final standard = BattleFormation.adaptToWorldWidth(base, 1280);
-    final wide = BattleFormation.adaptToWorldWidth(base, 1600);
 
-    expect(standard.x, 230);
-    expect(wide.x, 287.5);
-    expect(wide.y, 365);
+  test('formation follows the background cover transform on 16:9', () {
+    final base = Vector2(265, 450);
+    final point = BattleFormation.adaptToViewport(
+      base,
+      viewportSize: Vector2(1280, 720),
+      worldScale: 1,
+      backgroundId: 'dawn_meadow',
+    );
+
+    expect(point.x, 265);
+    expect(point.y, 466);
+  });
+
+  test('formation follows the background cover transform on 20:9', () {
+    final base = Vector2(265, 450);
+    final point = BattleFormation.adaptToViewport(
+      base,
+      viewportSize: Vector2(2400, 1080),
+      worldScale: 1.5,
+      backgroundId: 'dawn_meadow',
+    );
+
+    expect(point.x, closeTo(331.25, 0.001));
+    expect(point.y, closeTo(492.5, 0.001));
+  });
+
+  test('cover transform also accounts for narrow tablet crops', () {
+    final point = BattleFormation.adaptToViewport(
+      Vector2(265, 450),
+      viewportSize: Vector2(960, 720),
+      worldScale: 0.75,
+      backgroundId: 'dawn_meadow',
+    );
+
+    expect(point.x, closeTo(140, 0.001));
+    expect(point.y, closeTo(501.333, 0.01));
+  });
+
+  test('each arena receives its own ground-plane correction', () {
+    final base = Vector2(265, 450);
+    final meadow = BattleFormation.adaptToViewport(
+      base,
+      viewportSize: Vector2(1280, 720),
+      worldScale: 1,
+      backgroundId: 'dawn_meadow',
+    );
+    final canyon = BattleFormation.adaptToViewport(
+      base,
+      viewportSize: Vector2(1280, 720),
+      worldScale: 1,
+      backgroundId: 'dusk_canyon',
+    );
+    final sanctum = BattleFormation.adaptToViewport(
+      base,
+      viewportSize: Vector2(1280, 720),
+      worldScale: 1,
+      backgroundId: 'storm_sanctum',
+    );
+
+    expect(meadow.y, 466);
+    expect(canyon.y, 470);
+    expect(sanctum.y, 478);
   });
 }
