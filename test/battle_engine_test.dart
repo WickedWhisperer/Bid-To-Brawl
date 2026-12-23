@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:bid_to_brawl/battle/ai_controller.dart';
 import 'package:bid_to_brawl/battle/battle_engine.dart';
+import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
@@ -22,6 +23,88 @@ void main() {
       items: read('items'),
       ladder: read('ladder'),
     );
+  });
+
+  test('every monster has a zero-stamina special move', () {
+    for (final monster in data.monstersById.values) {
+      final special = data.getSpecialMoveForMonster(monster);
+      expect(special.staminaCost, 0);
+      expect(special.cooldown, 0);
+    }
+  });
+
+  test('regular specials are rare while the boss proc chance is higher', () {
+    BattleEngine engineFor(String monsterId, double roll) {
+      final monster = data.monstersById[monsterId]!;
+      final opponent = data.monstersById[monsterId == 'dreadmonarch'
+          ? 'pyroclaw'
+          : 'dreadmonarch']!;
+      return BattleEngine(
+        gameData: data,
+        units: [
+          BattleUnit(
+            instanceId: 'actor',
+            monsterDef: monster,
+            team: monster.isBoss ? 1 : 0,
+            slotIndex: 0,
+            spd: 200,
+          ),
+          BattleUnit(
+            instanceId: 'opponent',
+            monsterDef: opponent,
+            team: monster.isBoss ? 0 : 1,
+            slotIndex: 0,
+            spd: 1,
+          ),
+        ],
+        random: _FixedRandom(roll),
+      );
+    }
+
+    final regularNoProc = engineFor('pyroclaw', .05)..startBattle();
+    expect(regularNoProc.currentUnit!.monsterDef.id, 'pyroclaw');
+    expect(regularNoProc.currentUnit!.specialReady, isFalse);
+
+    final regularProc = engineFor('pyroclaw', .02)..startBattle();
+    expect(regularProc.currentUnit!.specialReady, isTrue);
+
+    final bossProc = engineFor('dreadmonarch', .05)..startBattle();
+    expect(bossProc.currentUnit!.monsterDef.id, 'dreadmonarch');
+    expect(bossProc.currentUnit!.specialReady, isTrue);
+  });
+
+  test('special attack costs no stamina and expires after its turn', () {
+    final engine = BattleEngine(
+      gameData: data,
+      units: [
+        BattleUnit(
+          instanceId: 'boss',
+          monsterDef: data.monstersById['dreadmonarch']!,
+          team: 1,
+          slotIndex: 0,
+          spd: 200,
+        ),
+        BattleUnit(
+          instanceId: 'player',
+          monsterDef: data.monstersById['pyroclaw']!,
+          team: 0,
+          slotIndex: 0,
+          spd: 1,
+        ),
+      ],
+      random: _FixedRandom(.05),
+    );
+    engine.startBattle();
+    final boss = engine.currentUnit!;
+    final stamina = boss.stamina;
+    expect(boss.specialReady, isTrue);
+    final targets = engine.getValidTargets(BattleEngine.specialSkillIndex).first;
+    final events = engine.submitAction(
+      BattleAction.skill(BattleEngine.specialSkillIndex, targets),
+    );
+    expect(events.whereType<MoveUsed>().single.moveId, 'eternal_ruin');
+    expect(boss.stamina, stamina);
+    expect(boss.specialReady, isFalse);
   });
 
   test('element chart and damage floor', () {
