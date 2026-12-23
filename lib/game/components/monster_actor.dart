@@ -387,7 +387,7 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.aoeCast:
-        final total = motion.castDurationSec * 1.30;
+        final total = motion.castDurationSec * 1.48;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
         final windUpEnd = motion.aoeWindUpRatio;
         final impactAt = motion.aoeImpactRatio;
@@ -408,7 +408,7 @@ class MonsterActor extends PositionComponent {
           _poseScaleY = 1.0 + release * motion.castStretchY * 1.35;
           _poseScaleX = 1.0 - release * motion.castSquashX * 1.25;
           _poseRotate = facingSign * release * motion.attackTilt * 0.45;
-        } else if (p < math.min(impactAt + 0.10, 0.94)) {
+        } else if (p < math.min(impactAt + 0.14, 0.94)) {
           // Hold the release long enough for the pulse and target reactions to read.
           if (!_impactFired) {
             _impactFired = true;
@@ -417,7 +417,7 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          final impactEnd = math.min(impactAt + 0.10, 0.94);
+          final impactEnd = math.min(impactAt + 0.14, 0.94);
           final settle = ((p - impactAt) / (impactEnd - impactAt))
               .clamp(0.0, 1.0);
           _hoverOffset = idleHoverOffset - lift * (1.0 - settle);
@@ -432,8 +432,8 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          final recovery = ((p - math.min(impactAt + 0.10, 0.94)) /
-                  (1.0 - math.min(impactAt + 0.10, 0.94)))
+          final recovery = ((p - math.min(impactAt + 0.14, 0.94)) /
+                  (1.0 - math.min(impactAt + 0.14, 0.94)))
               .clamp(0.0, 1.0);
           final settle = 1.0 - _easeOutCubic(recovery);
           _hoverOffset = idleHoverOffset - lift * 0.18 * settle;
@@ -498,16 +498,35 @@ class MonsterActor extends PositionComponent {
       case _AnimKind.ko:
         const total = CombatTiming.koCollapseSec;
         _koProgress = (_animElapsed / total).clamp(0.0, 1.0);
-        // Separate the lethal hit, fall and final fade so defeat reads as a
-        // deliberate animation instead of disappearing on the damage frame.
-        final fall = _easeInOutSine((_koProgress / 0.72).clamp(0.0, 1.0));
-        final settle = _easeOutCubic(((_koProgress - 0.72) / 0.28).clamp(0.0, 1.0));
-        position.setFrom(
-          homePosition + Vector2(-facingSign * 34.0 * fall, 42.0 * fall),
+        // Four readable beats: recoil/stagger, full fall, ground settle, fade.
+        const staggerEnd = 0.16;
+        const fallEnd = 0.64;
+        const settleEnd = 0.82;
+        final stagger = _easeOutCubic(
+          (_koProgress / staggerEnd).clamp(0.0, 1.0),
         );
-        _poseRotate = -1.34 * facingSign * fall;
-        _poseScaleX = 1.0 - 0.16 * fall + 0.025 * settle;
-        _poseScaleY = 1.0 - 0.42 * fall + 0.035 * settle;
+        final fall = _easeInOutSine(
+          ((_koProgress - staggerEnd) / (fallEnd - staggerEnd))
+              .clamp(0.0, 1.0),
+        );
+        final settle = _easeOutCubic(
+          ((_koProgress - fallEnd) / (settleEnd - fallEnd))
+              .clamp(0.0, 1.0),
+        );
+        final collapse = _koProgress < staggerEnd ? 0.0 : fall;
+        final staggerKick = _koProgress < staggerEnd ? stagger : 1.0;
+        position.setFrom(
+          homePosition +
+              Vector2(
+                -facingSign * (12.0 * staggerKick + 42.0 * collapse),
+                5.0 * staggerKick + 46.0 * collapse,
+              ),
+        );
+        _poseRotate = -facingSign * (0.28 * staggerKick + 1.42 * collapse);
+        _poseScaleX = 1.0 - 0.10 * staggerKick - 0.15 * collapse +
+            0.035 * settle;
+        _poseScaleY = 1.0 - 0.10 * staggerKick - 0.40 * collapse +
+            0.045 * settle;
         if (_animElapsed >= total) {
           _koProgress = 1.0;
           _completeAnim();
@@ -531,12 +550,16 @@ class MonsterActor extends PositionComponent {
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
-    final reach = len > 72 ? (len - 72) * _motion.reachFactor : 0.0;
-    if (len > 72) {
-      _animTarget = _animStart + delta.normalized() * reach;
-    } else {
-      _animTarget = _animStart + delta * 0.55;
-    }
+    // Travel roughly halfway to the target instead of nearly reaching its
+    // feet. This creates a visible attack advance without sprite overlap.
+    final available = math.max(0.0, len - 96.0);
+    final travelDistance = math.min(
+      available,
+      math.max(118.0, len * 0.52),
+    );
+    _animTarget = len > 0
+        ? _animStart + delta.normalized() * travelDistance
+        : _animStart.clone();
     return _startAnim(_AnimKind.lunge, onImpact: onImpact);
   }
 
@@ -676,7 +699,7 @@ class MonsterActor extends PositionComponent {
       _tryReadCache();
     }
 
-    final koFade = 1.0 - ((_koProgress - 0.76) / 0.24).clamp(0.0, 1.0);
+    final koFade = 1.0 - ((_koProgress - 0.82) / 0.18).clamp(0.0, 1.0);
     final fade = (isDefeated ? koFade : actorOpacity).clamp(0.0, 1.0);
     if (fade <= 0.01) {
       return;
@@ -707,20 +730,34 @@ class MonsterActor extends PositionComponent {
       );
     }
 
-    // Expanding ground pulse marks the release of an area attack.
+    // Layered ground shockwave: a soft inner flare and two expanding rings.
     if (_aoePulse > 0) {
       final progress = 1.0 - _aoePulse;
       c.drawOval(
         Rect.fromCenter(
           center: Offset.zero,
-          width: (92.0 + progress * 184.0) * actorScale,
-          height: (20.0 + progress * 48.0) * actorScale,
+          width: (112.0 + progress * 154.0) * actorScale,
+          height: (27.0 + progress * 42.0) * actorScale,
         ),
         Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = (5.0 - progress * 2.5) * actorScale
-          ..color = _castColor.withValues(alpha: _aoePulse * 0.72 * fade),
+          ..color = _castColor.withValues(alpha: _aoePulse * 0.20 * fade)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
       );
+      for (var ring = 0; ring < 2; ring++) {
+        final phase = (progress + ring * 0.22).clamp(0.0, 1.0);
+        final alpha = (1.0 - phase) * _aoePulse * 0.78 * fade;
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: (88.0 + phase * 196.0) * actorScale,
+            height: (18.0 + phase * 52.0) * actorScale,
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = (6.0 - phase * 3.0) * actorScale
+            ..color = _castColor.withValues(alpha: alpha),
+        );
+      }
     }
 
     // 2. Targetable pulsing selection ring on the ground
