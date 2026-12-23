@@ -55,8 +55,8 @@ class _SkillCardState extends State<SkillCard> {
   @override
   Widget build(BuildContext context) {
     final colors = _elementGradient(widget.move.element);
-    final cardHeight = widget.minHeight.clamp(60.0, 120.0);
-    final compact = cardHeight <= 76;
+    final cardHeight = widget.minHeight.clamp(52.0, 120.0);
+    final compact = cardHeight <= 66;
     final borderWidth = compact ? 2.4 : 3.0;
     final borderColor = widget.isSelected
         ? AppPalette.goldBright
@@ -145,7 +145,7 @@ class _SkillCardState extends State<SkillCard> {
                       ),
                       Padding(
                         padding: compact
-                            ? const EdgeInsets.fromLTRB(4, 2.5, 4, 2)
+                            ? const EdgeInsets.fromLTRB(3, 1, 3, 1)
                             : const EdgeInsets.fromLTRB(5, 4, 5, 3),
                         child: Column(
                           children: [
@@ -162,25 +162,25 @@ class _SkillCardState extends State<SkillCard> {
                                   fit: BoxFit.scaleDown,
                                   child: ElementBadge.element(
                                     widget.move.element,
-                                    size: compact ? 24 : 28,
+                                    size: compact ? 19 : 28,
                                     framed: true,
                                   ),
                                 ),
                               ),
                             ),
                             SizedBox(
-                              height: compact ? 14 : 16,
+                              height: compact ? 11 : 16,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: OutlinedText(
                                   text: widget.move.name,
-                                  fontSize: compact ? 13 : 14,
+                                  fontSize: compact ? 10.5 : 14,
                                   strokeWidth: 2.4,
                                   maxLines: 1,
                                 ),
                               ),
                             ),
-                            SizedBox(height: compact ? 1 : 2),
+                            SizedBox(height: compact ? 0 : 2),
                             _effectTag(compact),
                           ],
                         ),
@@ -276,7 +276,7 @@ class _SkillCardState extends State<SkillCard> {
       overflow: TextOverflow.ellipsis,
       style: gameTextStyles.body.copyWith(
         color: AppPalette.textPrimary,
-        fontSize: compact ? 8 : 8.5,
+        fontSize: compact ? 7.2 : 8.5,
         height: 1.05,
         fontWeight: FontWeight.w900,
         decoration: TextDecoration.none,
