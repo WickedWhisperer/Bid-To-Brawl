@@ -627,6 +627,13 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     'dread_mist',
     'flare_volley',
     'cataclysm_wave',
+    'caldera_rupture',
+    'abyssal_tempest',
+    'verdant_cataclysm',
+    'solar_supernova',
+    'eclipse_devour',
+    'dragonflare_nova',
+    'eternal_ruin',
   };
 
   static const Set<String> _heavyAttackMoveIds = {
@@ -637,6 +644,13 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     'inferno_pike',
     'sovereign_claw',
     'monarch_edict',
+    'caldera_rupture',
+    'abyssal_tempest',
+    'verdant_cataclysm',
+    'solar_supernova',
+    'eclipse_devour',
+    'dragonflare_nova',
+    'eternal_ruin',
   };
 
   void _spawnDamage(
