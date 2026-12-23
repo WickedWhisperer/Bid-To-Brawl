@@ -815,49 +815,7 @@ class MonsterActor extends PositionComponent {
       );
     }
 
-    // 6. AOE charge: a bright rotating elemental seal and rising sparks.
-    // It is drawn independently of the sprite so the stationary cast reads
-    // clearly even when the monster art itself has a dark silhouette.
-    if (_anim == _AnimKind.aoeCast) {
-      final castProgress = (_animElapsed / (_motion.castDurationSec * 1.48))
-          .clamp(0.0, 1.0);
-      final charge = castProgress < _motion.aoeImpactRatio
-          ? math.sin((castProgress / _motion.aoeImpactRatio) * math.pi / 2)
-          : (1.0 - castProgress) * 0.35;
-      final chargeStrength = charge.toDouble();
-      final radius = (62.0 + chargeStrength * 34.0) * actorScale;
-      final center = Offset(0, -104.0 * actorScale + _hoverOffset);
-      c.drawOval(
-        Rect.fromCenter(center: center, width: radius * 2.2, height: radius * .72),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.2 * actorScale
-          ..color = _castColor.withValues(alpha: (0.35 + chargeStrength * 0.55) * fade),
-      );
-      for (var i = 0; i < 8; i++) {
-        final angle = i * math.pi / 4 + _time * 2.4;
-        final inner = radius * .72;
-        final outer = radius * (1.05 + chargeStrength * .30);
-        final start = Offset(
-          center.dx + math.cos(angle) * inner,
-          center.dy + math.sin(angle) * inner * .42,
-        );
-        final end = Offset(
-          center.dx + math.cos(angle) * outer,
-          center.dy + math.sin(angle) * outer * .42,
-        );
-        c.drawLine(
-          start,
-          end,
-          Paint()
-            ..strokeWidth = 3.0 * actorScale
-            ..strokeCap = StrokeCap.round
-            ..color = _castColor.withValues(alpha: chargeStrength * .82 * fade),
-        );
-      }
-    }
-
-    // 7. Sprite body (translated only by hover offset, pivoted at feet!)
+    // 6. Sprite body (translated only by hover offset, pivoted at feet!)
     c.save();
     c.translate(0, _hoverOffset);
     c.rotate(_poseRotate);

@@ -12,6 +12,7 @@ import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/battle_formation.dart';
 import 'package:bid_to_brawl/game/components/arena_background.dart';
+import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
 import 'package:bid_to_brawl/game/components/damage_popup.dart';
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:bid_to_brawl/game/components/vfx_burst.dart';
@@ -520,6 +521,15 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           target?.position.clone() ?? actor.position,
           isHeavy: isHeavyAttack,
           onImpact: () {
+            final impactTarget = _actors[damages.first.targetId];
+            if (impactTarget != null) {
+              _effect(CombatAttackEffect.slash(
+                impactTarget.centerAnchor,
+                elementColor: Color(move.element.colorHex),
+                animSpeed: _animSpeed,
+                isHeavy: isHeavyAttack,
+              ));
+            }
             if (move.element == ElementType.fire &&
                 (actor.monsterId == 'pyroclaw' ||
                     actor.monsterId == 'cinderdart')) {
@@ -550,9 +560,34 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           heavy: isHeavyAttack,
           aoe: true,
         ) ?? Future<void>.value());
+        final chargeEffect = CombatAttackEffect.aoeCharge(
+          actor.centerAnchor,
+          elementColor: Color(move.element.colorHex),
+          animSpeed: _animSpeed,
+        );
+        _effect(chargeEffect);
         await actor.playAoeCast(
           glowColor: Color(move.element.colorHex),
           onImpact: () {
+            chargeEffect.release();
+            final targetAnchors = damages
+                .map((damage) => _actors[damage.targetId]?.centerAnchor)
+                .whereType<Vector2>()
+                .toList();
+            if (targetAnchors.isNotEmpty) {
+              final impactCenter = Vector2.zero();
+              for (final anchor in targetAnchors) {
+                impactCenter.add(anchor);
+              }
+              impactCenter.scale(1 / targetAnchors.length);
+              _effect(CombatAttackEffect.aoeImpact(
+                impactCenter,
+                elementColor: Color(move.element.colorHex),
+                animSpeed: _animSpeed,
+                targetCount: targetAnchors.length,
+                isHeavy: isHeavyAttack,
+              ));
+            }
             if (move.element == ElementType.fire &&
                 (actor.monsterId == 'pyroclaw' ||
                     actor.monsterId == 'cinderdart')) {
