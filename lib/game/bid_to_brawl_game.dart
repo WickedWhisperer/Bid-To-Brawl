@@ -546,6 +546,15 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           _popup(e.targetId, '+${e.amount} STAM', DamagePopupStyle.stamina);
         }
         if (e is StatusApplied) {
+          if (!e.blockedByImmunity) {
+            final statusSound = switch (e.status) {
+              StatusType.burn => SfxId.statusBurn,
+              StatusType.stun => SfxId.statusStun,
+              StatusType.shield => SfxId.statusShield,
+              StatusType.empower => SfxId.statusEmpower,
+            };
+            _safePlaySfx(statusSound);
+          }
           final style = switch (e.status) {
             StatusType.burn => DamagePopupStyle.burn,
             StatusType.stun => DamagePopupStyle.stun,
