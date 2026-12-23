@@ -115,10 +115,7 @@ class BattleHudOverlay extends StatelessWidget {
                 ),
           const SizedBox(width: 6),
           if (isLocalPvp)
-            _pill(
-              unit?.team == 0 ? 'P1' : 'P2',
-              unit?.team == 0 ? AppPalette.ctaBlueBot : AppPalette.ctaRedBot,
-            )
+            _turnIndicator(unit)
           else if (auto)
             GlossyButton.gold(
               label: 'AUTO',
@@ -191,6 +188,67 @@ class BattleHudOverlay extends StatelessWidget {
           ),
           const SizedBox(width: 8),
         ],
+      ),
+    );
+  }
+
+  Widget _turnIndicator(BattleUnit? unit) {
+    final isPlayerOne = unit?.team != 1;
+    final playerLabel = isPlayerOne ? 'PLAYER 1' : 'PLAYER 2';
+    final color = isPlayerOne
+        ? AppPalette.ctaBlueBot
+        : AppPalette.ctaRedBot;
+    return Semantics(
+      label: '$playerLabel turn',
+      liveRegion: true,
+      child: Container(
+        width: 112,
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isPlayerOne
+                ? const [Color(0xFF398DDC), Color(0xFF174B91)]
+                : const [Color(0xFFE45B55), Color(0xFF8E292F)],
+          ),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppPalette.goldBright, width: 2.2),
+          boxShadow: const [
+            BoxShadow(
+              color: AppPalette.ink,
+              offset: Offset(0, 2.5),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              playerLabel,
+              maxLines: 1,
+              style: gameTextStyles.display.copyWith(
+                color: AppPalette.textPrimary,
+                fontSize: 11.5,
+                height: 1,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'YOUR TURN',
+              maxLines: 1,
+              style: gameTextStyles.caption.copyWith(
+                color: AppPalette.goldBright,
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.0,
+                height: 1,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
