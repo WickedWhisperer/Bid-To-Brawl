@@ -75,7 +75,7 @@ final class AIController implements ActionController {
           attackerEmpowered: actor.empowerTurns > 0,
           varianceOverride: 1.0,
         );
-        estimatedDamage = damage;
+        estimatedDamage = damage.toDouble();
         score += damage / 20;
         if (damage >= target.hp + target.shield) {
           score += 100;
