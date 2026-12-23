@@ -529,7 +529,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                 elementColor: Color(move.element.colorHex),
                 animSpeed: _animSpeed,
                 isHeavy: isHeavyAttack,
-                isSpecial: isSpecialAttack,
               ));
               if (isHeavyAttack) {
                 _effect(CombatAttackEffect.heavyImpact(
@@ -596,6 +595,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                 animSpeed: _animSpeed,
                 targetCount: targetAnchors.length,
                 isHeavy: isHeavyAttack,
+                isSpecial: isSpecialAttack,
               ));
             }
             if (move.element == ElementType.fire &&
