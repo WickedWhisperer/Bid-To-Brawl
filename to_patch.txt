@@ -74,7 +74,6 @@ fonts:
 36094	status_burn.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
 17599	status_shield.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
 44871	status_stun.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
-9449	turn_ping.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
 1925	ui_click.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
 1612	ui_hover.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
 5374	ui_locked.mp3	C:\Users\Hamood ur Rehman\Documents\Flutter-Projects\bid_to_brawl\assets\audio\sfx
