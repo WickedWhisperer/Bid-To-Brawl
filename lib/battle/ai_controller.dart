@@ -6,7 +6,6 @@ import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
 import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
-
 /// A small tactical controller suitable for both the rival and Broker AI.
 final class AIController implements ActionController {
   AIController({Random? random}) : random = random ?? Random();
@@ -62,6 +61,7 @@ final class AIController implements ActionController {
       }
       viableTargets++;
       final ally = target.team == actor.team;
+      var estimatedDamage = 0.0;
       if (move.powerMult > 0 && !ally) {
         final mult = engine.gameData.getElementMultiplier(
           move.element,
@@ -74,6 +74,7 @@ final class AIController implements ActionController {
           attackerEmpowered: actor.empowerTurns > 0,
           varianceOverride: 1.0,
         );
+        estimatedDamage = damage;
         score += damage / 20;
         if (damage >= target.hp + target.shield) {
           score += 100;
@@ -90,17 +91,7 @@ final class AIController implements ActionController {
         if (target.stunTurns == 0 && !target.isStunImmune) {
           score += 22;
         } else if (!(move.powerMult > 0 &&
-            DamageCalc.calculateDamage(
-                  atk: actor.atk,
-                  powerMult: move.powerMult,
-                  elemMult: engine.gameData.getElementMultiplier(
-                    move.element,
-                    target.monsterDef.element,
-                  ),
-                  attackerEmpowered: actor.empowerTurns > 0,
-                  varianceOverride: 1,
-                ) >=
-                target.hp + target.shield)) {
+            estimatedDamage >= target.hp + target.shield)) {
           score -= 80;
         }
       }
@@ -136,7 +127,7 @@ final class AIController implements ActionController {
         score += 8;
       }
     }
-    if (move.targetType.name == 'allEnemies' && damagedTargets > 1) {
+    if (move.targetType == TargetType.allEnemies && damagedTargets > 1) {
       score += 8 * (damagedTargets - 1);
     }
     if (viableTargets == 0) {
