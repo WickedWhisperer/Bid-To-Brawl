@@ -67,8 +67,24 @@ class AudioService with WidgetsBindingObserver {
   bool _disposed = false;
   bool _isDucked = false;
   int _fireImpactIndex = 0;
+  bool _combatMode = false;
+  final Map<String, AudioPool> _oneShotPools = {};
+
+  static const _combatOneShotPaths = <String>[
+    'sfx/attack_01.ogg', 'sfx/attack_02.ogg', 'sfx/attack_03.ogg',
+    'sfx/grunt_01.ogg', 'sfx/grunt_02.ogg', 'sfx/grunt_03.ogg', 'sfx/grunt_06.ogg',
+    'sfx/monster_01.ogg', 'sfx/monster_03.ogg', 'sfx/monster_05.ogg',
+    'sfx/monster_08.ogg', 'sfx/monster_10.ogg', 'sfx/monster_12.ogg',
+    'sfx/scream_01.ogg',
+    'sfx/Fire Spell Impact 1.wav', 'sfx/Fire Spell Impact 2.wav',
+    'sfx/Fire Spell Impact 3.wav', 'sfx/Fire Spell Impact 4.wav',
+    'sfx/Fire Spell Impact 5.wav',
+  ];
 
   MusicTrack? get activeTrack => _activeTrack;
+
+  /// Suppresses interface feedback while a battle screen is active.
+  void setCombatMode(bool enabled) => _combatMode = enabled;
 
   void playUiClick() => unawaited(playSfx(SfxId.uiClick));
   void playUiLocked() => unawaited(playSfx(SfxId.uiLocked));
@@ -109,6 +125,9 @@ class AudioService with WidgetsBindingObserver {
       }
       onProgress?.call((i + 1) / sfxIds.length);
     }
+    for (final relative in _combatOneShotPaths) {
+      await _prepareOneShotPool(relative);
+    }
     final victory =
         _resolve('music/victory.mp3') ??
         _resolve('music/victory.wav') ??
@@ -121,9 +140,11 @@ class AudioService with WidgetsBindingObserver {
         _resolve('sfx/defeat.wav');
     if (victory != null) {
       _audioAssets['__victory'] = victory;
+      await _prepareOneShotPool(victory);
     }
     if (defeat != null) {
       _audioAssets['__defeat'] = defeat;
+      await _prepareOneShotPool(defeat);
     }
   }
 
@@ -170,6 +191,10 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> playSfx(SfxId id) async {
+    if (_combatMode &&
+        (id == SfxId.uiHover || id == SfxId.uiClick || id == SfxId.uiLocked)) {
+      return;
+    }
     final players = _players[id];
     if (players == null || players.isEmpty || _disposed) {
       return;
@@ -195,13 +220,20 @@ class AudioService with WidgetsBindingObserver {
     }
   }
 
-  /// Signature vocals play on normal attacks; assigned grunts play on heavy
-  /// attacks. Luxwing's scream is reserved for its AOE vocal.
-  Future<void> playMonsterVoice(
+  /// Reviewed attack cue shared by each monster family.
+  static String attackAssetForMonster(String monsterId, {required bool heavy}) =>
+      switch (monsterId) {
+        'pyroclaw' => 'sfx/attack_02.ogg',
+        'cinderdart' => heavy ? 'sfx/attack_03.ogg' : 'sfx/attack_02.ogg',
+        _ => 'sfx/attack_01.ogg',
+      };
+
+  /// Reviewed vocal routing. Dreadmonarch uses the large-monster voice set.
+  static String voiceAssetForMonster(
     String monsterId, {
     required bool heavy,
     required bool aoe,
-  }) async {
+  }) {
     const signatures = <String, String>{
       'pyroclaw': 'sfx/monster_01.ogg',
       'cinderdart': 'sfx/monster_10.ogg',
@@ -218,49 +250,56 @@ class AudioService with WidgetsBindingObserver {
       'briarhide': 'sfx/grunt_03.ogg',
       'dreadmonarch': 'sfx/grunt_06.ogg',
     };
-    final relative = monsterId == 'luxwing' && (aoe || heavy)
-        ? 'sfx/scream_01.ogg'
-        : heavy
-        ? (grunts[monsterId] ?? signatures[monsterId])
-        : signatures[monsterId];
-    if (relative == null) return;
-    final path = _resolve(relative);
-    if (path != null) await _playOneShot(path);
+    if (monsterId == 'luxwing' && (aoe || heavy)) return 'sfx/scream_01.ogg';
+    if (heavy) return grunts[monsterId] ?? signatures[monsterId] ?? 'sfx/monster_05.ogg';
+    return signatures[monsterId] ?? 'sfx/monster_05.ogg';
   }
 
-  /// Cycles deterministically through the five fire impacts approved in review.
-  Future<void> playFireImpact() async {
-    const paths = [
+  Future<void> playMonsterVoice(
+    String monsterId, {
+    required bool heavy,
+    required bool aoe,
+  }) => _playOneShot(voiceAssetForMonster(monsterId, heavy: heavy, aoe: aoe));
+
+  /// Cycles through the five fire impacts approved in the manual review.
+  Future<void> playFireImpact() {
+    const firePaths = [
       'sfx/Fire Spell Impact 1.wav',
       'sfx/Fire Spell Impact 2.wav',
       'sfx/Fire Spell Impact 3.wav',
       'sfx/Fire Spell Impact 4.wav',
       'sfx/Fire Spell Impact 5.wav',
     ];
-    final relative = paths[_fireImpactIndex % paths.length];
+    final relative = firePaths[_fireImpactIndex % firePaths.length];
     _fireImpactIndex++;
-    final path = _resolve(relative);
-    if (path != null) await _playOneShot(path);
+    return _playOneShot(relative);
   }
 
-  /// Fixed attack samples; Cinderdart gets the additional dragon attack cue.
-  Future<void> playMonsterAttack(String monsterId, {required bool heavy}) async {
-    final relative = switch (monsterId) {
-      'pyroclaw' => 'sfx/attack_02.ogg',
-      'cinderdart' => heavy ? 'sfx/attack_03.ogg' : 'sfx/attack_02.ogg',
-      _ => 'sfx/attack_01.ogg',
-    };
-    final path = _resolve(relative);
-    if (path != null) await _playOneShot(path);
-  }
+  Future<void> playMonsterAttack(String monsterId, {required bool heavy}) =>
+      _playOneShot(attackAssetForMonster(monsterId, heavy: heavy));
 
-  Future<void> _playOneShot(String path) async {
+  Future<void> _prepareOneShotPool(String relative) async {
+    if (_oneShotPools.containsKey(relative) || _resolve(relative) == null) return;
     try {
-      final player = AudioPlayer()..audioCache = FlameAudio.audioCache;
-      await player.play(AssetSource(path), volume: _settings?.sfxVol ?? 0.85);
-      await player.onPlayerComplete.first;
-      await player.dispose();
-    } on Object catch (_) {}
+      _oneShotPools[relative] = await FlameAudio.createPool(
+        relative,
+        minPlayers: 1,
+        maxPlayers: 3,
+      );
+    } on Object catch (_) {
+      // Missing/unsupported optional samples remain silent.
+    }
+  }
+
+  Future<void> _playOneShot(String relative) async {
+    if (_disposed) return;
+    final pool = _oneShotPools[relative];
+    if (pool == null) return;
+    try {
+      await pool.start(volume: _settings?.sfxVol ?? 0.85);
+    } on Object catch (_) {
+      // Audio failure must never interrupt battle playback.
+    }
   }
 
   Future<void> duckMusic({
@@ -337,6 +376,10 @@ class AudioService with WidgetsBindingObserver {
       }
     }
     _players.clear();
+    for (final pool in _oneShotPools.values) {
+      await pool.dispose();
+    }
+    _oneShotPools.clear();
     await FlameAudio.bgm.stop();
     await FlameAudio.bgm.dispose();
   }
