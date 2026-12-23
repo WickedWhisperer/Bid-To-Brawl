@@ -884,7 +884,7 @@ class _CodexScreenState extends State<CodexScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             'MOVE KIT',
             style: gameTextStyles.display.copyWith(
