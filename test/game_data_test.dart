@@ -49,6 +49,42 @@ void main() {
     );
   });
 
+  test('non-positive monster stats are rejected during load', () {
+    final values = jsonDecode(monsters) as List<dynamic>;
+    final first = Map<String, dynamic>.from(values.first as Map);
+    first['hp'] = 0;
+    values[0] = first;
+
+    expect(
+      () => GameData.fromJsonStrings(
+        elements: elements,
+        moves: moves,
+        monsters: jsonEncode(values),
+        items: items,
+        ladder: ladder,
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('invalid status probabilities are rejected during load', () {
+    final values = jsonDecode(moves) as List<dynamic>;
+    final first = Map<String, dynamic>.from(values.first as Map);
+    first['statusChance'] = 1.5;
+    values[0] = first;
+
+    expect(
+      () => GameData.fromJsonStrings(
+        elements: elements,
+        moves: jsonEncode(values),
+        monsters: monsters,
+        items: items,
+        ladder: ladder,
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('missing move references are rejected during load', () {
     final values = jsonDecode(monsters) as List<dynamic>;
     final first = Map<String, dynamic>.from(values.first as Map);
