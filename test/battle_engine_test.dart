@@ -107,6 +107,35 @@ void main() {
     expect(boss.specialReady, isFalse);
   });
 
+  test('unused special availability expires when a normal move is chosen', () {
+    final engine = BattleEngine(
+      gameData: data,
+      units: [
+        BattleUnit(
+          instanceId: 'boss',
+          monsterDef: data.monstersById['dreadmonarch']!,
+          team: 1,
+          slotIndex: 0,
+          spd: 200,
+        ),
+        BattleUnit(
+          instanceId: 'player',
+          monsterDef: data.monstersById['pyroclaw']!,
+          team: 0,
+          slotIndex: 0,
+          spd: 1,
+        ),
+      ],
+      random: _FixedRandom(.05),
+    );
+    engine.startBattle();
+    final boss = engine.currentUnit!;
+    expect(boss.specialReady, isTrue);
+
+    engine.submitAction(BattleAction.skill(0, engine.getValidTargets(0).first));
+    expect(boss.specialReady, isFalse);
+  });
+
   test('element chart and damage floor', () {
     expect(
       data.getElementMultiplier(ElementType.fire, ElementType.nature),
