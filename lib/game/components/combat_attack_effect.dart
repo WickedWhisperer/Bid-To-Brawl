@@ -168,7 +168,7 @@ class CombatAttackEffect extends PositionComponent {
     canvas.drawCircle(
       tip,
       (isHeavy ? 13 : 9) * fade,
-      Paint()..color = Colors.white.withValues(alpha: fade * .9),
+      Paint()..color = const Color(0xffffffff).withValues(alpha: fade * .9),
     );
   }
 
@@ -212,7 +212,7 @@ class CombatAttackEffect extends PositionComponent {
         Paint()
           ..strokeWidth = isHeavy ? 4 : 2.5
           ..strokeCap = StrokeCap.round
-          ..color = Colors.white.withValues(alpha: fade * .72),
+          ..color = const Color(0xffffffff).withValues(alpha: fade * .72),
       );
     }
   }
