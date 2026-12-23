@@ -135,7 +135,7 @@ final class GameData {
     }
 
     for (final monster in monstersById.values) {
-      for (final moveId in monster.moveIds) {
+      for (final moveId in [...monster.moveIds, monster.specialMoveId]) {
         if (!movesById.containsKey(moveId)) {
           throw FormatException(
             'Monster "${monster.id}" references missing move "$moveId".',
@@ -174,6 +174,9 @@ final class GameData {
         .map((value) => parse(Map<String, dynamic>.from(value as Map)))
         .toList();
   }
+
+  MoveDef getSpecialMoveForMonster(MonsterDef monster) =>
+      _required(movesById, monster.specialMoveId, 'special move');
 
   List<MoveDef> getMovesForMonster(MonsterDef monster) => List.unmodifiable(
     monster.moveIds.map((id) => _required(movesById, id, 'move')),

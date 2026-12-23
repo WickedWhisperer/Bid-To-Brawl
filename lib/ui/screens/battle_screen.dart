@@ -298,7 +298,8 @@ class _BattleScreenState extends State<BattleScreen>
       unawaited(widget.audioService.playSfx(SfxId.uiLocked));
       return;
     }
-    final move = widget.gameData.getMovesForMonster(u.monsterDef)[index];
+    final move = widget.engine.getSkillMove(index);
+    if (move == null) return;
     final targets = widget.engine.getValidTargets(index);
     final all = targets.expand((e) => e).toList();
     if (move.targetType == TargetType.self ||

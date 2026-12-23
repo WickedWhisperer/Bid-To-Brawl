@@ -35,3 +35,7 @@ UI hover, click, and locked sounds are suppressed while a battle screen is activ
 ## Manual QA still required
 
 Automated tests verify routing and shared animation profiles. Final sound balance, timing, and animation feel still require an on-device playthrough across stages 1–4 and the boss fight.
+
+## Rare special attacks
+
+Every monster has one separate special move in the game data. It appears as a fifth, visually distinct skill card and costs no stamina. At the start of each eligible turn, the battle engine makes one availability roll: 3% for ordinary monsters and 12% for Dreadmonarch. The opportunity is limited to that turn and is cleared after any action, including Charge. Specials are available to player-controlled monsters, AI opponents, and the final boss. The AI considers a special whenever its turn's roll succeeds.

@@ -20,6 +20,7 @@ final class BattleUnit {
     this.stunImmuneTurns = 0,
     bool? permanentStunImmune,
     this.empowerTurns = 0,
+    this.specialReady = false,
     Map<String, int>? cooldowns,
     bool? isBoss,
     double scale = 1.0,
@@ -58,6 +59,7 @@ final class BattleUnit {
   int stunImmuneTurns;
   final bool permanentStunImmune;
   int empowerTurns;
+  bool specialReady;
   final Map<String, int> cooldowns;
   final bool isBoss;
   final double scale;

@@ -70,7 +70,15 @@ class BattleHudOverlay extends StatelessWidget {
             const Spacer(),
             if (banner != null) _skillBanner(banner),
             if (targetingIndex != null) _targetingBanner(),
-            _skillDock(unit, moves, canAct, constraints),
+            _skillDock(
+              unit,
+              moves,
+              unit == null
+                  ? null
+                  : gameData.getSpecialMoveForMonster(unit.monsterDef),
+              canAct,
+              constraints,
+            ),
           ],
         );
       },
@@ -254,6 +262,7 @@ class BattleHudOverlay extends StatelessWidget {
   Widget _skillDock(
     BattleUnit? unit,
     List<MoveDef> moves,
+    MoveDef? specialMove,
     bool canAct,
     BoxConstraints constraints,
   ) => Container(
@@ -303,6 +312,27 @@ class BattleHudOverlay extends StatelessWidget {
                         minHeight: 54,
                       )
                     : const SizedBox(height: 54),
+              ),
+            ),
+          if (specialMove != null)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: SkillCard(
+                  move: specialMove,
+                  currentStamina: unit?.stamina ?? 0,
+                  cooldownRemaining: 0,
+                  isSpecial: true,
+                  isDisabled: !canAct || unit?.specialReady != true,
+                  onTap: () {
+                    unawaited(audioService.playSfx(SfxId.uiClick));
+                    onSkill(BattleEngine.specialSkillIndex);
+                  },
+                  onDisabledTap: () => unawaited(
+                    audioService.playSfx(SfxId.uiLocked),
+                  ),
+                  minHeight: 54,
+                ),
               ),
             ),
           const SizedBox(width: 5),
