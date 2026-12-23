@@ -179,7 +179,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   Vector2 _adaptFormationPosition(Vector2 base) {
     final horizontalRatio = _worldWidth / virtualWidth;
     return Vector2(
-      virtualWidth / 2 + (base.x - virtualWidth / 2) * horizontalRatio,
+      base.x * horizontalRatio,
       base.y,
     );
   }
