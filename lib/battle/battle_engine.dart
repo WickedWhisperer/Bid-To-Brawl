@@ -4,6 +4,7 @@ import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
 import 'package:bid_to_brawl/data/models/item_def.dart';
+import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/stage_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
@@ -179,29 +180,35 @@ final class BattleEngine {
     return BattleEngine(gameData: gameData, units: units, random: random);
   }
 
+  static const int specialSkillIndex = 4;
+  static const double regularSpecialChance = 0.03;
+  static const double bossSpecialChance = 0.12;
+
+  MoveDef? getSkillMove(int skillIndex) {
+    final actor = _current;
+    if (actor == null || skillIndex < 0) return null;
+    final moves = gameData.getMovesForMonster(actor.monsterDef);
+    if (skillIndex < moves.length) return moves[skillIndex];
+    if (skillIndex == specialSkillIndex) {
+      return gameData.getSpecialMoveForMonster(actor.monsterDef);
+    }
+    return null;
+  }
+
   bool isSkillUsable(int skillIndex) {
     final actor = _current;
-    if (actor == null || !actor.isAlive) {
-      return false;
-    }
-    final moves = gameData.getMovesForMonster(actor.monsterDef);
-    if (skillIndex < 0 || skillIndex >= moves.length) {
-      return false;
-    }
-    final move = moves[skillIndex];
+    if (actor == null || !actor.isAlive) return false;
+    final move = getSkillMove(skillIndex);
+    if (move == null) return false;
+    if (skillIndex == specialSkillIndex) return actor.specialReady;
     return actor.stamina >= move.staminaCost &&
         (actor.cooldowns[move.id] ?? 0) == 0;
   }
 
   List<List<String>> getValidTargets(int skillIndex) {
-    if (_current == null) {
-      return const [];
-    }
-    final moves = gameData.getMovesForMonster(_current!.monsterDef);
-    if (skillIndex < 0 || skillIndex >= moves.length) {
-      return const [];
-    }
-    final move = moves[skillIndex];
+    if (_current == null) return const [];
+    final move = getSkillMove(skillIndex);
+    if (move == null) return const [];
     final actor = _current!;
     final pool = _units.where((u) => u.isAlive).toList();
     switch (move.targetType) {
@@ -271,6 +278,7 @@ final class BattleEngine {
     final events = <BattleEvent>[];
     turnsTaken++;
     if (action.isRecharge) {
+      actor.specialReady = false;
       final old = actor.stamina;
       actor.stamina = min(actor.maxStamina, old + 50);
       events.add(
@@ -281,13 +289,17 @@ final class BattleEngine {
       if (idx == null || !isSkillUsable(idx)) {
         throw ArgumentError('Skill cannot be used');
       }
-      final move = gameData.getMovesForMonster(actor.monsterDef)[idx];
+      final move = getSkillMove(idx);
+      if (move == null) throw ArgumentError('Unknown skill');
       final targets = getValidTargets(idx).expand((x) => x).toSet();
       if (action.targetIds.isEmpty ||
           action.targetIds.any((id) => !targets.contains(id))) {
         throw ArgumentError('Invalid target');
       }
-      actor.stamina = max(0, actor.stamina - move.staminaCost);
+      if (idx != specialSkillIndex) {
+        actor.stamina = max(0, actor.stamina - move.staminaCost);
+      }
+      actor.specialReady = false;
       if (move.cooldown > 0) {
         actor.cooldowns[move.id] = move.cooldown;
       }
@@ -513,6 +525,11 @@ final class BattleEngine {
         }
         continue;
       }
+      u.specialReady = false;
+      final specialChance = u.isBoss
+          ? bossSpecialChance
+          : regularSpecialChance;
+      u.specialReady = random.nextDouble() < specialChance;
       events.add(
         TurnStarted(u.instanceId, u.stamina, Map.unmodifiable(u.cooldowns)),
       );
