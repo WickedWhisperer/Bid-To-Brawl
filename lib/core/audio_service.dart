@@ -28,6 +28,7 @@ enum SfxId {
   statusStun,
   statusBurn,
   statusShield,
+  statusEmpower,
   monsterKo,
 }
 
@@ -36,12 +37,14 @@ extension on MusicTrack {
 }
 
 extension on SfxId {
-  String get path => this == SfxId.attackWhoosh
-      ? 'sfx/aoe_whoosh'
-      : 'sfx/${name.replaceAllMapped(
+  String get path => switch (this) {
+    SfxId.attackWhoosh || SfxId.aoeWhoosh => 'sfx/aoe_whoosh',
+    SfxId.statusEmpower => 'sfx/status_shield',
+    _ => 'sfx/${name.replaceAllMapped(
         RegExp('[A-Z]'),
         (match) => '_${match[0]!.toLowerCase()}',
-      )}';
+      )}',
+  };
 }
 
 /// Asset-manifest-aware audio mixer. Missing audio remains completely silent.
