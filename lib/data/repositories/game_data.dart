@@ -120,8 +120,12 @@ final class GameData {
     required Map<String, ItemDef> itemsById,
     required List<StageDef> stages,
   }) {
-    final playable = monstersById.values.where((monster) => monster.isPlayable).toList();
-    final bosses = monstersById.values.where((monster) => monster.isBoss).toList();
+    final playable = monstersById.values
+        .where((monster) => monster.isPlayable)
+        .toList();
+    final bosses = monstersById.values
+        .where((monster) => monster.isBoss)
+        .toList();
     if (playable.length != 6) {
       throw FormatException('Expected exactly six playable monsters; found ${playable.length}.');
     }
@@ -130,20 +134,31 @@ final class GameData {
     }
 
     for (final monster in monstersById.values) {
-      if (monster.hp <= 0 || monster.atk <= 0 || monster.spd <= 0 ||
+      if (monster.hp <= 0 ||
+          monster.atk <= 0 ||
+          monster.spd <= 0 ||
           monster.stam <= 0) {
-        throw FormatException('Monster "${monster.id}" has non-positive base stats.');
+        throw FormatException(
+          'Monster "${monster.id}" has non-positive base stats.',
+        );
       }
       if (monster.moveIds.toSet().length != monster.moveIds.length) {
-        throw FormatException('Monster "${monster.id}" contains duplicate move IDs.');
+        throw FormatException(
+          'Monster "${monster.id}" contains duplicate move IDs.',
+        );
       }
     }
 
     for (final move in movesById.values) {
-      if (move.powerMult < 0 || move.staminaCost < 0 || move.cooldown < 0 ||
-          move.statusChance < 0 || move.statusChance > 1 ||
-          move.statusDuration < 0 || move.healPercent < 0 ||
-          move.shieldPercent < 0 || move.staminaRestore < 0) {
+      if (move.powerMult < 0 ||
+          move.staminaCost < 0 ||
+          move.cooldown < 0 ||
+          move.statusChance < 0 ||
+          move.statusChance > 1 ||
+          move.statusDuration < 0 ||
+          move.healPercent < 0 ||
+          move.shieldPercent < 0 ||
+          move.staminaRestore < 0) {
         throw FormatException('Move "${move.id}" contains an invalid combat value.');
       }
     }
@@ -179,7 +194,9 @@ final class GameData {
     }
 
     if (stages.length != 4) {
-      throw FormatException('Expected four ladder stages; found ${stages.length}.');
+      throw FormatException(
+        'Expected four ladder stages; found ${stages.length}.',
+      );
     }
     final stageIndexes = <int>{};
     var bossStageCount = 0;
@@ -188,8 +205,15 @@ final class GameData {
       if (stage.isBossStage) {
         bossStageCount++;
         if (i != stages.length - 1) {
-          throw const FormatException('The boss stage must be the final ladder stage.');
+          throw const FormatException(
+            'The boss stage must be the final ladder stage.',
+          );
         }
+      }
+      if (stage.index != i) {
+        throw FormatException(
+          'Expected ladder stage index $i; found ${stage.index}.',
+        );
       }
       if (!stageIndexes.add(stage.index)) {
         throw FormatException('Duplicate ladder stage index ${stage.index}.');
@@ -209,7 +233,9 @@ final class GameData {
       }
     }
     if (bossStageCount != 1) {
-      throw FormatException('Expected exactly one final boss stage; found $bossStageCount.');
+      throw FormatException(
+        'Expected exactly one final boss stage; found $bossStageCount.',
+      );
     }
   }
 
