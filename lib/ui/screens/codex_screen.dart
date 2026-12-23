@@ -1026,7 +1026,11 @@ class _CodexScreenState extends State<CodexScreen>
     final stats = [
       ('LADDER WINS', '${widget.settingsStore.ladderWins}', GameIconId.key),
       ('LOCAL PVP', '${widget.settingsStore.pvpPlayed}', GameIconId.gavel),
-      (\n        'HIGHEST BID',\n        '${widget.settingsStore.highestBidPaid}G',\n        GameIconId.coin,\n      ),
+      (
+        'HIGHEST BID',
+        '${widget.settingsStore.highestBidPaid}G',
+        GameIconId.coin,
+      ),
       ('BESTIARIUM', '$discovered/$total', GameIconId.key),
     ];
     return Column(
