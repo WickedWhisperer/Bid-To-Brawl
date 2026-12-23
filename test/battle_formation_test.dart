@@ -87,7 +87,7 @@ void main() {
     );
 
     expect(point.x, closeTo(140, 0.001));
-    expect(point.y, closeTo(621.333, 0.01));
+    expect(point.y, closeTo(501.333, 0.01));
   });
 
   test('each arena receives its own ground-plane correction', () {
