@@ -825,7 +825,7 @@ class MonsterActor extends PositionComponent {
           ? math.sin((castProgress / _motion.aoeImpactRatio) * math.pi / 2)
           : (1.0 - castProgress) * 0.35;
       final chargeStrength = charge.toDouble();
-      final radius = (62.0 + charge * 34.0) * actorScale;
+      final radius = (62.0 + chargeStrength * 34.0) * actorScale;
       final center = Offset(0, -104.0 * actorScale + _hoverOffset);
       c.drawOval(
         Rect.fromCenter(center: center, width: radius * 2.2, height: radius * .72),
