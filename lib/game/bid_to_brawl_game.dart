@@ -132,7 +132,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           defs[i],
           team: team,
           scale: slot.scale,
-          position: _adaptFormationPosition(slot.position),
+          position: BattleFormation.adaptToWorldWidth(slot.position),
         );
         actor.animSpeed = _animSpeed;
         actor.isActiveTurn = false;
@@ -169,19 +169,11 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       for (final entry in _actors.entries) {
         final base = _formationPositions[entry.key];
         if (base != null) {
-          entry.value.setHomePosition(_adaptFormationPosition(base));
+          entry.value.setHomePosition(BattleFormation.adaptToWorldWidth(base));
         }
       }
     }
     _publishAnchors();
-  }
-
-  Vector2 _adaptFormationPosition(Vector2 base) {
-    final horizontalRatio = _worldWidth / virtualWidth;
-    return Vector2(
-      base.x * horizontalRatio,
-      base.y,
-    );
   }
 
   Future<void> setArena(String backgroundId, {Color? tintOverlayColor}) async {
@@ -210,7 +202,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
         final actor = MonsterActor.fromDef(
           unit.monsterDef,
-          position: _adaptFormationPosition(slot.position),
+          position: BattleFormation.adaptToWorldWidth(slot.position),
           team: unit.team,
           scale: unit.scale * slot.scale,
           isBoss: unit.isBoss,
