@@ -509,15 +509,18 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           actor.monsterId,
           heavy: isHeavyAttack,
         ) ?? Future<void>.value());
-        unawaited(audioService?.playMonsterVoice(actor.monsterId) ??
-            Future<void>.value());
-        final attack = isHeavyAttack
-            ? actor.playHeavyAttackLunge
-            : actor.playAttackLunge;
-        await attack(
+        unawaited(audioService?.playMonsterVoice(
+          actor.monsterId,
+          heavy: isHeavyAttack,
+          aoe: false,
+        ) ?? Future<void>.value());
+        await actor.playAttackLunge(
           target?.position.clone() ?? actor.position,
           onImpact: () {
             for (final d in damages) {
+              if (move.element == ElementType.fire) {
+                unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+              }
               _spawnDamage(
                 d,
                 move.element,
@@ -531,6 +534,14 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
       } else {
         _safePlaySfx(SfxId.aoeWhoosh);
+        unawaited(audioService?.playMonsterVoice(
+          actor.monsterId,
+          heavy: isHeavyAttack,
+          aoe: true,
+        ) ?? Future<void>.value());
+        if (move.element == ElementType.fire) {
+          unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+        }
         unawaited(actor.playAoeCast(glowColor: Color(move.element.colorHex)));
         for (var i = 0; i < damages.length; i++) {
           final d = damages[i];
@@ -542,9 +553,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
                   _spawnDamage(
                     d,
                     move.element,
-                    playImpactSound: false,
-                    playHurtSound: i == 0,
-                    willBeKnockedOut: group.whereType<UnitKO>().any(
+willBeKnockedOut: group.whereType<UnitKO>().any(
                       (ko) => ko.unitId == d.targetId,
                     ),
                   );
@@ -612,9 +621,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   void _spawnDamage(
     DamageDealt d,
     ElementType element, {
-    bool playImpactSound = false,
-    bool playHurtSound = false,
-    bool isHeavyAttack = false,
+bool isHeavyAttack = false,
     bool willBeKnockedOut = false,
   }) {
     final actor = _actors[d.targetId];

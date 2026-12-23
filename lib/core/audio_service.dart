@@ -19,7 +19,6 @@ enum SfxId {
   gavelSlam,
   attackWhoosh,
   attackHeavyWhoosh,
-  fireImpact,
   aoeWhoosh,
   recharge,
   statusStun,
@@ -42,13 +41,6 @@ extension on SfxId {
     SfxId.gavelSlam => ['sfx/gavel_slam.mp3'],
     SfxId.attackWhoosh => ['sfx/attack_02.ogg'],
     SfxId.attackHeavyWhoosh => ['sfx/attack_02.ogg'],
-    SfxId.fireImpact => [
-      'sfx/Fire Spell Impact 1.wav',
-      'sfx/Fire Spell Impact 2.wav',
-      'sfx/Fire Spell Impact 3.wav',
-      'sfx/Fire Spell Impact 4.wav',
-      'sfx/Fire Spell Impact 5.wav',
-    ],
     SfxId.aoeWhoosh => ['sfx/aoe_whoosh.mp3'],
     SfxId.recharge => ['sfx/recharge.mp3'],
     SfxId.statusStun => ['sfx/status_stun.mp3'],
@@ -78,6 +70,7 @@ class AudioService with WidgetsBindingObserver {
   bool _webUnlocked = !kIsWeb;
   bool _disposed = false;
   bool _isDucked = false;
+  int _fireImpactIndex = 0;
 
   MusicTrack? get activeTrack => _activeTrack;
 
@@ -206,18 +199,51 @@ class AudioService with WidgetsBindingObserver {
     }
   }
 
-  /// Fixed monster vocal cue selected from the manual audio review.
-  Future<void> playMonsterVoice(String monsterId) async {
-    const paths = <String, String>{
+  /// Signature vocals play on normal attacks; assigned grunts play on heavy
+  /// attacks. Luxwing's scream is reserved for its AOE vocal.
+  Future<void> playMonsterVoice(
+    String monsterId, {
+    required bool heavy,
+    required bool aoe,
+  }) async {
+    const signatures = <String, String>{
+      'pyroclaw': 'sfx/monster_01.ogg',
+      'cinderdart': 'sfx/monster_10.ogg',
+      'tideguard': 'sfx/monster_03.ogg',
+      'briarhide': 'sfx/monster_08.ogg',
+      'dreadmonarch': 'sfx/monster_12.ogg',
+      'luxwing': 'sfx/monster_05.ogg',
+      'vexshade': 'sfx/monster_05.ogg',
+    };
+    const grunts = <String, String>{
       'pyroclaw': 'sfx/grunt_02.ogg',
       'cinderdart': 'sfx/grunt_02.ogg',
       'tideguard': 'sfx/grunt_01.ogg',
       'briarhide': 'sfx/grunt_03.ogg',
       'dreadmonarch': 'sfx/grunt_06.ogg',
-      'luxwing': 'sfx/scream_01.ogg',
-      'vexshade': 'sfx/monster_05.ogg',
     };
-    final path = _resolve(paths[monsterId] ?? '');
+    final relative = monsterId == 'luxwing' && aoe
+        ? 'sfx/scream_01.ogg'
+        : heavy
+        ? (grunts[monsterId] ?? signatures[monsterId])
+        : signatures[monsterId];
+    if (relative == null) return;
+    final path = _resolve(relative);
+    if (path != null) await _playOneShot(path);
+  }
+
+  /// Cycles deterministically through the five fire impacts approved in review.
+  Future<void> playFireImpact() async {
+    const paths = [
+      'sfx/Fire Spell Impact 1.wav',
+      'sfx/Fire Spell Impact 2.wav',
+      'sfx/Fire Spell Impact 3.wav',
+      'sfx/Fire Spell Impact 4.wav',
+      'sfx/Fire Spell Impact 5.wav',
+    ];
+    final relative = paths[_fireImpactIndex % paths.length];
+    _fireImpactIndex++;
+    final path = _resolve(relative);
     if (path != null) await _playOneShot(path);
   }
 

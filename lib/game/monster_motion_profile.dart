@@ -70,9 +70,9 @@ class MonsterMotionProfile {
 
   static const _pyroclaw = MonsterMotionProfile(
     castDurationSec: .56, castLiftPx: 12, castStretchY: .09, castSquashX: .05,
-    breathPeriodSec: 2.1, groundBobPx: 1.4, breathScaleY: .050,
-    breathScaleX: .028, hoverFrequency: 2.0, hoverAmplitude: 2.2,
-    swayFrequency: 1.1, idleSway: .012, windUpSec: .22, lungeSec: .27,
+    breathPeriodSec: 2, groundBobPx: 2, breathScaleY: 0.035,
+    breathScaleX: 0.022, hoverFrequency: 2.1, hoverAmplitude: 2.6,
+    swayFrequency: 1.4, idleSway: 0.02, windUpSec: .22, lungeSec: .27,
     windUpDistance: 34, lungeArcPx: 8, reachFactor: 1,
     attackSquashY: .20, attackStretchX: .18, attackTilt: .15,
     impactStretchX: .12, impactSquashY: .08, impactTilt: .10,
@@ -82,9 +82,9 @@ class MonsterMotionProfile {
 
   static const _tideguard = MonsterMotionProfile(
     castDurationSec: .64, castLiftPx: 18, castStretchY: .07, castSquashX: .04,
-    breathPeriodSec: 2.8, groundBobPx: 2.0, breathScaleY: .035,
-    breathScaleX: .020, hoverFrequency: 1.7, hoverAmplitude: 2.8,
-    swayFrequency: 1.5, idleSway: .034, windUpSec: .18, lungeSec: .32,
+    breathPeriodSec: 3, groundBobPx: 1, breathScaleY: 0.05,
+    breathScaleX: 0.03, hoverFrequency: 1.4, hoverAmplitude: 1.6,
+    swayFrequency: 0.9, idleSway: 0.012, windUpSec: .18, lungeSec: .32,
     windUpDistance: 28, lungeArcPx: 20, reachFactor: .96,
     attackSquashY: .13, attackStretchX: .12, attackTilt: .08,
     impactStretchX: .09, impactSquashY: .06, impactTilt: .06,
@@ -94,9 +94,9 @@ class MonsterMotionProfile {
 
   static const _briarhide = MonsterMotionProfile(
     castDurationSec: .70, castLiftPx: 8, castStretchY: .11, castSquashX: .06,
-    breathPeriodSec: 3.3, groundBobPx: .8, breathScaleY: .060,
-    breathScaleX: .034, hoverFrequency: 1.4, hoverAmplitude: 1.5,
-    swayFrequency: .8, idleSway: .009, windUpSec: .26, lungeSec: .31,
+    breathPeriodSec: 3, groundBobPx: 1, breathScaleY: 0.05,
+    breathScaleX: 0.03, hoverFrequency: 1.4, hoverAmplitude: 1.6,
+    swayFrequency: 0.9, idleSway: 0.012, windUpSec: .26, lungeSec: .31,
     windUpDistance: 24, lungeArcPx: 5, reachFactor: .90,
     attackSquashY: .23, attackStretchX: .20, attackTilt: .11,
     impactStretchX: .15, impactSquashY: .10, impactTilt: .08,
@@ -106,9 +106,9 @@ class MonsterMotionProfile {
 
   static const _luxwing = MonsterMotionProfile(
     castDurationSec: .62, castLiftPx: 25, castStretchY: .13, castSquashX: .07,
-    breathPeriodSec: 2.4, groundBobPx: 1.8, breathScaleY: .030,
-    breathScaleX: .018, hoverFrequency: 2.6, hoverAmplitude: 7.5,
-    swayFrequency: 1.8, idleSway: .028, windUpSec: .13, lungeSec: .34,
+    breathPeriodSec: 2.2, groundBobPx: 2.5, breathScaleY: 0.032,
+    breathScaleX: 0.02, hoverFrequency: 2.6, hoverAmplitude: 5.5,
+    swayFrequency: 2, idleSway: 0.035, windUpSec: .13, lungeSec: .34,
     windUpDistance: 18, lungeArcPx: 34, reachFactor: 1.04,
     attackSquashY: .10, attackStretchX: .10, attackTilt: .12,
     impactStretchX: .08, impactSquashY: .05, impactTilt: .08,
@@ -118,9 +118,9 @@ class MonsterMotionProfile {
 
   static const _vexshade = MonsterMotionProfile(
     castDurationSec: .48, castLiftPx: 20, castStretchY: .06, castSquashX: .04,
-    breathPeriodSec: 1.9, groundBobPx: 3.2, breathScaleY: .032,
-    breathScaleX: .020, hoverFrequency: 2.9, hoverAmplitude: 4.0,
-    swayFrequency: 2.2, idleSway: .044, windUpSec: .11, lungeSec: .21,
+    breathPeriodSec: 2.2, groundBobPx: 2.5, breathScaleY: 0.032,
+    breathScaleX: 0.02, hoverFrequency: 2.6, hoverAmplitude: 5.5,
+    swayFrequency: 2, idleSway: 0.035, windUpSec: .11, lungeSec: .21,
     windUpDistance: 20, lungeArcPx: 17, reachFactor: 1.08,
     attackSquashY: .18, attackStretchX: .16, attackTilt: .20,
     impactStretchX: .13, impactSquashY: .07, impactTilt: .14,
@@ -130,9 +130,9 @@ class MonsterMotionProfile {
 
   static const _cinderdart = MonsterMotionProfile(
     castDurationSec: .44, castLiftPx: 15, castStretchY: .08, castSquashX: .05,
-    breathPeriodSec: 1.6, groundBobPx: 2.8, breathScaleY: .026,
-    breathScaleX: .016, hoverFrequency: 3.2, hoverAmplitude: 3.2,
-    swayFrequency: 2.5, idleSway: .032, windUpSec: .08, lungeSec: .18,
+    breathPeriodSec: 2, groundBobPx: 2, breathScaleY: 0.035,
+    breathScaleX: 0.022, hoverFrequency: 2.1, hoverAmplitude: 2.6,
+    swayFrequency: 1.4, idleSway: 0.02, windUpSec: .08, lungeSec: .18,
     windUpDistance: 15, lungeArcPx: 23, reachFactor: 1.10,
     attackSquashY: .17, attackStretchX: .18, attackTilt: .17,
     impactStretchX: .12, impactSquashY: .07, impactTilt: .12,
@@ -142,9 +142,9 @@ class MonsterMotionProfile {
 
   static const _dreadmonarch = MonsterMotionProfile(
     castDurationSec: .78, castLiftPx: 10, castStretchY: .14, castSquashX: .08,
-    breathPeriodSec: 3.5, groundBobPx: .5, breathScaleY: .070,
-    breathScaleX: .040, hoverFrequency: 1.1, hoverAmplitude: 1.0,
-    swayFrequency: .65, idleSway: .008, windUpSec: .30, lungeSec: .38,
+    breathPeriodSec: 3, groundBobPx: 1, breathScaleY: 0.05,
+    breathScaleX: 0.03, hoverFrequency: 1.4, hoverAmplitude: 1.6,
+    swayFrequency: 0.9, idleSway: 0.012, windUpSec: .30, lungeSec: .38,
     windUpDistance: 20, lungeArcPx: 3, reachFactor: .82,
     attackSquashY: .26, attackStretchX: .22, attackTilt: .09,
     impactStretchX: .18, impactSquashY: .12, impactTilt: .07,

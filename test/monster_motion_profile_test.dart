@@ -3,24 +3,46 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('MonsterMotionProfile', () {
-    test('all roster members have distinct idle and attack timing', () {
-      const ids = [
-        'pyroclaw',
-        'tideguard',
-        'briarhide',
-        'luxwing',
-        'vexshade',
-        'cinderdart',
-      ];
-      final profiles = ids
-          .map(MonsterMotionProfile.forMonster)
-          .toList();
+    test('monsters of the same silhouette family share idle motion', () {
+      final lizardA = MonsterMotionProfile.forMonster('pyroclaw');
+      final lizardB = MonsterMotionProfile.forMonster('cinderdart');
+      final largeA = MonsterMotionProfile.forMonster('tideguard');
+      final largeB = MonsterMotionProfile.forMonster('briarhide');
+      final boss = MonsterMotionProfile.forMonster('dreadmonarch', isBoss: true);
+      final agileA = MonsterMotionProfile.forMonster('luxwing');
+      final agileB = MonsterMotionProfile.forMonster('vexshade');
 
-      expect(profiles.map((p) => p.breathPeriodSec).toSet(), hasLength(6));
-      expect(profiles.map((p) => p.lungeSec).toSet(), hasLength(6));
-      expect(profiles.map((p) => p.castDurationSec).toSet(), hasLength(6));
-      expect(profiles.every((p) => p.reachFactor > 0), isTrue);
-      expect(profiles.every((p) => p.hurtDuration > 0), isTrue);
+      void expectSameIdle(MonsterMotionProfile a, MonsterMotionProfile b) {
+        expect(a.breathPeriodSec, b.breathPeriodSec);
+        expect(a.groundBobPx, b.groundBobPx);
+        expect(a.breathScaleY, b.breathScaleY);
+        expect(a.breathScaleX, b.breathScaleX);
+        expect(a.hoverFrequency, b.hoverFrequency);
+        expect(a.hoverAmplitude, b.hoverAmplitude);
+        expect(a.swayFrequency, b.swayFrequency);
+        expect(a.idleSway, b.idleSway);
+      }
+
+      expectSameIdle(lizardA, lizardB);
+      expectSameIdle(largeA, largeB);
+      expectSameIdle(largeA, boss);
+      expectSameIdle(agileA, agileB);
+      expect(lizardA.lungeSec, isNot(lizardB.lungeSec));
+      expect(agileA.hoverAmplitude, greaterThan(largeA.hoverAmplitude));
+    });
+
+    test('all monsters retain valid attack and cast timing', () {
+      const ids = [
+        'pyroclaw', 'tideguard', 'briarhide',
+        'luxwing', 'vexshade', 'cinderdart', 'dreadmonarch',
+      ];
+      for (final id in ids) {
+        final profile = MonsterMotionProfile.forMonster(id);
+        expect(profile.lungeSec, greaterThan(0));
+        expect(profile.castDurationSec, greaterThan(0));
+        expect(profile.reachFactor, greaterThan(0));
+        expect(profile.hurtDuration, greaterThan(0));
+      }
     });
 
     test(
