@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:bid_to_brawl/core/settings_store.dart';
 import 'package:flame_audio/flame_audio.dart';
@@ -20,20 +19,13 @@ enum SfxId {
   gavelSlam,
   attackWhoosh,
   attackHeavyWhoosh,
-  monsterHurt,
-  hitNormal,
-  hitWeak,
-  hitResist,
   fireImpact,
-  waterImpact,
-  electricImpact,
   aoeWhoosh,
   recharge,
   statusStun,
   statusBurn,
   statusShield,
   statusEmpower,
-  monsterKo,
 }
 
 extension on MusicTrack {
@@ -48,45 +40,14 @@ extension on SfxId {
     SfxId.bidPlace => ['sfx/bid_place.mp3'],
     SfxId.bidPass => ['sfx/bid_pass.mp3'],
     SfxId.gavelSlam => ['sfx/gavel_slam.mp3'],
-    SfxId.attackWhoosh => ['sfx/attack_01.ogg', 'sfx/attack_03.ogg'],
-    SfxId.attackHeavyWhoosh => ['sfx/attack_02.ogg', 'sfx/attack_03.ogg'],
-    SfxId.monsterHurt => [
-      'sfx/hurt_01.ogg',
-      'sfx/hurt_02.ogg',
-      'sfx/hurt_03.ogg',
-    ],
-    SfxId.hitNormal => [
-      'sfx/impactPunch_medium_000.ogg',
-      'sfx/impactPunch_medium_003.ogg',
-    ],
-    SfxId.hitWeak => [
-      'sfx/impactPunch_heavy_001.ogg',
-      'sfx/impactPunch_heavy_003.ogg',
-    ],
-    SfxId.hitResist => [
-      'sfx/impactPlate_heavy_000.ogg',
-      'sfx/impactMetal_heavy_000.ogg',
-    ],
+    SfxId.attackWhoosh => ['sfx/attack_02.ogg'],
+    SfxId.attackHeavyWhoosh => ['sfx/attack_02.ogg'],
     SfxId.fireImpact => [
       'sfx/Fire Spell Impact 1.wav',
       'sfx/Fire Spell Impact 2.wav',
       'sfx/Fire Spell Impact 3.wav',
       'sfx/Fire Spell Impact 4.wav',
       'sfx/Fire Spell Impact 5.wav',
-    ],
-    SfxId.waterImpact => [
-      'sfx/Water Spell Impact 1.wav',
-      'sfx/Water Spell Impact 2.wav',
-      'sfx/Water Spell Impact 3.wav',
-      'sfx/Water Spell Impact 4.wav',
-      'sfx/Water Spell Impact 5.wav',
-    ],
-    SfxId.electricImpact => [
-      'sfx/Lightning Spell Impact 1.wav',
-      'sfx/Lightning Spell Impact 2.wav',
-      'sfx/Lightning Spell Impact 3.wav',
-      'sfx/Lightning Spell Impact 4.wav',
-      'sfx/Lightning Spell Impact 5.wav',
     ],
     SfxId.aoeWhoosh => ['sfx/aoe_whoosh.mp3'],
     SfxId.recharge => ['sfx/recharge.mp3'],
@@ -95,14 +56,7 @@ extension on SfxId {
     SfxId.statusShield => ['sfx/status_shield.mp3'],
     // No distinct empowerment cue was included; do not reuse the shield sound.
     SfxId.statusEmpower => const [],
-    SfxId.monsterKo => [
-      'sfx/grunt_01.ogg',
-      'sfx/grunt_02.ogg',
-      'sfx/grunt_03.ogg',
-      'sfx/grunt_06.ogg',
-      'sfx/roar_01.ogg',
-      'sfx/roar_03.ogg',
-    ],
+
   };
 }
 
@@ -118,8 +72,6 @@ class AudioService with WidgetsBindingObserver {
   final Map<SfxId, List<AudioPlayer>> _players = {};
   final Map<SfxId, List<String>> _sfxPaths = {};
   final Map<SfxId, int> _playerIndex = {};
-  final Map<SfxId, String> _lastPathBySfx = {};
-  final _random = Random();
   SettingsStore? _settings;
   MusicTrack? _activeTrack;
   MusicTrack? _pendingTrack;
@@ -228,7 +180,7 @@ class AudioService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> playSfx(SfxId id, {bool randomizePitch = true}) async {
+  Future<void> playSfx(SfxId id) async {
     final players = _players[id];
     if (players == null || players.isEmpty || _disposed) {
       return;
@@ -241,19 +193,10 @@ class AudioService with WidgetsBindingObserver {
     final player = players[index];
     try {
       await player.stop();
-      await player.setPlaybackRate(
-        randomizePitch ? 0.94 + _random.nextDouble() * 0.12 : 1,
-      );
+      await player.setPlaybackRate(1);
       final paths = _sfxPaths[id];
       if (paths == null || paths.isEmpty) return;
-      var path = paths[_random.nextInt(paths.length)];
-      final previousPath = _lastPathBySfx[id];
-      if (paths.length > 1 && path == previousPath) {
-        final previousIndex = paths.indexOf(path);
-        path = paths[(previousIndex + 1 + _random.nextInt(paths.length - 1)) %
-            paths.length];
-      }
-      _lastPathBySfx[id] = path;
+      final path = paths.first;
       await player.play(
         AssetSource(path),
         volume: _settings?.sfxVol ?? 0.85,
@@ -261,6 +204,32 @@ class AudioService with WidgetsBindingObserver {
     } on Object catch (_) {
       // A failed or unsupported audio backend safely degrades to silence.
     }
+  }
+
+  /// Fixed monster vocal cue selected from the manual audio review.
+  Future<void> playMonsterVoice(String monsterId) async {
+    const paths = <String, String>{
+      'pyroclaw': 'sfx/grunt_02.ogg',
+      'cinderdart': 'sfx/grunt_02.ogg',
+      'tideguard': 'sfx/grunt_01.ogg',
+      'briarhide': 'sfx/grunt_03.ogg',
+      'dreadmonarch': 'sfx/grunt_06.ogg',
+      'luxwing': 'sfx/scream_01.ogg',
+      'vexshade': 'sfx/monster_05.ogg',
+    };
+    final path = _resolve(paths[monsterId] ?? '');
+    if (path != null) await _playOneShot(path);
+  }
+
+  /// Fixed attack samples; Cinderdart gets the additional dragon attack cue.
+  Future<void> playMonsterAttack(String monsterId, {required bool heavy}) async {
+    final relative = switch (monsterId) {
+      'pyroclaw' => 'sfx/attack_02.ogg',
+      'cinderdart' => heavy ? 'sfx/attack_03.ogg' : 'sfx/attack_02.ogg',
+      _ => 'sfx/attack_01.ogg',
+    };
+    final path = _resolve(relative);
+    if (path != null) await _playOneShot(path);
   }
 
   Future<void> _playOneShot(String path) async {
@@ -346,7 +315,6 @@ class AudioService with WidgetsBindingObserver {
       }
     }
     _players.clear();
-    _lastPathBySfx.clear();
     await FlameAudio.bgm.stop();
     await FlameAudio.bgm.dispose();
   }

@@ -390,9 +390,9 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     }
   }
 
-  void _safePlaySfx(SfxId id, {bool randomizePitch = true}) {
+  void _safePlaySfx(SfxId id) {
     unawaited(
-      audioService?.playSfx(id, randomizePitch: randomizePitch) ??
+      audioService?.playSfx(id) ??
           Future<void>.value(),
     );
   }
@@ -505,7 +505,12 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     if (damages.isNotEmpty && actor != null) {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
-        _safePlaySfx(_attackWhooshFor(move.moveId));
+        unawaited(audioService?.playMonsterAttack(
+          actor.monsterId,
+          heavy: isHeavyAttack,
+        ) ?? Future<void>.value());
+        unawaited(audioService?.playMonsterVoice(actor.monsterId) ??
+            Future<void>.value());
         final attack = isHeavyAttack
             ? actor.playHeavyAttackLunge
             : actor.playAttackLunge;
@@ -549,9 +554,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           );
         }
         await _pause(180, generation);
-        if (damages.isNotEmpty) {
-          _safePlaySfx(_impactSoundFor(damages.first, move.element));
-        }
       }
       onVisualStateDirty?.call(move.actorId);
     } else if (actor != null) {
@@ -607,28 +609,11 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     'monarch_edict',
   };
 
-  SfxId _attackWhooshFor(String moveId) =>
-      _heavyAttackMoveIds.contains(moveId)
-          ? SfxId.attackHeavyWhoosh
-          : SfxId.attackWhoosh;
-
-  SfxId _impactSoundFor(DamageDealt damage, ElementType element) {
-    if (damage.isWeak) return SfxId.hitWeak;
-    if (damage.isResist) return SfxId.hitResist;
-    return switch (element) {
-      ElementType.fire => SfxId.fireImpact,
-      ElementType.water => SfxId.waterImpact,
-      ElementType.light => SfxId.electricImpact,
-      ElementType.dark => SfxId.hitNormal,
-      _ => SfxId.hitNormal,
-    };
-  }
-
   void _spawnDamage(
     DamageDealt d,
     ElementType element, {
-    bool playImpactSound = true,
-    bool playHurtSound = true,
+    bool playImpactSound = false,
+    bool playHurtSound = false,
     bool isHeavyAttack = false,
     bool willBeKnockedOut = false,
   }) {
@@ -658,13 +643,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       _ => '-${d.hpDamage}',
     };
     _popup(d.targetId, text, style);
-    if (playImpactSound) {
-      _safePlaySfx(_impactSoundFor(d, element));
-    }
     if (!willBeKnockedOut) {
-      if (playHurtSound && !(d.absorbed > 0 && d.hpDamage == 0)) {
-        _safePlaySfx(SfxId.monsterHurt);
-      }
       unawaited(actor.playHurt(isHeavy: d.isWeak || isHeavyAttack));
     }
     if (d.isWeak || d.rawDamage >= 120 || isHeavyAttack) {
@@ -715,7 +694,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     if (actor == null) {
       return;
     }
-    _safePlaySfx(SfxId.monsterKo);
     unawaited(audioService?.duckMusic() ?? Future<void>.value());
     _effect(VfxBurst.ko(actor.centerAnchor, animSpeed: _animSpeed));
     await actor.playKo();
