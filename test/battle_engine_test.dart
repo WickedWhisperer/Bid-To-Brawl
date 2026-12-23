@@ -73,6 +73,33 @@ void main() {
     expect(bossProc.currentUnit!.specialReady, isTrue);
   });
 
+  test('AI chooses a special when one becomes available', () {
+    final engine = BattleEngine(
+      gameData: data,
+      units: [
+        BattleUnit(
+          instanceId: 'boss',
+          monsterDef: data.monstersById['dreadmonarch']!,
+          team: 1,
+          slotIndex: 0,
+          spd: 200,
+        ),
+        BattleUnit(
+          instanceId: 'player',
+          monsterDef: data.monstersById['pyroclaw']!,
+          team: 0,
+          slotIndex: 0,
+          spd: 1,
+        ),
+      ],
+      random: _FixedRandom(.05),
+    );
+    engine.startBattle();
+
+    final action = AIController(random: Random(1)).chooseAction(engine);
+    expect(action.skillIndex, BattleEngine.specialSkillIndex);
+  });
+
   test('special attack costs no stamina and expires after its turn', () {
     final engine = BattleEngine(
       gameData: data,
