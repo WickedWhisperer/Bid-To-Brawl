@@ -14,7 +14,7 @@ Bid-To-Brawl is a compact mobile game project: no accounts, servers, online matc
 - **Runes and consumables:** Prepare the team between stages.
 - **Local hot-seat PvP:** Two players draft on one device and take turns controlling their teams in the same battle.
 - **Bestiarium and Auction Ledger:** Review monster information, move kits, boss details, and recent auction activity.
-- **Local persistence:** Game settings and progression are saved on the device.
+- **Local persistence:** Settings, statistics, and auction history are saved on the device; the active ladder run remains in memory and is not restored after the app process is closed.
 
 **Dreadmonarch is a non-playable final boss.** Defeating him does not add him to the playable roster.
 
@@ -32,7 +32,7 @@ Pushing a version tag in the format `vX.Y.Z` triggers the GitHub Actions release
 - **Flame:** Arena rendering, whole-sprite monster motion, turn highlights, hit reactions, particles, and damage popups.
 - **Combat and auction engines:** Kept separate from Flutter and Flame so core rules can be tested independently.
 - **Local data:** Bundled JSON definitions for monsters, moves, elements, items, and stages.
-- **Persistence:** Shared Preferences for local settings and progression.
+- **Persistence:** Shared Preferences for settings, statistics, and auction history; active run state is session-only.
 - **Audio:** Flame Audio for music, sound effects, and reusable combat audio playback.
 
 ### Project structure
@@ -75,7 +75,7 @@ The CI workflow runs `dart analyze` and `flutter test` before building Android A
 - **Lilita One** and **Nunito** font families are distributed under the [SIL Open Font License 1.1](https://openfontlicense.org/). Font files are bundled in `assets/fonts/`; see the [Lilita One](https://fonts.google.com/specimen/Lilita+One) and [Nunito](https://fonts.google.com/specimen/Nunito) font pages.
 - **Flutter** is distributed under the [BSD 3-Clause license](https://github.com/flutter/flutter/blob/master/LICENSE); **Flame** and the other Dart/Flutter dependencies retain their respective upstream licenses. See `pubspec.yaml` and each package's license.
 - Monster sprites, arena artwork, UI artwork, and game content are project assets created or assembled for Bid-To-Brawl.
-- Music and sound-effect files are bundled under `assets/audio/`. Their original source-page and creator/license metadata is not currently recorded in this repository. Those details should be added before redistributing the audio independently or making a public commercial release; no unverified creator credits are claimed here.
+- **Audio:** Sound effects in `assets/audio/` are sourced from [Kenney](https://kenney.nl/). Kenney's asset packs are distributed under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/); attribution is not required, but credit is included in [`assets/audio/ATTRIBUTION.md`](assets/audio/ATTRIBUTION.md). Keep any original pack-level license files with the source downloads.
 
 ## Project status
 
