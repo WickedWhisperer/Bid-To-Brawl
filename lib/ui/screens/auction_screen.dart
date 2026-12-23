@@ -1320,7 +1320,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
       for (final id in summary.wonConsumableIds) {
         final item = widget.gameData.itemsById[id];
         if (item != null) {
-          _applyConsumable(item);
+          widget.runState.applyConsumable(item, widget.gameData);
         }
       }
     } else if (summary.mode == AuctionMode.keyReauction) {
@@ -1353,24 +1353,6 @@ class _AuctionScreenState extends State<AuctionScreen> {
     _summary = summary;
     _busy = false;
     _cancelTimer();
-  }
-
-  void _applyConsumable(ItemDef item) {
-    final run = widget.runState;
-    for (final id in run.p1TeamIds) {
-      final monster = widget.gameData.monstersById[id];
-      if (monster == null) {
-        continue;
-      }
-      final current = run.monsterCurrentHp[id] ?? monster.hp;
-      final amount = item.id == 'war_banner'
-          ? monster.hp
-          : (monster.hp * item.value).round();
-      run.monsterCurrentHp[id] = (current + amount).clamp(1, monster.hp);
-    }
-    if (item.id == 'war_banner') {
-      run.permAtkBonus += item.value;
-    }
   }
 
   void _showGuide() {
