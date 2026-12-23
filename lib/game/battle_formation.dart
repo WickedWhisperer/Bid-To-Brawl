@@ -24,7 +24,10 @@ abstract final class BattleFormation {
         (viewportSize.y - virtualHeight * backgroundScale) / 2;
     final worldOffsetY =
         (viewportSize.y - virtualHeight * worldScale) / 2;
-    final worldWidth = viewportSize.x / worldScale;
+    final backgroundOffsetX =
+        (viewportSize.x - virtualWidth * backgroundScale) / 2;
+    final worldOffsetX =
+        (viewportSize.x - (viewportSize.x / worldScale) * worldScale) / 2;
     final groundOffset = switch (backgroundId) {
       'dawn_meadow' => 16.0,
       'dusk_canyon' => 20.0,
@@ -33,7 +36,7 @@ abstract final class BattleFormation {
     };
 
     return Vector2(
-      base.x * worldWidth / virtualWidth,
+      (base.x * backgroundScale + backgroundOffsetX - worldOffsetX) /\n          worldScale,
       ((base.y + groundOffset) * backgroundScale +
               backgroundOffsetY -
               worldOffsetY) /
