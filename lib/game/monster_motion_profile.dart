@@ -1,167 +1,88 @@
 import 'package:flutter/foundation.dart';
 
-/// Tuned whole-sprite motion for the current single-image monster artwork.
+/// Shared whole-sprite animation tuning for the three monster silhouettes.
 ///
-/// These profiles intentionally change only presentation. They do not alter
-/// hitboxes, turn timing, damage, or battle rules.
+/// Each monster uses a flattened PNG, so animation stays restrained:
+/// breathing/hover for idle, a short lunge for one target, and a lift/glow
+/// for AOE. There are no skeletal rigs or per-monster frame sequences.
 @immutable
 class MonsterMotionProfile {
   const MonsterMotionProfile({
-    required this.breathPeriodSec,
-    required this.groundBobPx,
-    required this.breathScaleY,
-    required this.breathScaleX,
-    required this.hoverFrequency,
-    required this.hoverAmplitude,
-    required this.swayFrequency,
-    required this.idleSway,
-    required this.castDurationSec,
-    required this.castLiftPx,
-    required this.castStretchY,
-    required this.castSquashX,
-    required this.windUpSec,
-    required this.lungeSec,
-    required this.windUpDistance,
-    required this.lungeArcPx,
-    required this.reachFactor,
-    required this.attackSquashY,
-    required this.attackStretchX,
-    required this.attackTilt,
-    required this.impactStretchX,
-    required this.impactSquashY,
-    required this.impactTilt,
-    required this.hurtDuration,
-    required this.hurtDistance,
-    required this.hurtTilt,
-    required this.victoryHopPx,
-    required this.victoryStretchY,
+    required this.breathPeriodSec, required this.groundBobPx,
+    required this.breathScaleY, required this.breathScaleX,
+    required this.hoverFrequency, required this.hoverAmplitude,
+    required this.swayFrequency, required this.idleSway,
+    required this.castDurationSec, required this.castLiftPx,
+    required this.castStretchY, required this.castSquashX,
+    required this.windUpSec, required this.lungeSec,
+    required this.windUpDistance, required this.lungeArcPx,
+    required this.reachFactor, required this.attackSquashY,
+    required this.attackStretchX, required this.attackTilt,
+    required this.impactStretchX, required this.impactSquashY,
+    required this.impactTilt, required this.hurtDuration,
+    required this.hurtDistance, required this.hurtTilt,
+    required this.victoryHopPx, required this.victoryStretchY,
     required this.victorySquashX,
   });
 
-  final double breathPeriodSec;
-  final double groundBobPx;
-  final double breathScaleY;
-  final double breathScaleX;
-  final double hoverFrequency;
-  final double hoverAmplitude;
-  final double swayFrequency;
-  final double idleSway;
-  final double castDurationSec;
-  final double castLiftPx;
-  final double castStretchY;
-  final double castSquashX;
-  final double windUpSec;
-  final double lungeSec;
-  final double windUpDistance;
-  final double lungeArcPx;
-  final double reachFactor;
-  final double attackSquashY;
-  final double attackStretchX;
-  final double attackTilt;
-  final double impactStretchX;
-  final double impactSquashY;
-  final double impactTilt;
-  final double hurtDuration;
-  final double hurtDistance;
-  final double hurtTilt;
-  final double victoryHopPx;
-  final double victoryStretchY;
-  final double victorySquashX;
+  final double breathPeriodSec, groundBobPx, breathScaleY, breathScaleX;
+  final double hoverFrequency, hoverAmplitude, swayFrequency, idleSway;
+  final double castDurationSec, castLiftPx, castStretchY, castSquashX;
+  final double windUpSec, lungeSec, windUpDistance, lungeArcPx, reachFactor;
+  final double attackSquashY, attackStretchX, attackTilt;
+  final double impactStretchX, impactSquashY, impactTilt;
+  final double hurtDuration, hurtDistance, hurtTilt;
+  final double victoryHopPx, victoryStretchY, victorySquashX;
 
-  static const _pyroclaw = MonsterMotionProfile(
-    castDurationSec: .56, castLiftPx: 12, castStretchY: .09, castSquashX: .05,
-    breathPeriodSec: 2, groundBobPx: 2, breathScaleY: 0.035,
-    breathScaleX: 0.022, hoverFrequency: 2.1, hoverAmplitude: 2.6,
-    swayFrequency: 1.4, idleSway: 0.02, windUpSec: .22, lungeSec: .27,
-    windUpDistance: 34, lungeArcPx: 8, reachFactor: 1,
-    attackSquashY: .20, attackStretchX: .18, attackTilt: .15,
+  static const lizard = MonsterMotionProfile(
+    breathPeriodSec: 2.0, groundBobPx: 2.0,
+    breathScaleY: .035, breathScaleX: .022,
+    hoverFrequency: 2.1, hoverAmplitude: 2.6,
+    swayFrequency: 1.4, idleSway: .020,
+    castDurationSec: .50, castLiftPx: 14, castStretchY: .09, castSquashX: .05,
+    windUpSec: .16, lungeSec: .24, windUpDistance: 24,
+    lungeArcPx: 16, reachFactor: 1.04,
+    attackSquashY: .18, attackStretchX: .16, attackTilt: .16,
     impactStretchX: .12, impactSquashY: .08, impactTilt: .10,
-    hurtDuration: .38, hurtDistance: 21, hurtTilt: .17,
-    victoryHopPx: 20, victoryStretchY: .13, victorySquashX: .06,
+    hurtDuration: .35, hurtDistance: 20, hurtTilt: .16,
+    victoryHopPx: 21, victoryStretchY: .13, victorySquashX: .06,
   );
 
-  static const _tideguard = MonsterMotionProfile(
-    castDurationSec: .64, castLiftPx: 18, castStretchY: .07, castSquashX: .04,
-    breathPeriodSec: 3, groundBobPx: 1, breathScaleY: 0.05,
-    breathScaleX: 0.03, hoverFrequency: 1.4, hoverAmplitude: 1.6,
-    swayFrequency: 0.9, idleSway: 0.012, windUpSec: .18, lungeSec: .32,
-    windUpDistance: 28, lungeArcPx: 20, reachFactor: .96,
-    attackSquashY: .13, attackStretchX: .12, attackTilt: .08,
-    impactStretchX: .09, impactSquashY: .06, impactTilt: .06,
-    hurtDuration: .40, hurtDistance: 18, hurtTilt: .11,
-    victoryHopPx: 16, victoryStretchY: .10, victorySquashX: .05,
-  );
-
-  static const _briarhide = MonsterMotionProfile(
-    castDurationSec: .70, castLiftPx: 8, castStretchY: .11, castSquashX: .06,
-    breathPeriodSec: 3, groundBobPx: 1, breathScaleY: 0.05,
-    breathScaleX: 0.03, hoverFrequency: 1.4, hoverAmplitude: 1.6,
-    swayFrequency: 0.9, idleSway: 0.012, windUpSec: .26, lungeSec: .31,
-    windUpDistance: 24, lungeArcPx: 5, reachFactor: .90,
-    attackSquashY: .23, attackStretchX: .20, attackTilt: .11,
+  static const tank = MonsterMotionProfile(
+    breathPeriodSec: 3.0, groundBobPx: 1.0,
+    breathScaleY: .050, breathScaleX: .030,
+    hoverFrequency: 1.4, hoverAmplitude: 1.6,
+    swayFrequency: .9, idleSway: .012,
+    castDurationSec: .68, castLiftPx: 12, castStretchY: .09, castSquashX: .05,
+    windUpSec: .24, lungeSec: .34, windUpDistance: 24,
+    lungeArcPx: 5, reachFactor: .90,
+    attackSquashY: .24, attackStretchX: .20, attackTilt: .10,
     impactStretchX: .15, impactSquashY: .10, impactTilt: .08,
-    hurtDuration: .43, hurtDistance: 15, hurtTilt: .09,
-    victoryHopPx: 13, victoryStretchY: .09, victorySquashX: .04,
+    hurtDuration: .44, hurtDistance: 15, hurtTilt: .09,
+    victoryHopPx: 14, victoryStretchY: .09, victorySquashX: .04,
   );
 
-  static const _luxwing = MonsterMotionProfile(
-    castDurationSec: .62, castLiftPx: 25, castStretchY: .13, castSquashX: .07,
-    breathPeriodSec: 2.2, groundBobPx: 2.5, breathScaleY: 0.032,
-    breathScaleX: 0.02, hoverFrequency: 2.6, hoverAmplitude: 5.5,
-    swayFrequency: 2, idleSway: 0.035, windUpSec: .13, lungeSec: .34,
-    windUpDistance: 18, lungeArcPx: 34, reachFactor: 1.04,
-    attackSquashY: .10, attackStretchX: .10, attackTilt: .12,
-    impactStretchX: .08, impactSquashY: .05, impactTilt: .08,
-    hurtDuration: .34, hurtDistance: 15, hurtTilt: .12,
-    victoryHopPx: 25, victoryStretchY: .15, victorySquashX: .07,
-  );
-
-  static const _vexshade = MonsterMotionProfile(
-    castDurationSec: .48, castLiftPx: 20, castStretchY: .06, castSquashX: .04,
-    breathPeriodSec: 2.2, groundBobPx: 2.5, breathScaleY: 0.032,
-    breathScaleX: 0.02, hoverFrequency: 2.6, hoverAmplitude: 5.5,
-    swayFrequency: 2, idleSway: 0.035, windUpSec: .11, lungeSec: .21,
-    windUpDistance: 20, lungeArcPx: 17, reachFactor: 1.08,
-    attackSquashY: .18, attackStretchX: .16, attackTilt: .20,
-    impactStretchX: .13, impactSquashY: .07, impactTilt: .14,
-    hurtDuration: .35, hurtDistance: 24, hurtTilt: .19,
-    victoryHopPx: 22, victoryStretchY: .12, victorySquashX: .06,
-  );
-
-  static const _cinderdart = MonsterMotionProfile(
-    castDurationSec: .44, castLiftPx: 15, castStretchY: .08, castSquashX: .05,
-    breathPeriodSec: 2, groundBobPx: 2, breathScaleY: 0.035,
-    breathScaleX: 0.022, hoverFrequency: 2.1, hoverAmplitude: 2.6,
-    swayFrequency: 1.4, idleSway: 0.02, windUpSec: .08, lungeSec: .18,
-    windUpDistance: 15, lungeArcPx: 23, reachFactor: 1.10,
-    attackSquashY: .17, attackStretchX: .18, attackTilt: .17,
-    impactStretchX: .12, impactSquashY: .07, impactTilt: .12,
-    hurtDuration: .32, hurtDistance: 20, hurtTilt: .17,
-    victoryHopPx: 23, victoryStretchY: .14, victorySquashX: .07,
-  );
-
-  static const _dreadmonarch = MonsterMotionProfile(
-    castDurationSec: .78, castLiftPx: 10, castStretchY: .14, castSquashX: .08,
-    breathPeriodSec: 3, groundBobPx: 1, breathScaleY: 0.05,
-    breathScaleX: 0.03, hoverFrequency: 1.4, hoverAmplitude: 1.6,
-    swayFrequency: 0.9, idleSway: 0.012, windUpSec: .30, lungeSec: .38,
-    windUpDistance: 20, lungeArcPx: 3, reachFactor: .82,
-    attackSquashY: .26, attackStretchX: .22, attackTilt: .09,
-    impactStretchX: .18, impactSquashY: .12, impactTilt: .07,
-    hurtDuration: .48, hurtDistance: 12, hurtTilt: .07,
-    victoryHopPx: 12, victoryStretchY: .08, victorySquashX: .04,
+  static const agile = MonsterMotionProfile(
+    breathPeriodSec: 2.2, groundBobPx: 2.5,
+    breathScaleY: .032, breathScaleX: .020,
+    hoverFrequency: 2.6, hoverAmplitude: 5.5,
+    swayFrequency: 2.0, idleSway: .035,
+    castDurationSec: .55, castLiftPx: 22, castStretchY: .10, castSquashX: .06,
+    windUpSec: .12, lungeSec: .28, windUpDistance: 19,
+    lungeArcPx: 26, reachFactor: 1.06,
+    attackSquashY: .14, attackStretchX: .13, attackTilt: .16,
+    impactStretchX: .10, impactSquashY: .06, impactTilt: .11,
+    hurtDuration: .34, hurtDistance: 20, hurtTilt: .16,
+    victoryHopPx: 24, victoryStretchY: .14, victorySquashX: .06,
   );
 
   static MonsterMotionProfile forMonster(String monsterId, {bool isBoss = false}) {
-    if (isBoss || monsterId == 'dreadmonarch') return _dreadmonarch;
+    if (isBoss || monsterId == 'dreadmonarch') return tank;
     return switch (monsterId) {
-      'pyroclaw' => _pyroclaw,
-      'tideguard' => _tideguard,
-      'briarhide' => _briarhide,
-      'luxwing' => _luxwing,
-      'vexshade' => _vexshade,
-      'cinderdart' => _cinderdart,
-      _ => _pyroclaw,
+      'pyroclaw' || 'cinderdart' => lizard,
+      'tideguard' || 'briarhide' => tank,
+      'luxwing' || 'vexshade' => agile,
+      _ => lizard,
     };
   }
 }
