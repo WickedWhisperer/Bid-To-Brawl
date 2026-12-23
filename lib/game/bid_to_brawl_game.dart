@@ -493,11 +493,18 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     if (damages.isNotEmpty && actor != null) {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
+        _safePlaySfx(SfxId.attackWhoosh);
         await actor.playAttackLunge(
           target?.position.clone() ?? actor.position,
           onImpact: () {
             for (final d in damages) {
-              _spawnDamage(d, move.element);
+              _spawnDamage(
+                d,
+                move.element,
+                willBeKnockedOut: group.whereType<UnitKO>().any(
+                  (ko) => ko.unitId == d.targetId,
+                ),
+              );
             }
           },
         );
@@ -511,13 +518,23 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
               Duration(milliseconds: (40 * i / _animSpeed).round()),
               () {
                 if (_valid(generation)) {
-                  _spawnDamage(d, move.element);
+                  _spawnDamage(
+                    d,
+                    move.element,
+                    playImpactSound: false,
+                    willBeKnockedOut: group.whereType<UnitKO>().any(
+                      (ko) => ko.unitId == d.targetId,
+                    ),
+                  );
                 }
               },
             ),
           );
         }
-        await _pause(260, generation);
+        await _pause(180, generation);
+        if (damages.isNotEmpty) {
+          _safePlaySfx(SfxId.hitNormal);
+        }
       }
       onVisualStateDirty?.call(move.actorId);
     } else if (actor != null) {
@@ -554,7 +571,12 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     }
   }
 
-  void _spawnDamage(DamageDealt d, ElementType element) {
+  void _spawnDamage(
+    DamageDealt d,
+    ElementType element, {
+    bool playImpactSound = true,
+    bool willBeKnockedOut = false,
+  }) {
     final actor = _actors[d.targetId];
     if (actor == null) {
       return;
@@ -581,14 +603,18 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       _ => '-${d.hpDamage}',
     };
     _popup(d.targetId, text, style);
-    _safePlaySfx(
-      d.isWeak
-          ? SfxId.hitWeak
-          : d.isResist
-          ? SfxId.hitResist
-          : SfxId.hitNormal,
-    );
-    unawaited(actor.playHurt(isHeavy: d.isWeak));
+    if (playImpactSound) {
+      _safePlaySfx(
+        d.isWeak
+            ? SfxId.hitWeak
+            : d.isResist
+            ? SfxId.hitResist
+            : SfxId.hitNormal,
+      );
+    }
+    if (!willBeKnockedOut) {
+      unawaited(actor.playHurt(isHeavy: d.isWeak));
+    }
     if (d.isWeak || d.rawDamage >= 120) {
       triggerScreenShake();
     }

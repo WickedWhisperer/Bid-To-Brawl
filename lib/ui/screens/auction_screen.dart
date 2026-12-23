@@ -1123,7 +1123,6 @@ class _AuctionScreenState extends State<AuctionScreen> {
       }
       if (event is GoingWarning) {
         _stamp = event.step == 1 ? 'GOING ONCE!' : 'GOING TWICE!';
-        unawaited(widget.audioService.playSfx(SfxId.gavelSlam));
         if (mounted) {
           setState(() {});
         }
@@ -1131,15 +1130,15 @@ class _AuctionScreenState extends State<AuctionScreen> {
       }
       if (event is LotSold) {
         _stamp = 'SOLD!';
-        await _stampBeat(token);
+        await _stampBeat(token, playGavel: true);
       }
       if (event is LotAutoAssigned) {
         _stamp = 'AUTO-ASSIGNED!';
-        await _stampBeat(token);
+        await _stampBeat(token, playGavel: false);
       }
       if (event is LotUnsold) {
         _stamp = 'UNSOLD';
-        await _stampBeat(token);
+        await _stampBeat(token, playGavel: false);
       }
       if (event is AuctionFinished) {
         _applySummary(event.summary);
@@ -1161,8 +1160,10 @@ class _AuctionScreenState extends State<AuctionScreen> {
     _resumeTurn(token);
   }
 
-  Future<void> _stampBeat(int token) async {
-    unawaited(widget.audioService.playSfx(SfxId.gavelSlam));
+  Future<void> _stampBeat(int token, {required bool playGavel}) async {
+    if (playGavel) {
+      unawaited(widget.audioService.playSfx(SfxId.gavelSlam));
+    }
     if (mounted) {
       setState(() {});
     }

@@ -40,16 +40,16 @@ abstract final class IdleMotion {
 
 abstract final class CombatTiming {
   // Beat-by-beat timing (~0.9s for wind-up, strike, hit-stop and return).
-  static const double windUpSec = 0.18;
-  static const double lungeSec = 0.24;
+  static const double windUpSec = 0.16;
+  static const double lungeSec = 0.30;
   static const double hitstopSec = 0.12;
   static const double impactFlashSec = 0.14;
   static const double recoilSec = 0.36;
-  static const double returnSec = 0.34;
+  static const double returnSec = 0.30;
 
   // AoE / Status / KO / End screens
   static const double castSec = 0.56;
-  static const double koCollapseSec = 0.56;
+  static const double koCollapseSec = 0.92;
   static const double popupLifeSec = 1.05;
 }
 

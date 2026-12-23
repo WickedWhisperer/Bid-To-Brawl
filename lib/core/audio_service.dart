@@ -18,6 +18,7 @@ enum SfxId {
   bidPlace,
   bidPass,
   gavelSlam,
+  attackWhoosh,
   turnPing,
   hitNormal,
   hitWeak,
@@ -35,8 +36,9 @@ extension on MusicTrack {
 }
 
 extension on SfxId {
-  String get path =>
-      'sfx/${name.replaceAllMapped(
+  String get path => this == SfxId.attackWhoosh
+      ? 'sfx/aoe_whoosh'
+      : 'sfx/${name.replaceAllMapped(
         RegExp('[A-Z]'),
         (match) => '_${match[0]!.toLowerCase()}',
       )}';

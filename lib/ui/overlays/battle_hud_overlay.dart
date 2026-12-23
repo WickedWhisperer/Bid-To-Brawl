@@ -257,7 +257,7 @@ class BattleHudOverlay extends StatelessWidget {
     bool canAct,
     BoxConstraints constraints,
   ) => Container(
-    padding: const EdgeInsets.fromLTRB(7, 4, 7, 5),
+    padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
         begin: Alignment.topCenter,
@@ -276,7 +276,7 @@ class BattleHudOverlay extends StatelessWidget {
       ],
     ),
     child: SizedBox(
-      height: (constraints.maxHeight * 0.12).clamp(70.0, 84.0),
+      height: (constraints.maxHeight * 0.085).clamp(54.0, 62.0),
       child: Row(
         children: [
           if (unit != null && constraints.maxWidth >= 1060) _unitSummary(unit),
@@ -300,18 +300,18 @@ class BattleHudOverlay extends StatelessWidget {
                         onDisabledTap: () => unawaited(
                           audioService.playSfx(SfxId.uiLocked),
                         ),
-                        minHeight: 64,
+                        minHeight: 54,
                       )
-                    : const SizedBox(height: 64),
+                    : const SizedBox(height: 54),
               ),
             ),
           const SizedBox(width: 5),
           SizedBox(
-            width: 76,
+            width: 66,
             child: GlossyButton.charge(
               label: 'CHARGE\n+50',
-              minHeight: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              minHeight: 54,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
               enabled: canAct,
               onPressed: onCharge,
             ),
