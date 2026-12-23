@@ -55,7 +55,7 @@ class _SkillCardState extends State<SkillCard> {
   @override
   Widget build(BuildContext context) {
     final colors = _elementGradient(widget.move.element);
-    final cardHeight = widget.minHeight < 72 ? 72.0 : widget.minHeight;
+    final cardHeight = widget.minHeight.clamp(60.0, 120.0).toDouble();
     final compact = cardHeight <= 76;
     final borderWidth = compact ? 2.4 : 3.0;
     final borderColor = widget.isSelected
