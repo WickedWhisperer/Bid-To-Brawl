@@ -10,7 +10,7 @@ Three shared motion families:
 - **Tank / large:** Tideguard, Briarhide, and Dreadmonarch.
 - **Agile / flying:** Luxwing and Vexshade, with a more pronounced hover and attack arc.
 
-Each family shares its timing and reaction profile. The idle loop layers a slow breath with a restrained weight shift. Single-target attacks use anticipation, a fast lunge, a readable impact hold, and a return. Heavy attacks exaggerate the same motion instead of introducing a separate rig.
+Each family shares its timing and reaction profile. The idle loop layers a slow breath with a restrained weight shift. Single-target attacks use a clearly visible anticipation, a stronger forward lunge, a readable impact hold, and a return. Heavy attacks exaggerate the same motion instead of introducing a separate rig. The latest tuning increases lunge travel, arc, and squash/stretch while keeping the animation short.
 
 AOE is a distinct four-beat action: brace/compress, family-shaped rise, release/impact pulse, and recovery. Tanks stay grounded and hit with weight; lizards use a quicker balanced release; agile flyers rise higher and settle lightly.
 
