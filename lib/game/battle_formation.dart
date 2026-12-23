@@ -5,6 +5,9 @@ typedef FormationSlot = ({Vector2 position, double scale});
 
 /// The only source of truth for battle actor positions and depth scaling.
 abstract final class BattleFormation {
+  static Vector2 adaptToWorldWidth(Vector2 base, double worldWidth) =>
+      Vector2(base.x * worldWidth / virtualWidth, base.y);
+
   static FormationSlot slotFor({
     required int team,
     required int index,
