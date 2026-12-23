@@ -22,9 +22,13 @@ final class AIController implements ActionController {
     var bestScore = double.negativeInfinity;
     BattleAction? best;
     for (var i = 0; i <= BattleEngine.specialSkillIndex; i++) {
-      if (!engine.isSkillUsable(i)) continue;
+      if (!engine.isSkillUsable(i)) {
+        continue;
+      }
       final move = engine.getSkillMove(i);
-      if (move == null) continue;
+      if (move == null) {
+        continue;
+      }
       for (final ids in engine.getValidTargets(i)) {
         var score = _score(engine, move, ids);
         score *= 0.9 + random.nextDouble() * 0.2;
