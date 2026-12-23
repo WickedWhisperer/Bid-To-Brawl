@@ -619,7 +619,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       ElementType.fire => SfxId.fireImpact,
       ElementType.water => SfxId.waterImpact,
       ElementType.light => SfxId.electricImpact,
-      ElementType.dark => SfxId.electricImpact,
+      ElementType.dark => SfxId.hitNormal,
       _ => SfxId.hitNormal,
     };
   }
