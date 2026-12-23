@@ -78,6 +78,18 @@ void main() {
     expect(point.y, closeTo(492.5, 0.001));
   });
 
+  test('cover transform also accounts for narrow tablet crops', () {
+    final point = BattleFormation.adaptToViewport(
+      Vector2(265, 450),
+      viewportSize: Vector2(960, 720),
+      worldScale: 0.75,
+      backgroundId: 'dawn_meadow',
+    );
+
+    expect(point.x, closeTo(140, 0.001));
+    expect(point.y, closeTo(621.333, 0.01));
+  });
+
   test('each arena receives its own ground-plane correction', () {
     final base = Vector2(265, 450);
     final meadow = BattleFormation.adaptToViewport(
