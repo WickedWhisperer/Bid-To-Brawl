@@ -548,21 +548,14 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
           heavy: isHeavyAttack,
           aoe: true,
         ) ?? Future<void>.value());
-        if (move.element == ElementType.fire &&
-            (actor.monsterId == 'pyroclaw' ||
-                actor.monsterId == 'cinderdart')) {
-          unawaited(Future<void>.delayed(
-            Duration(milliseconds: (120 / _animSpeed).round()),
-            () {
-              if (_valid(generation)) {
-                unawaited(audioService?.playFireImpact() ?? Future<void>.value());
-              }
-            },
-          ));
-        }
         await actor.playAoeCast(
           glowColor: Color(move.element.colorHex),
           onImpact: () {
+            if (move.element == ElementType.fire &&
+                (actor.monsterId == 'pyroclaw' ||
+                    actor.monsterId == 'cinderdart')) {
+              unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+            }
             for (final d in damages) {
               if (!_valid(generation)) {
                 break;
