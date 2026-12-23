@@ -1,38 +1,31 @@
-# Combat Audio and Flat-Sprite Animation
+# Combat audio and flat-sprite animation
 
-This guide documents the approved scope for the existing flattened monster PNG artwork. No layered art, skeletal rigs, per-limb pivots, or authored frame sequences are required.
+## Animation direction
 
-## Combat audio routing
+Bid-To-Brawl uses one flattened PNG per monster. Keep the presentation lightweight and consistent with the broad Monster Legends feel: a looping idle pose, a quick anticipation/lunge for single-target attacks, and a distinct lift/glow for AOE attacks. No layered rigs, limb pivots, skeletal animation, or per-monster frame sequences.
 
-| Event / monster | Approved runtime sample |
-|---|---|
-| Standard attack wind-up: Pyroclaw and Cinderdart | `attack_02.ogg` |
-| Heavy attack wind-up: Cinderdart | `attack_03.ogg` |
-| Other attack wind-ups | `attack_01.ogg` |
-| Pyroclaw normal vocal / heavy vocal | `monster_01.ogg` / `grunt_02.ogg` |
-| Cinderdart normal vocal / heavy vocal | `monster_10.ogg` / `grunt_02.ogg` |
-| Tideguard normal vocal / heavy vocal | `monster_03.ogg` / `grunt_01.ogg` |
-| Briarhide normal vocal / heavy vocal | `monster_08.ogg` / `grunt_03.ogg` |
-| Dreadmonarch normal vocal / heavy vocal | `monster_12.ogg` / `grunt_06.ogg` |
-| Luxwing normal vocal / AOE vocal | `monster_05.ogg` / `scream_01.ogg` |
-| Vexshade vocal | `monster_05.ogg` |
-| Fire-element impact | Cycle through `Fire Spell Impact 1–5.wav` |
-| Multi-target attack | `aoe_whoosh.mp3` |
-| Status / recharge | Existing burn, stun, shield and recharge cues |
+Three shared motion families:
 
-Routing follows the user's manual audition. Dying samples (`die_01/02.ogg`), hurt samples (`hurt_01/02/03.ogg`), and generic punch/plate/metal impacts are not played. There is no generic impact fallback for non-fire elements. Empower remains silent because the pack has no dedicated cue. UI, auction, music and existing stingers are unchanged. Ice impacts remain unused because the game has no Ice element.
+- **Lizard:** Pyroclaw and Cinderdart.
+- **Tank / large:** Tideguard, Briarhide, and Dreadmonarch.
+- **Agile / flying:** Luxwing and Vexshade, with a more pronounced hover and attack arc.
 
-## Flat-sprite animation
+Each family shares the same idle, single-target, and AOE timing. Differences come from the silhouette artwork and the agile family's stronger hover/swoop, not separate animation systems.
 
-Each monster remains its existing single PNG, animated with whole-sprite Flame transforms.
+## Reviewed combat audio
 
-- **Idle:** shared breathing / bob / sway profiles by silhouette family: lizards (Pyroclaw and Cinderdart), large monsters (Tideguard, Briarhide and Dreadmonarch), and agile monsters (Luxwing and Vexshade).
-- **Single-target attack:** one common anticipation → lunge → hit-stop → return sequence. Heavy attacks use the same animation; only sound, damage presentation and impact strength differ.
-- **AOE:** separate cast / release motion with the existing AOE effects and whoosh.
-- **Special:** no special animation is exposed until the special-attack mechanic is implemented.
+- Pyroclaw: Attack 2; signature Monster 01; heavy grunt 2.
+- Cinderdart: Attack 2 normally, Attack 3 for heavy attacks; signature Monster 10; heavy grunt 2.
+- Tideguard: Attack 1; signature Monster 03; heavy grunt 1.
+- Briarhide: Attack 1; signature Monster 08; heavy grunt 3.
+- Luxwing: Attack 1; signature Monster 05; scream for heavy/AOE attacks.
+- Vexshade: Attack 1; signature Monster 05.
+- Dreadmonarch: tank Attack 1; signature Monster 12; heavy grunt 6.
 
-Luxwing retains stronger hover as a small whole-sprite variation. No fake cut-out limbs, layered rig manifest, or complex rigging pipeline is part of the plan.
+Combat attack, vocal, and approved fire-impact sounds are preloaded into reusable Flame audio pools. This avoids creating and disposing an AudioPlayer during a battle event, including after stage transitions. AOE attacks receive both the monster attack cue and the AOE whoosh. Fire spell impacts remain exclusive to Pyroclaw/Cinderdart fire moves.
 
-## Verification gate
+UI hover, click, and locked sounds are suppressed while a battle screen is active. Status, recharge, monster, and battle sounds remain enabled.
 
-Automated tests and Android CI validate code and packaging, but cannot establish subjective audio fit or final visual quality. The mappings are based on the user's listening review. Final sign-off still needs an in-device playthrough for sample loudness, overlap, attack timing, AOE timing, and front-row HUD clearance.
+## Manual QA still required
+
+Automated tests verify routing and shared animation profiles. Final sound balance, timing, and animation feel still require an on-device playthrough across stages 1–4 and the boss fight.
