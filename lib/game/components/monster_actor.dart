@@ -9,7 +9,7 @@ import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _AnimKind { none, lunge, cast, hurt, ko }
+enum _AnimKind { none, lunge, cast, hurt, victory, ko }
 
 class MonsterActor extends PositionComponent {
   MonsterActor({
@@ -118,6 +118,7 @@ class MonsterActor extends PositionComponent {
   double _poseScaleY = 1;
   double _poseRotate = 0;
   double _hoverOffset = 0;
+  double _breathPulse = 0;
 
   bool get _isFlying => _flyingMonsters.contains(monsterId);
   double get _renderFlip =>
@@ -254,6 +255,8 @@ class MonsterActor extends PositionComponent {
     super.update(dt);
     final d = dt * animSpeed.clamp(0.5, 4.0);
     _time += d;
+    // Keep Flame's painter order aligned with the actor's current foot depth.
+    priority = position.y.round();
 
     if (_hurtFlash > 0) {
       _hurtFlash = math.max(0.0, _hurtFlash - d);
@@ -283,6 +286,9 @@ class MonsterActor extends PositionComponent {
       _poseScaleX = 1.0 - breath * IdleMotion.scaleXAmp;
       _poseRotate = math.sin(_time * 1.25 + _phase) * 0.018 * facingSign;
     }
+
+    _breathPulse = breath;
+    final idleHoverOffset = _hoverOffset;
 
     if (isStunned && !isDefeated && _anim == _AnimKind.none) {
       _poseScaleY *= 0.94;
@@ -349,7 +355,9 @@ class MonsterActor extends PositionComponent {
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final arc = math.sin(p * math.pi);
-          _hoverOffset -= arc * 14.0;
+          // Set from the idle baseline; accumulating this each frame made
+          // the caster drift progressively farther off its ground anchor.
+          _hoverOffset = idleHoverOffset - arc * 14.0;
           _poseScaleY = 1.0 + arc * 0.08;
           _poseScaleX = 1.0 - arc * 0.05;
         } else {
@@ -370,6 +378,18 @@ class MonsterActor extends PositionComponent {
           _poseRotate = -0.14 * facingSign * recoil;
         } else {
           position.setFrom(homePosition);
+          _completeAnim();
+        }
+
+      case _AnimKind.victory:
+        const total = 0.82;
+        final p = (_animElapsed / total).clamp(0.0, 1.0);
+        final hop = math.sin((p / 0.48).clamp(0.0, 1.0) * math.pi);
+        _hoverOffset = -hop * 18.0;
+        _poseScaleY = 1.0 + hop * 0.12;
+        _poseScaleX = 1.0 - hop * 0.06;
+        _poseRotate = math.sin(p * math.pi * 2) * 0.035 * facingSign * (1 - p);
+        if (_animElapsed >= total) {
           _completeAnim();
         }
 
@@ -429,6 +449,13 @@ class MonsterActor extends PositionComponent {
   }
 
   set stunned(bool value) => isStunned = value;
+
+  Future<void> playVictory() {
+    if (isDefeated) {
+      return Future<void>.value();
+    }
+    return _startAnim(_AnimKind.victory);
+  }
 
   Future<void> playKo() {
     isDefeated = true;
@@ -550,7 +577,9 @@ class MonsterActor extends PositionComponent {
     }
 
     final liftFactor = (1.0 - (-_hoverOffset) / 90.0).clamp(0.65, 1.0);
-    final shadowW = 132.0 * actorScale * liftFactor * _poseScaleX;
+    final shadowW =
+        132.0 * actorScale * liftFactor * _poseScaleX *
+        (1.0 - _breathPulse * IdleMotion.shadowScaleAmp);
     final shadowH = 26.0 * actorScale * liftFactor;
     c.drawOval(
       Rect.fromCenter(center: Offset.zero, width: shadowW, height: shadowH),
