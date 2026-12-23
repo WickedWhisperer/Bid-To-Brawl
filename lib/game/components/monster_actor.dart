@@ -285,25 +285,21 @@ class MonsterActor extends PositionComponent {
     final breath = math.sin(
       _time * (2 * math.pi / motion.breathPeriodSec) + _phase,
     );
+    final weightShift = math.sin(_time * motion.swayFrequency + _phase);
     if (_isFlying && !isDefeated) {
       _hoverOffset = -IdleMotion.flyingLiftPx +
           math.sin(_time * motion.hoverFrequency + _phase) *
               motion.hoverAmplitude;
-      _poseScaleY = 1.0 + breath * motion.breathScaleY;
-      _poseScaleX = 1.0 - breath * motion.breathScaleX;
-      _poseRotate =
-          math.sin(_time * motion.swayFrequency + _phase) *
-          motion.idleSway * facingSign;
     } else {
       _hoverOffset =
           math.sin(_time * motion.hoverFrequency + _phase) *
           motion.groundBobPx;
-      _poseScaleY = 1.0 + breath * motion.breathScaleY;
-      _poseScaleX = 1.0 - breath * motion.breathScaleX;
-      _poseRotate =
-          math.sin(_time * motion.swayFrequency + _phase) *
-          motion.idleSway * facingSign;
     }
+    // A small counter-sway keeps the breathing loop from reading as a
+    // single rigid up/down pulse while preserving the family silhouette.
+    _poseScaleY = 1.0 + breath * motion.breathScaleY + weightShift * 0.006;
+    _poseScaleX = 1.0 - breath * motion.breathScaleX - weightShift * 0.004;
+    _poseRotate = weightShift * motion.idleSway * facingSign;
 
     _breathPulse = breath;
     final idleHoverOffset = _hoverOffset;
