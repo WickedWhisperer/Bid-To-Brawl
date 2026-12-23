@@ -146,6 +146,29 @@ void main() {
     expect(enemyFront.position.y, lessThanOrEqualTo(550));
     expect(playerFront.position.x, greaterThan(250));
     expect(enemyFront.position.x, lessThan(1030));
+
+    final playerRearRight = BattleFormation.slotFor(
+      team: 0,
+      index: 1,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+    final enemyRearLeft = BattleFormation.slotFor(
+      team: 1,
+      index: 1,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+    expect(
+      (playerFront.position.x - playerRearRight.position.x).abs(),
+      greaterThanOrEqualTo(180),
+    );
+    expect(
+      (enemyFront.position.x - enemyRearLeft.position.x).abs(),
+      greaterThanOrEqualTo(180),
+    );
   });
 
 }
