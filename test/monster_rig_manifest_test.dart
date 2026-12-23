@@ -29,7 +29,6 @@ void main() {
       ]),
     );
     expect(manifest['canvas'], [512, 512]);
-    expect(manifest['clips'], contains('idle'));
     expect(
       (manifest['clips'] as Map<String, dynamic>).keys,
       containsAll([
