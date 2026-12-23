@@ -30,6 +30,15 @@ void main() {
           expect(profile.castLiftPx, first.castLiftPx);
           expect(profile.castStretchY, first.castStretchY);
           expect(profile.castSquashX, first.castSquashX);
+          expect(profile.aoeWindUpRatio, first.aoeWindUpRatio);
+          expect(profile.aoeImpactRatio, first.aoeImpactRatio);
+          expect(profile.aoeLiftMultiplier, first.aoeLiftMultiplier);
+          expect(profile.hurtDuration, first.hurtDuration);
+          expect(profile.hurtDistance, first.hurtDistance);
+          expect(profile.hurtImpactSquash, first.hurtImpactSquash);
+          expect(profile.hurtKnockbackMultiplier,
+              first.hurtKnockbackMultiplier);
+          expect(profile.hurtLiftPx, first.hurtLiftPx);
         }
       }
     });
@@ -39,6 +48,17 @@ void main() {
           greaterThan(MonsterMotionProfile.tank.hoverAmplitude));
       expect(MonsterMotionProfile.agile.lungeArcPx,
           greaterThan(MonsterMotionProfile.lizard.lungeArcPx));
+    });
+
+    test('AOE release and hit reactions differ by monster family', () {
+      expect(MonsterMotionProfile.tank.aoeLiftMultiplier,
+          lessThan(MonsterMotionProfile.lizard.aoeLiftMultiplier));
+      expect(MonsterMotionProfile.agile.aoeLiftMultiplier,
+          greaterThan(MonsterMotionProfile.lizard.aoeLiftMultiplier));
+      expect(MonsterMotionProfile.tank.hurtKnockbackMultiplier,
+          lessThan(MonsterMotionProfile.agile.hurtKnockbackMultiplier));
+      expect(MonsterMotionProfile.agile.hurtLiftPx,
+          greaterThan(MonsterMotionProfile.tank.hurtLiftPx));
     });
 
     test('every roster member resolves to a valid family profile', () {
@@ -51,6 +71,12 @@ void main() {
         expect(profile.lungeSec, greaterThan(0));
         expect(profile.castDurationSec, greaterThan(0));
         expect(profile.reachFactor, greaterThan(0));
+        expect(profile.aoeWindUpRatio, greaterThan(0));
+        expect(profile.aoeImpactRatio,
+            greaterThan(profile.aoeWindUpRatio));
+        expect(profile.aoeImpactRatio, lessThan(0.84));
+        expect(profile.hurtDuration, greaterThan(0));
+        expect(profile.hurtKnockbackMultiplier, greaterThan(0));
       }
     });
   });
