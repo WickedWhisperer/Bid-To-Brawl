@@ -100,6 +100,7 @@ class MonsterActor extends PositionComponent {
   double _hurtFlash = 0;
   double _koProgress = 0;
   double _castGlow = 0;
+  double _aoePulse = 0;
   Color _castColor = const Color(0xFFFFD54F);
 
   bool _loadingSprite = false;
@@ -110,7 +111,9 @@ class MonsterActor extends PositionComponent {
   Vector2 _animStart = Vector2.zero();
   Vector2 _animTarget = Vector2.zero();
   bool _impactFired = false;
+  bool _attackHeavy = false;
   bool _hurtHeavy = false;
+  double _hurtDirection = 0;
   VoidCallback? _onImpact;
   Completer<void>? _animCompleter;
 
@@ -272,6 +275,9 @@ class MonsterActor extends PositionComponent {
     if (_castGlow > 0) {
       _castGlow = math.max(0.0, _castGlow - d / _motion.castDurationSec);
     }
+    if (_aoePulse > 0) {
+      _aoePulse = math.max(0.0, _aoePulse - d / 0.38);
+    }
 
     // Each creature has its own idle rhythm even though the source art is
     // a single PNG. Keep the feet anchored while varying breath, sway and lift.
@@ -315,12 +321,12 @@ class MonsterActor extends PositionComponent {
     _animElapsed += d;
     switch (_anim) {
       case _AnimKind.lunge:
-        const power = 1.0;
+        final power = _attackHeavy ? 1.34 : 1.0;
         // Monster-specific anticipation and travel, with a shared hit-stop
         // and return window so battle pacing remains predictable.
-        final windUp = motion.windUpSec;
-        final lunge = motion.lungeSec;
-        const hold = CombatTiming.hitstopSec;
+        final windUp = motion.windUpSec * (_attackHeavy ? 1.16 : 1.0);
+        final lunge = motion.lungeSec * (_attackHeavy ? 1.08 : 1.0);
+        final hold = CombatTiming.hitstopSec * (_attackHeavy ? 1.45 : 1.0);
         const ret = CombatTiming.returnSec;
         final t1 = windUp;
         final t2 = t1 + lunge;
@@ -367,37 +373,96 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.cast:
-      case _AnimKind.aoeCast:
-        final castPower = _anim == _AnimKind.aoeCast ? 1.25 : 1.0;
-        final total = motion.castDurationSec * castPower;
+        final total = motion.castDurationSec;
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final arc = math.sin(p * math.pi);
-          // Set from the idle baseline; accumulating this each frame made
-          // the caster drift progressively farther off its ground anchor.
-          _hoverOffset = idleHoverOffset - arc * motion.castLiftPx * castPower;
-          _poseScaleY = 1.0 + arc * motion.castStretchY * castPower;
-          _poseScaleX = 1.0 - arc * motion.castSquashX * castPower;
+          _hoverOffset = idleHoverOffset - arc * motion.castLiftPx;
+          _poseScaleY = 1.0 + arc * motion.castStretchY;
+          _poseScaleX = 1.0 - arc * motion.castSquashX;
         } else {
+          position.setFrom(homePosition);
+          _completeAnim();
+        }
+
+      case _AnimKind.aoeCast:
+        final total = motion.castDurationSec * 1.30;
+        final p = (_animElapsed / total).clamp(0.0, 1.0);
+        final windUpEnd = motion.aoeWindUpRatio;
+        final impactAt = motion.aoeImpactRatio;
+        final lift = motion.castLiftPx * motion.aoeLiftMultiplier;
+        if (p < windUpEnd) {
+          // Compress and brace before releasing the area attack.
+          final wind = _easeOutCubic(p / windUpEnd);
+          _hoverOffset = idleHoverOffset + wind * (motion.hurtLiftPx * 0.55);
+          _poseScaleX = 1.0 + wind * 0.075;
+          _poseScaleY = 1.0 - wind * 0.10;
+          _poseRotate = -facingSign * wind * motion.attackTilt * 0.55;
+        } else if (p < impactAt) {
+          // A stronger family-shaped rise: grounded tanks heave, agile flyers soar.
+          final release = _easeOutCubic(
+            ((p - windUpEnd) / (impactAt - windUpEnd)).clamp(0.0, 1.0),
+          );
+          _hoverOffset = idleHoverOffset - release * lift;
+          _poseScaleY = 1.0 + release * motion.castStretchY * 1.35;
+          _poseScaleX = 1.0 - release * motion.castSquashX * 1.25;
+          _poseRotate = facingSign * release * motion.attackTilt * 0.45;
+        } else if (p < 0.84) {
+          // The release lands as a visible pulse, not just a longer idle lift.
+          if (!_impactFired) {
+            _impactFired = true;
+            _aoePulse = 1.0;
+            final cb = _onImpact;
+            _onImpact = null;
+            cb?.call();
+          }
+          final settle = ((p - impactAt) / (0.84 - impactAt)).clamp(0.0, 1.0);
+          _hoverOffset = idleHoverOffset - lift * (1.0 - settle);
+          _poseScaleX = 1.0 + motion.impactStretchX * (1.0 - settle);
+          _poseScaleY = 1.0 - motion.impactSquashY * (1.0 - settle);
+          _poseRotate = motion.impactTilt * facingSign * (1.0 - settle);
+        } else {
+          position.setFrom(homePosition);
+          if (!_impactFired) {
+            _impactFired = true;
+            _aoePulse = 1.0;
+            final cb = _onImpact;
+            _onImpact = null;
+            cb?.call();
+          }
           _completeAnim();
         }
 
       case _AnimKind.hurt:
-        final total = motion.hurtDuration;
-        if (_animElapsed < total) {
-          final p = (_animElapsed / total).clamp(0.0, 1.0);
-          final recoil = _easeOutCubic(1.0 - p);
-          final dist = motion.hurtDistance * (_hurtHeavy ? 1.35 : 1.0);
-          final stagger = _hurtHeavy
-              ? math.sin(_animElapsed * 34) * 3.0 * recoil
-              : 0.0;
-          position.setFrom(
-            homePosition + Vector2(-facingSign * dist * recoil + stagger, 0),
-          );
-          _poseScaleX = 1.0 - (_hurtHeavy ? 0.12 : 0.08) * recoil;
-          _poseScaleY = 1.0 + (_hurtHeavy ? 0.10 : 0.07) * recoil;
-          _poseRotate = -motion.hurtTilt * facingSign * recoil;
+        final total = motion.hurtDuration * (_hurtHeavy ? 1.18 : 1.0);
+        final p = (_animElapsed / total).clamp(0.0, 1.0);
+        if (p < 0.18) {
+          // A sharp contact squash makes the hit readable before recoil.
+          final impact = _easeOutCubic(p / 0.18);
+          _poseScaleX = 1.0 + motion.hurtImpactSquash * impact;
+          _poseScaleY = 1.0 - motion.hurtImpactSquash * 0.82 * impact;
+          _poseRotate = motion.hurtTilt * _hurtDirection * 0.35 * impact;
+          position.setFrom(homePosition);
         } else {
+          final recovery = ((p - 0.18) / 0.82).clamp(0.0, 1.0);
+          final recoil = 1.0 - _easeOutCubic(recovery);
+          final heavyFactor = _hurtHeavy ? 1.42 : 1.0;
+          final dist = motion.hurtDistance *
+              motion.hurtKnockbackMultiplier * heavyFactor;
+          final stagger = _hurtHeavy
+              ? math.sin(_animElapsed * 36) * 3.5 * recoil
+              : math.sin(_animElapsed * 24) * 1.2 * recoil;
+          final lift = math.sin(recovery * math.pi) *
+              motion.hurtLiftPx * (_hurtHeavy ? 1.25 : 1.0);
+          position.setFrom(
+            homePosition + Vector2(_hurtDirection * dist * recoil + stagger, 0),
+          );
+          _hoverOffset = idleHoverOffset - lift;
+          _poseScaleX = 1.0 - (_hurtHeavy ? 0.13 : 0.075) * recoil;
+          _poseScaleY = 1.0 + (_hurtHeavy ? 0.12 : 0.055) * recoil;
+          _poseRotate = motion.hurtTilt * _hurtDirection * recoil;
+        }
+        if (_animElapsed >= total) {
           position.setFrom(homePosition);
           _completeAnim();
         }
@@ -436,12 +501,14 @@ class MonsterActor extends PositionComponent {
 
   Future<void> playAttackLunge(
     Vector2 targetPosition, {
+    bool isHeavy = false,
     VoidCallback? onImpact,
   }) {
     if (isDefeated) {
       onImpact?.call();
       return Future<void>.value();
     }
+    _attackHeavy = isHeavy;
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
@@ -457,21 +524,32 @@ class MonsterActor extends PositionComponent {
   Future<void> playCast({Color glowColor = const Color(0xFFFFD54F)}) =>
       _playCastAs(_AnimKind.cast, glowColor);
 
-  Future<void> playAoeCast({Color glowColor = const Color(0xFFFFD54F)}) =>
-      _playCastAs(_AnimKind.aoeCast, glowColor);
+  Future<void> playAoeCast({
+    Color glowColor = const Color(0xFFFFD54F),
+    VoidCallback? onImpact,
+  }) => _playCastAs(_AnimKind.aoeCast, glowColor, onImpact: onImpact);
 
-  Future<void> _playCastAs(_AnimKind kind, Color glowColor) {
+  Future<void> _playCastAs(
+    _AnimKind kind,
+    Color glowColor, {
+    VoidCallback? onImpact,
+  }) {
     _castColor = glowColor;
     _castGlow = 1.0;
-    return _startAnim(kind);
+    _aoePulse = 0;
+    return _startAnim(kind, onImpact: onImpact);
   }
 
-  Future<void> playHurt({bool isHeavy = false}) {
+  Future<void> playHurt({
+    bool isHeavy = false,
+    double? sourceFacingSign,
+  }) {
     if (isDefeated || _anim == _AnimKind.ko) {
       return Future<void>.value();
     }
     _hurtHeavy = isHeavy;
-    _hurtFlash = isHeavy ? 0.18 : 0.14;
+    _hurtDirection = sourceFacingSign ?? -facingSign;
+    _hurtFlash = isHeavy ? 0.20 : 0.15;
     flashStrength = 1.0;
     return _startAnim(_AnimKind.hurt);
   }
@@ -494,6 +572,7 @@ class MonsterActor extends PositionComponent {
     flashStrength = 0;
     _hurtFlash = 0;
     _castGlow = 0;
+    _aoePulse = 0;
     _koProgress = 1;
     isDefeated = true;
     isActiveTurn = false;
@@ -527,6 +606,7 @@ class MonsterActor extends PositionComponent {
     flashStrength = 0;
     _hurtFlash = 0;
     _castGlow = 0;
+    _aoePulse = 0;
     _koProgress = 0;
     isDefeated = false;
     isStunned = false;
@@ -603,6 +683,22 @@ class MonsterActor extends PositionComponent {
           ..strokeWidth = 3.5
           ..color = const Color(0xFFFFE47A)
               .withValues(alpha: (0.65 + 0.30 * pulse) * fade),
+      );
+    }
+
+    // Expanding ground pulse marks the release of an area attack.
+    if (_aoePulse > 0) {
+      final progress = 1.0 - _aoePulse;
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: (92.0 + progress * 184.0) * actorScale,
+          height: (20.0 + progress * 48.0) * actorScale,
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (5.0 - progress * 2.5) * actorScale
+          ..color = _castColor.withValues(alpha: _aoePulse * 0.72 * fade),
       );
     }
 
