@@ -31,6 +31,9 @@ final class AIController implements ActionController {
       }
       for (final ids in engine.getValidTargets(i)) {
         var score = _score(engine, move, ids);
+        if (i == BattleEngine.specialSkillIndex) {
+          score += 20;
+        }
         score *= 0.9 + random.nextDouble() * 0.2;
         if (score > bestScore) {
           bestScore = score;
