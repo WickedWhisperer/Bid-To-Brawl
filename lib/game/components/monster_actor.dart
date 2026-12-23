@@ -407,8 +407,8 @@ class MonsterActor extends PositionComponent {
           _poseScaleY = 1.0 + release * motion.castStretchY * 1.35;
           _poseScaleX = 1.0 - release * motion.castSquashX * 1.25;
           _poseRotate = facingSign * release * motion.attackTilt * 0.45;
-        } else if (p < 0.84) {
-          // The release lands as a visible pulse, not just a longer idle lift.
+        } else if (p < math.min(impactAt + 0.10, 0.94)) {
+          // Hold the release long enough for the pulse and target reactions to read.
           if (!_impactFired) {
             _impactFired = true;
             _aoePulse = 1.0;
@@ -416,13 +416,14 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          final settle = ((p - impactAt) / (0.84 - impactAt)).clamp(0.0, 1.0);
+          final impactEnd = math.min(impactAt + 0.10, 0.94);
+          final settle = ((p - impactAt) / (impactEnd - impactAt))
+              .clamp(0.0, 1.0);
           _hoverOffset = idleHoverOffset - lift * (1.0 - settle);
           _poseScaleX = 1.0 + motion.impactStretchX * (1.0 - settle);
           _poseScaleY = 1.0 - motion.impactSquashY * (1.0 - settle);
           _poseRotate = motion.impactTilt * facingSign * (1.0 - settle);
         } else {
-          position.setFrom(homePosition);
           if (!_impactFired) {
             _impactFired = true;
             _aoePulse = 1.0;
@@ -430,7 +431,18 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          _completeAnim();
+          final recovery = ((p - math.min(impactAt + 0.10, 0.94)) /
+                  (1.0 - math.min(impactAt + 0.10, 0.94)))
+              .clamp(0.0, 1.0);
+          final settle = 1.0 - _easeOutCubic(recovery);
+          _hoverOffset = idleHoverOffset - lift * 0.18 * settle;
+          _poseScaleX = 1.0 + motion.impactStretchX * 0.18 * settle;
+          _poseScaleY = 1.0 - motion.impactSquashY * 0.18 * settle;
+          _poseRotate = motion.impactTilt * facingSign * 0.18 * settle;
+          if (p >= 1.0) {
+            position.setFrom(homePosition);
+            _completeAnim();
+          }
         }
 
       case _AnimKind.hurt:
