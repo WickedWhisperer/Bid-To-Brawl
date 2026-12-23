@@ -496,6 +496,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   ) async {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
+    final isHeavyAttack = _heavyAttackMoveIds.contains(move.moveId);
     final subtitle = damages.map((d) => d.targetId).toSet().length > 1
         ? 'AOE'
         : move.element.label.toUpperCase();
@@ -505,13 +506,17 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       if (damages.map((d) => d.targetId).toSet().length == 1) {
         final target = _actors[damages.first.targetId];
         _safePlaySfx(_attackWhooshFor(move.moveId));
-        await actor.playAttackLunge(
+        final attack = isHeavyAttack
+            ? actor.playHeavyAttackLunge
+            : actor.playAttackLunge;
+        await attack(
           target?.position.clone() ?? actor.position,
           onImpact: () {
             for (final d in damages) {
               _spawnDamage(
                 d,
                 move.element,
+                isHeavyAttack: isHeavyAttack,
                 willBeKnockedOut: group.whereType<UnitKO>().any(
                   (ko) => ko.unitId == d.targetId,
                 ),
@@ -521,7 +526,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         );
       } else {
         _safePlaySfx(SfxId.aoeWhoosh);
-        unawaited(actor.playCast(glowColor: Color(move.element.colorHex)));
+        unawaited(actor.playAoeCast(glowColor: Color(move.element.colorHex)));
         for (var i = 0; i < damages.length; i++) {
           final d = damages[i];
           unawaited(
@@ -624,6 +629,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     ElementType element, {
     bool playImpactSound = true,
     bool playHurtSound = true,
+    bool isHeavyAttack = false,
     bool willBeKnockedOut = false,
   }) {
     final actor = _actors[d.targetId];
@@ -635,7 +641,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
         element,
         actor.centerAnchor,
         animSpeed: _animSpeed,
-        isHeavy: d.isWeak,
+        isHeavy: d.isWeak || isHeavyAttack,
       ),
     );
     final style = d.absorbed > 0 && d.hpDamage == 0
@@ -659,7 +665,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       if (playHurtSound) {
         _safePlaySfx(SfxId.monsterHurt);
       }
-      unawaited(actor.playHurt(isHeavy: d.isWeak));
+      unawaited(actor.playHurt(isHeavy: d.isWeak || isHeavyAttack));
     }
     if (d.isWeak || d.rawDamage >= 120) {
       triggerScreenShake();
