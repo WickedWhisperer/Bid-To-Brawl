@@ -19,8 +19,11 @@ class MonsterMotionProfile {
     required this.reachFactor, required this.attackSquashY,
     required this.attackStretchX, required this.attackTilt,
     required this.impactStretchX, required this.impactSquashY,
-    required this.impactTilt, required this.hurtDuration,
-    required this.hurtDistance, required this.hurtTilt,
+    required this.impactTilt, required this.aoeWindUpRatio,
+    required this.aoeImpactRatio, required this.aoeLiftMultiplier,
+    required this.hurtDuration, required this.hurtDistance,
+    required this.hurtTilt, required this.hurtImpactSquash,
+    required this.hurtKnockbackMultiplier, required this.hurtLiftPx,
     required this.victoryHopPx, required this.victoryStretchY,
     required this.victorySquashX,
   });
@@ -31,7 +34,9 @@ class MonsterMotionProfile {
   final double windUpSec, lungeSec, windUpDistance, lungeArcPx, reachFactor;
   final double attackSquashY, attackStretchX, attackTilt;
   final double impactStretchX, impactSquashY, impactTilt;
+  final double aoeWindUpRatio, aoeImpactRatio, aoeLiftMultiplier;
   final double hurtDuration, hurtDistance, hurtTilt;
+  final double hurtImpactSquash, hurtKnockbackMultiplier, hurtLiftPx;
   final double victoryHopPx, victoryStretchY, victorySquashX;
 
   static const lizard = MonsterMotionProfile(
@@ -44,7 +49,9 @@ class MonsterMotionProfile {
     lungeArcPx: 16, reachFactor: 1.04,
     attackSquashY: .18, attackStretchX: .16, attackTilt: .16,
     impactStretchX: .12, impactSquashY: .08, impactTilt: .10,
-    hurtDuration: .35, hurtDistance: 20, hurtTilt: .16,
+    aoeWindUpRatio: .22, aoeImpactRatio: .76, aoeLiftMultiplier: 1.15,
+    hurtDuration: .38, hurtDistance: 22, hurtTilt: .16,
+    hurtImpactSquash: .10, hurtKnockbackMultiplier: 1.0, hurtLiftPx: 5,
     victoryHopPx: 21, victoryStretchY: .13, victorySquashX: .06,
   );
 
@@ -58,7 +65,9 @@ class MonsterMotionProfile {
     lungeArcPx: 5, reachFactor: .90,
     attackSquashY: .24, attackStretchX: .20, attackTilt: .10,
     impactStretchX: .15, impactSquashY: .10, impactTilt: .08,
-    hurtDuration: .44, hurtDistance: 15, hurtTilt: .09,
+    aoeWindUpRatio: .30, aoeImpactRatio: .80, aoeLiftMultiplier: .82,
+    hurtDuration: .48, hurtDistance: 16, hurtTilt: .09,
+    hurtImpactSquash: .15, hurtKnockbackMultiplier: .72, hurtLiftPx: 2,
     victoryHopPx: 14, victoryStretchY: .09, victorySquashX: .04,
   );
 
@@ -72,7 +81,9 @@ class MonsterMotionProfile {
     lungeArcPx: 26, reachFactor: 1.06,
     attackSquashY: .14, attackStretchX: .13, attackTilt: .16,
     impactStretchX: .10, impactSquashY: .06, impactTilt: .11,
-    hurtDuration: .34, hurtDistance: 20, hurtTilt: .16,
+    aoeWindUpRatio: .18, aoeImpactRatio: .72, aoeLiftMultiplier: 1.48,
+    hurtDuration: .36, hurtDistance: 24, hurtTilt: .18,
+    hurtImpactSquash: .08, hurtKnockbackMultiplier: 1.24, hurtLiftPx: 10,
     victoryHopPx: 24, victoryStretchY: .14, victorySquashX: .06,
   );
 
