@@ -71,12 +71,14 @@ class BattleHudOverlay extends StatelessWidget {
             if (banner != null) _skillBanner(banner),
             if (targetingIndex != null) _targetingBanner(),
             _skillDock(
-          unit,
-          moves,
-          unit == null ? null : gameData.getSpecialMoveForMonster(unit.monsterDef),
-          canAct,
-          constraints,
-        ),
+              unit,
+              moves,
+              unit == null
+                  ? null
+                  : gameData.getSpecialMoveForMonster(unit.monsterDef),
+              canAct,
+              constraints,
+            ),
           ],
         );
       },
