@@ -8,13 +8,13 @@ abstract final class CombatLayout {
   static const List<(double x, double y, double scale)> playerSlots = [
     (265, 450, 0.86), // Back-top (smaller, further back)
     (365, 520, 0.96), // Mid-front (hero focus)
-    (225, 585, 1.04), // Front-bottom (largest, closest)
+    (270, 548, 1.04), // Front-bottom (largest, closest)
   ];
 
   static const List<(double x, double y, double scale)> enemySlots = [
     (1015, 450, 0.86), // Back-top
     (915, 520, 0.96), // Mid-front
-    (1055, 585, 1.04), // Front-bottom
+    (1010, 548, 1.04), // Front-bottom
   ];
 
   // Soft ground contact shadow anchored directly at feet (y = 0 local)
