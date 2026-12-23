@@ -77,7 +77,7 @@ class CombatAttackEffect extends PositionComponent {
   double get _speed => animSpeed.clamp(.5, 4).toDouble();
   double get _duration => switch (kind) {
     _CombatEffectKind.slash => isHeavy ? .34 : .27,
-    _CombatEffectKind.charge => _released ? .34 : 1.35,
+    _CombatEffectKind.charge => _released ? .34 : 1.8,
     _CombatEffectKind.aoeImpact => isHeavy ? .58 : .46,
   };
 
@@ -85,7 +85,6 @@ class CombatAttackEffect extends PositionComponent {
   void update(double dt) {
     super.update(dt);
     _elapsed += dt * _speed;
-    if (kind == _CombatEffectKind.charge && !_released) return;
     if (_elapsed >= _duration) removeFromParent();
   }
 
@@ -159,7 +158,7 @@ class CombatAttackEffect extends PositionComponent {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = width
-        ..color = Color.lerp(Colors.white, elementColor, .62)!
+        ..color = Color.lerp(const Color(0xffffffff), elementColor, .62)!
             .withValues(alpha: fade),
     );
     final tip = Offset(
