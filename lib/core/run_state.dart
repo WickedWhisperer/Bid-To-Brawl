@@ -1,5 +1,4 @@
 import 'package:bid_to_brawl/data/models/item_def.dart';
-import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:flutter/foundation.dart';
 
 enum RunMode { ladder, localPvp }
