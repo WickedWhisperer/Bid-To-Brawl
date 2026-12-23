@@ -23,6 +23,8 @@ enum SfxId {
   hitNormal,
   hitWeak,
   hitResist,
+  fireImpact,
+  waterImpact,
   aoeWhoosh,
   recharge,
   statusStun,
@@ -37,13 +39,53 @@ extension on MusicTrack {
 }
 
 extension on SfxId {
-  String get path => switch (this) {
-    SfxId.attackWhoosh || SfxId.aoeWhoosh => 'sfx/aoe_whoosh',
-    SfxId.statusEmpower => 'sfx/status_shield',
-    _ => 'sfx/${name.replaceAllMapped(
-        RegExp('[A-Z]'),
-        (match) => '_${match[0]!.toLowerCase()}',
-      )}',
+  List<String> get paths => switch (this) {
+    SfxId.uiHover => ['sfx/ui_hover.mp3'],
+    SfxId.uiClick => ['sfx/ui_click.mp3'],
+    SfxId.uiLocked => ['sfx/ui_locked.mp3'],
+    SfxId.bidPlace => ['sfx/bid_place.mp3'],
+    SfxId.bidPass => ['sfx/bid_pass.mp3'],
+    SfxId.gavelSlam => ['sfx/gavel_slam.mp3'],
+    SfxId.attackWhoosh => [
+      'sfx/attack_01.ogg',
+      'sfx/attack_02.ogg',
+      'sfx/attack_03.ogg',
+    ],
+    SfxId.turnPing => ['sfx/turn_ping.mp3'],
+    SfxId.hitNormal => [
+      'sfx/impactPunch_medium_000.ogg',
+      'sfx/impactPunch_medium_003.ogg',
+    ],
+    SfxId.hitWeak => [
+      'sfx/impactPunch_heavy_001.ogg',
+      'sfx/impactPunch_heavy_003.ogg',
+    ],
+    SfxId.hitResist => [
+      'sfx/impactPlate_heavy_000.ogg',
+      'sfx/impactMetal_heavy_000.ogg',
+    ],
+    SfxId.fireImpact => [
+      'sfx/Fire Spell Impact 1.wav',
+      'sfx/Fire Spell Impact 2.wav',
+      'sfx/Fire Spell Impact 3.wav',
+      'sfx/Fire Spell Impact 4.wav',
+      'sfx/Fire Spell Impact 5.wav',
+    ],
+    SfxId.waterImpact => [
+      'sfx/Water Spell Impact 1.wav',
+      'sfx/Water Spell Impact 2.wav',
+      'sfx/Water Spell Impact 3.wav',
+      'sfx/Water Spell Impact 4.wav',
+      'sfx/Water Spell Impact 5.wav',
+    ],
+    SfxId.aoeWhoosh => ['sfx/aoe_whoosh.mp3'],
+    SfxId.recharge => ['sfx/recharge.mp3'],
+    SfxId.statusStun => ['sfx/status_stun.mp3'],
+    SfxId.statusBurn => ['sfx/status_burn.mp3'],
+    SfxId.statusShield => ['sfx/status_shield.mp3'],
+    // No distinct empowerment cue was included; do not reuse the shield sound.
+    SfxId.statusEmpower => const [],
+    SfxId.monsterKo => ['sfx/die_01.ogg', 'sfx/die_02.ogg'],
   };
 }
 
@@ -57,7 +99,7 @@ class AudioService with WidgetsBindingObserver {
   static const _duckFactor = 0.63;
   final Map<String, String> _audioAssets = {};
   final Map<SfxId, List<AudioPlayer>> _players = {};
-  final Map<SfxId, String> _sfxPaths = {};
+  final Map<SfxId, List<String>> _sfxPaths = {};
   final Map<SfxId, int> _playerIndex = {};
   final _random = Random();
   SettingsStore? _settings;
@@ -89,14 +131,14 @@ class AudioService with WidgetsBindingObserver {
     const sfxIds = SfxId.values;
     for (var i = 0; i < sfxIds.length; i++) {
       final id = sfxIds[i];
-      final path = _resolve('${id.path}.mp3') ?? _resolve('${id.path}.wav');
-      if (path != null) {
-        _sfxPaths[id] = path;
+      final paths = id.paths.map(_resolve).whereType<String>().toList();
+      if (paths.isNotEmpty) {
+        _sfxPaths[id] = paths;
         final players = <AudioPlayer>[];
         for (var slot = 0; slot < 3; slot++) {
           final player = AudioPlayer()..audioCache = FlameAudio.audioCache;
           try {
-            await player.setSource(AssetSource(path));
+            await player.setSource(AssetSource(paths.first));
             players.add(player);
           } on Object catch (_) {
             await player.dispose();
@@ -184,8 +226,9 @@ class AudioService with WidgetsBindingObserver {
       await player.setPlaybackRate(
         randomizePitch ? 0.94 + _random.nextDouble() * 0.12 : 1,
       );
-      final path = _sfxPaths[id];
-      if (path == null) return;
+      final paths = _sfxPaths[id];
+      if (paths == null || paths.isEmpty) return;
+      final path = paths[_random.nextInt(paths.length)];
       await player.play(
         AssetSource(path),
         volume: _settings?.sfxVol ?? 0.85,
