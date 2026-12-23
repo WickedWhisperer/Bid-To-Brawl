@@ -216,7 +216,6 @@ class MonsterActor extends PositionComponent {
     }
   }
 
-  double _easeInCubic(double t) => t * t * t;
   double _easeOutCubic(double t) {
     final u = 1.0 - t;
     return 1.0 - u * u * u;
