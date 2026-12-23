@@ -6,6 +6,7 @@ import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
 import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
+
 /// A small tactical controller suitable for both the rival and Broker AI.
 final class AIController implements ActionController {
   AIController({Random? random}) : random = random ?? Random();
