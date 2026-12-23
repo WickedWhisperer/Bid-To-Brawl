@@ -270,7 +270,7 @@ class MonsterActor extends PositionComponent {
     }
 
     if (_castGlow > 0) {
-      _castGlow = math.max(0.0, _castGlow - d / 0.56);
+      _castGlow = math.max(0.0, _castGlow - d / _motion.castDurationSec);
     }
 
     // Each creature has its own idle rhythm even though the source art is
@@ -366,15 +366,15 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.cast:
-        const total = CombatTiming.castSec;
+        final total = motion.castDurationSec;
         if (_animElapsed < total) {
           final p = (_animElapsed / total).clamp(0.0, 1.0);
           final arc = math.sin(p * math.pi);
           // Set from the idle baseline; accumulating this each frame made
           // the caster drift progressively farther off its ground anchor.
-          _hoverOffset = idleHoverOffset - arc * 14.0;
-          _poseScaleY = 1.0 + arc * 0.08;
-          _poseScaleX = 1.0 - arc * 0.05;
+          _hoverOffset = idleHoverOffset - arc * motion.castLiftPx;
+          _poseScaleY = 1.0 + arc * motion.castStretchY;
+          _poseScaleX = 1.0 - arc * motion.castSquashX;
         } else {
           _completeAnim();
         }
@@ -439,7 +439,7 @@ class MonsterActor extends PositionComponent {
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
-    final reach = math.max(0.0, len - 72) * _motion.reachFactor;
+    final reach = len > 72 ? (len - 72) * _motion.reachFactor : 0.0;
     if (len > 72) {
       _animTarget = _animStart + delta.normalized() * reach;
     } else {
