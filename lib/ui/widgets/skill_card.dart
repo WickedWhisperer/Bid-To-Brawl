@@ -13,6 +13,7 @@ class SkillCard extends StatefulWidget {
     required this.currentStamina,
     required this.cooldownRemaining,
     this.isSelected = false,
+    this.isSpecial = false,
     this.isDisabled = false,
     this.onTap,
     this.onDisabledTap,
@@ -25,6 +26,7 @@ class SkillCard extends StatefulWidget {
   final int currentStamina;
   final int cooldownRemaining;
   final bool isSelected;
+  final bool isSpecial;
   final bool isDisabled;
   final VoidCallback? onTap;
   final VoidCallback? onDisabledTap;
@@ -54,11 +56,13 @@ class _SkillCardState extends State<SkillCard> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _elementGradient(widget.move.element);
+    final colors = widget.isSpecial
+        ? const [Color(0xFF9C55D6), Color(0xFF40205F)]
+        : _elementGradient(widget.move.element);
     final cardHeight = widget.minHeight.clamp(52.0, 120.0);
     final compact = cardHeight <= 66;
     final borderWidth = compact ? 2.4 : 3.0;
-    final borderColor = widget.isSelected
+    final borderColor = widget.isSelected || widget.isSpecial
         ? AppPalette.goldBright
         : AppPalette.ink;
     final rimColor = widget.isSelected
@@ -173,7 +177,7 @@ class _SkillCardState extends State<SkillCard> {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: OutlinedText(
-                                  text: widget.move.name,
+                                  text: widget.isSpecial ? '\u2605 ${widget.move.name}' : widget.move.name,
                                   fontSize: compact ? 10.5 : 14,
                                   strokeWidth: 2.4,
                                   maxLines: 1,
@@ -233,7 +237,7 @@ class _SkillCardState extends State<SkillCard> {
     if (_lowStamina) {
       return 'LOW STAM';
     }
-    return 'LOCKED';
+    return widget.isSpecial ? 'RARE' : 'LOCKED';
   }
 
   Widget _staminaChip(bool compact) => Container(
