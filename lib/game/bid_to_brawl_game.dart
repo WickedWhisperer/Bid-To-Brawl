@@ -497,13 +497,15 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
     final isHeavyAttack = _heavyAttackMoveIds.contains(move.moveId);
-    final subtitle = damages.map((d) => d.targetId).toSet().length > 1
+    final isAoeAttack = _aoeAttackMoveIds.contains(move.moveId) ||
+        damages.map((d) => d.targetId).toSet().length > 1;
+    final subtitle = isAoeAttack
         ? 'AOE'
         : move.element.label.toUpperCase();
     onSkillBannerChanged?.call(move.moveName, move.element, subtitle);
     final actor = _actors[move.actorId];
     if (damages.isNotEmpty && actor != null) {
-      if (damages.map((d) => d.targetId).toSet().length == 1) {
+      if (!isAoeAttack) {
         final target = _actors[damages.first.targetId];
         unawaited(audioService?.playMonsterAttack(
           actor.monsterId,
@@ -616,6 +618,16 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
       onSkillBannerChanged?.call(null, null, null);
     }
   }
+
+  static const Set<String> _aoeAttackMoveIds = {
+    'cinder_wave',
+    'riptide_sweep',
+    'bramble_barrage',
+    'radiant_gust',
+    'dread_mist',
+    'flare_volley',
+    'cataclysm_wave',
+  };
 
   static const Set<String> _heavyAttackMoveIds = {
     'magma_rend',
