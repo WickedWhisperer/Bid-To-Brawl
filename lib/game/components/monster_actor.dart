@@ -113,6 +113,8 @@ class MonsterActor extends PositionComponent {
   bool _impactFired = false;
   bool _attackHeavy = false;
   bool _hurtHeavy = false;
+  int _hurtCombo = 0;
+  double _hurtStrength = 1;
   double _hurtDirection = 0;
   VoidCallback? _onImpact;
   Completer<void>? _animCompleter;
@@ -242,6 +244,10 @@ class MonsterActor extends PositionComponent {
   }
 
   Future<void> _startAnim(_AnimKind kind, {VoidCallback? onImpact}) {
+    if (kind != _AnimKind.hurt) {
+      _hurtCombo = 0;
+      _hurtStrength = 1;
+    }
     _completeAnim();
     position.setFrom(homePosition);
     _poseScaleX = 1;
@@ -446,8 +452,8 @@ class MonsterActor extends PositionComponent {
         if (p < 0.18) {
           // A sharp contact squash makes the hit readable before recoil.
           final impact = _easeOutCubic(p / 0.18);
-          _poseScaleX = 1.0 + motion.hurtImpactSquash * impact;
-          _poseScaleY = 1.0 - motion.hurtImpactSquash * 0.82 * impact;
+          _poseScaleX = 1.0 + motion.hurtImpactSquash * _hurtStrength * impact;
+          _poseScaleY = 1.0 - motion.hurtImpactSquash * 0.82 * _hurtStrength * impact;
           _poseRotate = motion.hurtTilt * _hurtDirection * 0.35 * impact;
           position.setFrom(homePosition);
         } else {
@@ -455,18 +461,18 @@ class MonsterActor extends PositionComponent {
           final recoil = 1.0 - _easeOutCubic(recovery);
           final heavyFactor = _hurtHeavy ? 1.42 : 1.0;
           final dist = motion.hurtDistance *
-              motion.hurtKnockbackMultiplier * heavyFactor;
+              motion.hurtKnockbackMultiplier * heavyFactor * _hurtStrength;
           final stagger = _hurtHeavy
-              ? math.sin(_animElapsed * 36) * 3.5 * recoil
-              : math.sin(_animElapsed * 24) * 1.2 * recoil;
+              ? math.sin(_animElapsed * 36) * 3.5 * recoil * _hurtStrength
+              : math.sin(_animElapsed * 24) * 1.2 * recoil * _hurtStrength;
           final lift = math.sin(recovery * math.pi) *
-              motion.hurtLiftPx * (_hurtHeavy ? 1.25 : 1.0);
+              motion.hurtLiftPx * (_hurtHeavy ? 1.25 : 1.0) * _hurtStrength;
           position.setFrom(
             homePosition + Vector2(_hurtDirection * dist * recoil + stagger, 0),
           );
           _hoverOffset = idleHoverOffset - lift;
-          _poseScaleX = 1.0 - (_hurtHeavy ? 0.13 : 0.075) * recoil;
-          _poseScaleY = 1.0 + (_hurtHeavy ? 0.12 : 0.055) * recoil;
+          _poseScaleX = 1.0 - (_hurtHeavy ? 0.13 : 0.075) * recoil * _hurtStrength;
+          _poseScaleY = 1.0 + (_hurtHeavy ? 0.12 : 0.055) * recoil * _hurtStrength;
           _poseRotate = motion.hurtTilt * _hurtDirection * recoil;
         }
         if (_animElapsed >= total) {
@@ -554,6 +560,8 @@ class MonsterActor extends PositionComponent {
     if (isDefeated || _anim == _AnimKind.ko) {
       return Future<void>.value();
     }
+    _hurtCombo = _anim == _AnimKind.hurt ? _hurtCombo + 1 : 1;
+    _hurtStrength = comboHurtStrength(_hurtCombo);
     _hurtHeavy = isHeavy;
     _hurtDirection = sourceFacingSign ?? -facingSign;
     _hurtFlash = isHeavy ? 0.20 : 0.15;
