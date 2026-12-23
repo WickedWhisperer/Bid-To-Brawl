@@ -19,7 +19,8 @@
     "isBoss": false,
     "permanentStunImmune": false,
     "isPlayable": true,
-    "spritePath": "assets/images/monsters/pyroclaw.png"
+    "spritePath": "assets/images/monsters/pyroclaw.png",
+    "specialMoveId": "caldera_rupture"
   },
   {
     "id": "tideguard",
@@ -41,7 +42,8 @@
     "isBoss": false,
     "permanentStunImmune": false,
     "isPlayable": true,
-    "spritePath": "assets/images/monsters/tideguard.png"
+    "spritePath": "assets/images/monsters/tideguard.png",
+    "specialMoveId": "abyssal_tempest"
   },
   {
     "id": "briarhide",
@@ -63,7 +65,8 @@
     "isBoss": false,
     "permanentStunImmune": false,
     "isPlayable": true,
-    "spritePath": "assets/images/monsters/briarhide.png"
+    "spritePath": "assets/images/monsters/briarhide.png",
+    "specialMoveId": "verdant_cataclysm"
   },
   {
     "id": "luxwing",
@@ -85,7 +88,8 @@
     "isBoss": false,
     "permanentStunImmune": false,
     "isPlayable": true,
-    "spritePath": "assets/images/monsters/luxwing.png"
+    "spritePath": "assets/images/monsters/luxwing.png",
+    "specialMoveId": "solar_supernova"
   },
   {
     "id": "vexshade",
@@ -107,7 +111,8 @@
     "isBoss": false,
     "permanentStunImmune": false,
     "isPlayable": true,
-    "spritePath": "assets/images/monsters/vexshade.png"
+    "spritePath": "assets/images/monsters/vexshade.png",
+    "specialMoveId": "eclipse_devour"
   },
   {
     "id": "cinderdart",
@@ -129,7 +134,8 @@
     "isBoss": false,
     "permanentStunImmune": false,
     "isPlayable": true,
-    "spritePath": "assets/images/monsters/cinderdart.png"
+    "spritePath": "assets/images/monsters/cinderdart.png",
+    "specialMoveId": "dragonflare_nova"
   },
   {
     "id": "dreadmonarch",
@@ -151,6 +157,7 @@
     "isBoss": true,
     "permanentStunImmune": true,
     "isPlayable": false,
-    "spritePath": "assets/images/monsters/dreadmonarch.png"
+    "spritePath": "assets/images/monsters/dreadmonarch.png",
+    "specialMoveId": "eternal_ruin"
   }
 ]
