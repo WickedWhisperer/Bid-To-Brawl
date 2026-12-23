@@ -9,7 +9,6 @@ import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
 import 'package:bid_to_brawl/core/theme.dart';
-import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:bid_to_brawl/ui/overlays/auction_guide_dialogue.dart';
