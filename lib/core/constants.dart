@@ -50,7 +50,7 @@ abstract final class CombatTiming {
 
   // AoE / Status / KO / End screens
   static const double castSec = 0.56;
-  static const double koCollapseSec = 0.92;
+  static const double koCollapseSec = 1.32;
   static const double popupLifeSec = 1.05;
 }
 
