@@ -3,18 +3,19 @@ import 'package:bid_to_brawl/core/palette.dart';
 abstract final class CombatLayout {
   // Reference virtual canvas (Flame Camera FixedResolutionViewport)
 
-  // Feet anchor positions (Anchor.bottomCenter - sprite feet touch exact y!)
-  // Staggered classic 3v3 diagonal depth so no monster covers another:
+  // Three-point triangle: two rear flankers and one larger foreground fighter.
+  // The wide horizontal gaps keep the foreground sprite from hiding either rear
+  // monster while preserving clear near/far scale and foot-grounded anchors.
   static const List<(double x, double y, double scale)> playerSlots = [
-    (265, 450, 0.86), // Back-top (smaller, further back)
-    (365, 520, 0.96), // Mid-front (hero focus)
-    (270, 548, 1.04), // Front-bottom (largest, closest)
+    (150, 470, 0.88), // Rear-left
+    (520, 470, 0.90), // Rear-right
+    (340, 548, 1.04), // Foreground-center
   ];
 
   static const List<(double x, double y, double scale)> enemySlots = [
-    (1015, 450, 0.86), // Back-top
-    (915, 520, 0.96), // Mid-front
-    (1010, 548, 1.04), // Front-bottom
+    (1130, 470, 0.88), // Rear-right
+    (760, 470, 0.90), // Rear-left
+    (940, 548, 1.04), // Foreground-center
   ];
 
   // Soft ground contact shadow anchored directly at feet (y = 0 local)

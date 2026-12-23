@@ -32,10 +32,17 @@ void main() {
     expect(boss.scale, greaterThan(1));
   });
 
-  test('regular formations use depth-based scale tokens', () {
-    final back = BattleFormation.slotFor(
+  test('regular formation uses a visible triangle with a larger foreground fighter', () {
+    final rearLeft = BattleFormation.slotFor(
       team: 0,
       index: 0,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+    final rearRight = BattleFormation.slotFor(
+      team: 0,
+      index: 1,
       count: 3,
       hasBoss: false,
       isBoss: false,
@@ -48,8 +55,12 @@ void main() {
       isBoss: false,
     );
 
-    expect(front.scale, greaterThan(back.scale));
-    expect(back.position.x, lessThan(640));
+    expect(front.scale, greaterThan(rearLeft.scale));
+    expect(front.scale, greaterThan(rearRight.scale));
+    expect((front.position.x - rearLeft.position.x).abs(), greaterThanOrEqualTo(180));
+    expect((front.position.x - rearRight.position.x).abs(), greaterThanOrEqualTo(180));
+    expect(rearLeft.position.x, lessThan(640));
+    expect(rearRight.position.x, lessThan(640));
   });
 
   test('formation follows the background cover transform on 16:9', () {
@@ -135,6 +146,29 @@ void main() {
     expect(enemyFront.position.y, lessThanOrEqualTo(550));
     expect(playerFront.position.x, greaterThan(250));
     expect(enemyFront.position.x, lessThan(1030));
+
+    final playerRearRight = BattleFormation.slotFor(
+      team: 0,
+      index: 1,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+    final enemyRearLeft = BattleFormation.slotFor(
+      team: 1,
+      index: 1,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+    expect(
+      (playerFront.position.x - playerRearRight.position.x).abs(),
+      greaterThanOrEqualTo(180),
+    );
+    expect(
+      (enemyFront.position.x - enemyRearLeft.position.x).abs(),
+      greaterThanOrEqualTo(180),
+    );
   });
 
 }
