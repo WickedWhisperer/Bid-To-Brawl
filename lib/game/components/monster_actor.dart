@@ -453,7 +453,8 @@ class MonsterActor extends PositionComponent {
           // A sharp contact squash makes the hit readable before recoil.
           final impact = _easeOutCubic(p / 0.18);
           _poseScaleX = 1.0 + motion.hurtImpactSquash * _hurtStrength * impact;
-          _poseScaleY = 1.0 - motion.hurtImpactSquash * 0.82 * _hurtStrength * impact;
+          _poseScaleY =
+              1.0 - motion.hurtImpactSquash * 0.82 * _hurtStrength * impact;
           _poseRotate = motion.hurtTilt * _hurtDirection * 0.35 * impact;
           position.setFrom(homePosition);
         } else {
@@ -471,8 +472,10 @@ class MonsterActor extends PositionComponent {
             homePosition + Vector2(_hurtDirection * dist * recoil + stagger, 0),
           );
           _hoverOffset = idleHoverOffset - lift;
-          _poseScaleX = 1.0 - (_hurtHeavy ? 0.13 : 0.075) * recoil * _hurtStrength;
-          _poseScaleY = 1.0 + (_hurtHeavy ? 0.12 : 0.055) * recoil * _hurtStrength;
+          _poseScaleX =
+              1.0 - (_hurtHeavy ? 0.13 : 0.075) * recoil * _hurtStrength;
+          _poseScaleY =
+              1.0 + (_hurtHeavy ? 0.12 : 0.055) * recoil * _hurtStrength;
           _poseRotate = motion.hurtTilt * _hurtDirection * recoil;
         }
         if (_animElapsed >= total) {
