@@ -195,9 +195,6 @@ class BattleHudOverlay extends StatelessWidget {
   Widget _turnIndicator(BattleUnit? unit) {
     final isPlayerOne = unit?.team != 1;
     final playerLabel = isPlayerOne ? 'PLAYER 1' : 'PLAYER 2';
-    final color = isPlayerOne
-        ? AppPalette.ctaBlueBot
-        : AppPalette.ctaRedBot;
     return Semantics(
       label: '$playerLabel turn',
       liveRegion: true,
