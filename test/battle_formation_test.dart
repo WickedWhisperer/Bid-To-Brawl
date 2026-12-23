@@ -115,4 +115,26 @@ void main() {
     expect(canyon.y, 470);
     expect(sanctum.y, 478);
   });
+  test('front-row monsters stay above the lower action dock', () {
+    final playerFront = BattleFormation.slotFor(
+      team: 0,
+      index: 2,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+    final enemyFront = BattleFormation.slotFor(
+      team: 1,
+      index: 2,
+      count: 3,
+      hasBoss: false,
+      isBoss: false,
+    );
+
+    expect(playerFront.position.y, lessThanOrEqualTo(550));
+    expect(enemyFront.position.y, lessThanOrEqualTo(550));
+    expect(playerFront.position.x, greaterThan(250));
+    expect(enemyFront.position.x, lessThan(1030));
+  });
+
 }
