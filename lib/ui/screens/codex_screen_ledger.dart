@@ -85,7 +85,7 @@ extension _CodexLedgerPresentation on _CodexScreenState {
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _ledgerSection = index),
+                      onTap: () => _selectLedgerSection(index),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 160),
                         padding: const EdgeInsets.symmetric(vertical: 11),
