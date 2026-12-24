@@ -13,6 +13,7 @@ import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 part 'ladder_screen_painters.dart';
+part 'ladder_screen_presentation.dart';
 
 const List<Offset> _baseIslandCenters = [
   Offset(0.115, 0.56), // Stage 1: Meadow
@@ -23,8 +24,6 @@ const List<Offset> _baseIslandCenters = [
 
 const Offset _baseGateCenter = Offset(0.720, 0.45);
 const List<String> _requiredKeyOrder = ['ember_key', 'tide_key', 'dawn_key'];
-
-part 'ladder_screen_presentation.dart';
 
 class LadderScreen extends StatefulWidget {
   const LadderScreen({
