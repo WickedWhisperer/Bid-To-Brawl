@@ -24,42 +24,155 @@ final class RunState extends ChangeNotifier {
 
   bool get hasAllKeys => ownedKeyIds.containsAll(requiredKeyIds);
 
-  void applyRune(ItemDef item) {
-    if (item.kind != ItemKind.rune) {
-      throw ArgumentError.value(item.kind, 'item.kind', 'Expected a rune');
+  void completeMonsterDraft({
+    required List<String> playerMonsterIds,
+    required List<String> rivalMonsterIds,
+    required int playerGold,
+    required int rivalGold,
+    required bool isLocalPvp,
+    required List<String> auctionLog,
+  }) {
+    if (playerMonsterIds.length != 3 || rivalMonsterIds.length != 3) {
+      throw ArgumentError('A monster draft must assign three monsters per team.');
     }
-    if (activeRunes.any((rune) => rune.id == item.id)) {
-      return;
-    }
-    // Active runes are passed to BattleEngine and applied there exactly once.
-    // permAtkBonus is reserved for permanent consumable bonuses such as War Banner.
-    activeRunes.add(item);
+    mode = isLocalPvp ? RunMode.localPvp : RunMode.ladder;
+    p1Gold = playerGold;
+    p2Gold = rivalGold;
+    p1TeamIds
+      ..clear()
+      ..addAll(playerMonsterIds);
+    p2TeamIds
+      ..clear()
+      ..addAll(rivalMonsterIds);
+    rivalDraftedIds
+      ..clear()
+      ..addAll(isLocalPvp ? const <String>[] : rivalMonsterIds);
+    monsterCurrentHp.clear();
+    _replaceAuctionLog(auctionLog);
     notifyListeners();
   }
 
-  void applyConsumable(ItemDef item, GameData gameData) {
-    if (item.kind != ItemKind.consumable) {
-      throw ArgumentError.value(
-        item.kind,
-        'item.kind',
-        'Expected a consumable',
-      );
+  void settleIntermission({
+    required int playerGold,
+    required Iterable<String> wonKeyIds,
+    required Iterable<String> missedKeyIds,
+    required Iterable<String> wonRuneIds,
+    required Iterable<String> wonConsumableIds,
+    required GameData gameData,
+    required List<String> auctionLog,
+  }) {
+    p1Gold = playerGold;
+    for (final id in wonKeyIds) {
+      ownedKeyIds.add(id);
+      this.missedKeyIds.remove(id);
     }
-    for (final monsterId in p1TeamIds) {
-      final monster = gameData.monstersById[monsterId];
-      if (monster == null) {
-        throw StateError('Unknown monster id: $monsterId');
+    this.missedKeyIds.addAll(missedKeyIds);
+    for (final id in wonRuneIds) {
+      _addRune(gameData.getItem(id));
+    }
+    for (final id in wonConsumableIds) {
+      _applyConsumable(gameData.getItem(id), gameData);
+    }
+    _replaceAuctionLog(auctionLog);
+    notifyListeners();
+  }
+
+  void settleKeyReauction({
+    required int playerGold,
+    required Iterable<String> wonKeyIds,
+    required Iterable<String> missedKeyIds,
+    required List<String> auctionLog,
+  }) {
+    p1Gold = playerGold;
+    for (final id in wonKeyIds) {
+      ownedKeyIds.add(id);
+      this.missedKeyIds.remove(id);
+    }
+    this.missedKeyIds.addAll(missedKeyIds);
+    _replaceAuctionLog(auctionLog);
+    notifyListeners();
+  }
+
+  void recordBattleResult({
+    required Map<String, int> currentHpByMonsterId,
+    int goldEarned = 0,
+    int? clearedStageIndex,
+    bool isBossStage = false,
+  }) {
+    if (goldEarned < 0) {
+      throw ArgumentError.value(goldEarned, 'goldEarned', 'Must not be negative');
+    }
+    monsterCurrentHp.addAll(currentHpByMonsterId);
+    p1Gold += goldEarned;
+
+    if (clearedStageIndex != null) {
+      clearedStages.add(clearedStageIndex);
+      if (isBossStage) {
+        if (hasAllKeys) stageIndex = 3;
+      } else if (stageIndex <= clearedStageIndex) {
+        stageIndex = (clearedStageIndex + 1).clamp(0, 3);
       }
-      final currentHp = monsterCurrentHp[monsterId] ?? monster.hp;
-      final restored = item.id == 'war_banner'
-          ? monster.hp
-          : (monster.hp * item.value).round();
-      monsterCurrentHp[monsterId] = (currentHp + restored).clamp(1, monster.hp);
-    }
-    if (item.id == 'war_banner') {
-      permAtkBonus += item.value;
     }
     notifyListeners();
+  }
+
+  void applyRune(ItemDef item) {
+    if (_addRune(item)) notifyListeners();
+  }
+
+  bool _addRune(ItemDef item) {
+    if (item.kind != ItemKind.rune) {
+      throw ArgumentError.value(item.kind, 'item.kind', 'Expected a rune');
+    }
+    if (activeRunes.any((rune) => rune.id == item.id)) return false;
+    activeRunes.add(item);
+    return true;
+  }
+
+  void applyConsumable(ItemDef item, GameData gameData) {
+    _applyConsumable(item, gameData);
+    notifyListeners();
+  }
+
+  void _applyConsumable(ItemDef item, GameData gameData) {
+    if (item.kind != ItemKind.consumable) {
+      throw ArgumentError.value(item.kind, 'item.kind', 'Expected a consumable');
+    }
+    if (item.effect == ConsumableEffect.none) {
+      throw ArgumentError.value(
+        item.effect,
+        'item.effect',
+        'Expected a defined consumable effect',
+      );
+    }
+
+    final squad = p1TeamIds.map((id) {
+      final monster = gameData.monstersById[id];
+      if (monster == null) throw StateError('Unknown monster id: $id');
+      return (id: id, monster: monster);
+    }).toList();
+
+    for (final member in squad) {
+      final currentHp = monsterCurrentHp[member.id] ?? member.monster.hp;
+      final restored = switch (item.effect) {
+        ConsumableEffect.none => 0,
+        ConsumableEffect.healPercent =>
+          (member.monster.hp * item.value).round(),
+        ConsumableEffect.fullHealAndAttackBoost => member.monster.hp,
+      };
+      monsterCurrentHp[member.id] =
+          (currentHp + restored).clamp(restored > 0 ? 1 : 0, member.monster.hp);
+    }
+
+    if (item.effect == ConsumableEffect.fullHealAndAttackBoost) {
+      permAtkBonus += item.value;
+    }
+  }
+
+  void _replaceAuctionLog(List<String> entries) {
+    lastAuctionLog
+      ..clear()
+      ..addAll(entries);
   }
 
   void resetForNewRun() {
@@ -81,14 +194,9 @@ final class RunState extends ChangeNotifier {
   }
 
   bool unlockBossIfReady() {
-    if (!hasAllKeys) {
-      return false;
-    }
+    if (!hasAllKeys) return false;
     stageIndex = 3;
     notifyListeners();
     return true;
   }
-
-  /// Notifies listeners after a screen settles its auction changes.
-  void notifyAuctionStateChanged() => notifyListeners();
 }

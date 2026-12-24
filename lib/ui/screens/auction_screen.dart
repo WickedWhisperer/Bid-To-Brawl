@@ -356,65 +356,50 @@ class _AuctionScreenState extends State<AuctionScreen> {
     }
     _summaryApplied = true;
     final run = widget.runState;
-    if (summary.mode == AuctionMode.monsterDraft) {
-      final p1 = summary.results
-          .where((r) => r.winnerId == 'p1')
-          .map((r) => r.lot.id)
-          .toList();
-      final p2 = summary.results
-          .where((r) => r.winnerId == 'p2')
-          .map((r) => r.lot.id)
-          .toList();
-      run.p1TeamIds
-        ..clear()
-        ..addAll(p1);
-      run.p2TeamIds
-        ..clear()
-        ..addAll(p2);
-      run.p1Gold = engine.bidder('p1').gold;
-      run.p2Gold = engine.bidder('p2').gold;
-      run.monsterCurrentHp.clear();
-      run.mode = widget.isLocalPvp ? RunMode.localPvp : RunMode.ladder;
-      run.rivalDraftedIds
-        ..clear()
-        ..addAll(widget.isLocalPvp ? const <String>[] : p2);
-    } else if (summary.mode == AuctionMode.intermission) {
-      run.p1Gold = engine.bidder('p1').gold;
-      for (final id in summary.wonKeyIds) {
-        run.ownedKeyIds.add(id);
-        run.missedKeyIds.remove(id);
-      }
-      for (final id in summary.missedKeyIds) {
-        run.missedKeyIds.add(id);
-      }
-      for (final id in summary.wonRuneIds) {
-        final item = widget.gameData.itemsById[id];
-        if (item != null) {
-          run.applyRune(item);
-        }
-      }
-      for (final id in summary.wonConsumableIds) {
-        final item = widget.gameData.itemsById[id];
-        if (item != null) {
-          widget.runState.applyConsumable(item, widget.gameData);
-        }
-      }
-    } else if (summary.mode == AuctionMode.keyReauction) {
-      run.p1Gold = engine.bidder('p1').gold;
-      for (final result in summary.results.where((r) => r.lot.isRequiredKey)) {
-        if (result.winnerId == 'p1') {
-          run.ownedKeyIds.add(result.lot.id);
-          run.missedKeyIds.remove(result.lot.id);
-        } else {
-          run.missedKeyIds.add(result.lot.id);
-        }
-      }
-    }
-    if (summary.mode != AuctionMode.pvpBonusLot) {
-      run.lastAuctionLog
-        ..clear()
-        ..addAll(summary.logEntries.map((e) => e.message));
-      run.notifyAuctionStateChanged();
+    final auctionLog = summary.logEntries.map((entry) => entry.message).toList();
+    switch (summary.mode) {
+      case AuctionMode.monsterDraft:
+        final playerIds = summary.results
+            .where((result) => result.winnerId == 'p1')
+            .map((result) => result.lot.id)
+            .toList();
+        final rivalIds = summary.results
+            .where((result) => result.winnerId == 'p2')
+            .map((result) => result.lot.id)
+            .toList();
+        run.completeMonsterDraft(
+          playerMonsterIds: playerIds,
+          rivalMonsterIds: rivalIds,
+          playerGold: engine.bidder('p1').gold,
+          rivalGold: engine.bidder('p2').gold,
+          isLocalPvp: widget.isLocalPvp,
+          auctionLog: auctionLog,
+        );
+        break;
+      case AuctionMode.intermission:
+        run.settleIntermission(
+          playerGold: engine.bidder('p1').gold,
+          wonKeyIds: summary.wonKeyIds,
+          missedKeyIds: summary.missedKeyIds,
+          wonRuneIds: summary.wonRuneIds,
+          wonConsumableIds: summary.wonConsumableIds,
+          gameData: widget.gameData,
+          auctionLog: auctionLog,
+        );
+        break;
+      case AuctionMode.keyReauction:
+        final wonKeys = summary.results
+            .where((result) => result.lot.isRequiredKey && result.winnerId == 'p1')
+            .map((result) => result.lot.id);
+        run.settleKeyReauction(
+          playerGold: engine.bidder('p1').gold,
+          wonKeyIds: wonKeys,
+          missedKeyIds: summary.missedKeyIds,
+          auctionLog: auctionLog,
+        );
+        break;
+      case AuctionMode.pvpBonusLot:
+        break;
     }
     unawaited(
       widget.settingsStore.setHighestBidPaid(
