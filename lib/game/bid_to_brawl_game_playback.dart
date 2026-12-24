@@ -12,7 +12,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
   }
 
   void _safePlaySfx(SfxId id) {
-    unawaited(
+    async.unawaited(
       audioService?.playSfx(id) ??
           Future<void>.value(),
     );
@@ -56,7 +56,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
           );
           final actor = _actors[event.unitId];
           if (actor != null) {
-            unawaited(actor.playHurt());
+            async.unawaited(actor.playHurt());
           }
           await _pause(280, generation);
           onVisualStateDirty?.call(event.unitId);
@@ -130,11 +130,11 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     if (damages.isNotEmpty && actor != null) {
       if (!isAoeAttack) {
         final target = _actors[damages.first.targetId];
-        unawaited(audioService?.playMonsterAttack(
+        async.unawaited(audioService?.playMonsterAttack(
           actor.monsterId,
           heavy: isHeavyAttack,
         ) ?? Future<void>.value());
-        unawaited(audioService?.playMonsterVoice(
+        async.unawaited(audioService?.playMonsterVoice(
           actor.monsterId,
           heavy: isHeavyAttack,
           aoe: false,
@@ -163,9 +163,9 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
                 (actor.monsterId == 'pyroclaw' ||
                     actor.monsterId == 'cinderdart');
             if (usesFireImpact) {
-              unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+              async.unawaited(audioService?.playFireImpact() ?? Future<void>.value());
             } else {
-              unawaited(audioService?.playCombatImpact(
+              async.unawaited(audioService?.playCombatImpact(
                 heavy: isHeavyAttack,
               ) ?? Future<void>.value());
             }
@@ -174,7 +174,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
               (ko) => ko.unitId == firstDamage.targetId,
             );
             if (!firstIsKo) {
-              unawaited(audioService?.playMonsterHurt() ?? Future<void>.value());
+              async.unawaited(audioService?.playMonsterHurt() ?? Future<void>.value());
             }
             for (final d in damages) {
               _spawnDamage(
@@ -192,11 +192,11 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
       } else {
         _safePlaySfx(SfxId.aoeWhoosh);
         // AOE uses the monster's family attack cue as well as the shared cast.
-        unawaited(audioService?.playMonsterAttack(
+        async.unawaited(audioService?.playMonsterAttack(
           actor.monsterId,
           heavy: isHeavyAttack,
         ) ?? Future<void>.value());
-        unawaited(audioService?.playMonsterVoice(
+        async.unawaited(audioService?.playMonsterVoice(
           actor.monsterId,
           heavy: isHeavyAttack,
           aoe: true,
@@ -235,9 +235,9 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
                 (actor.monsterId == 'pyroclaw' ||
                     actor.monsterId == 'cinderdart');
             if (usesFireImpact) {
-              unawaited(audioService?.playFireImpact() ?? Future<void>.value());
+              async.unawaited(audioService?.playFireImpact() ?? Future<void>.value());
             } else {
-              unawaited(audioService?.playCombatImpact(
+              async.unawaited(audioService?.playCombatImpact(
                 heavy: isHeavyAttack,
               ) ?? Future<void>.value());
             }
@@ -370,7 +370,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     };
     _popup(d.targetId, text, style);
     if (!willBeKnockedOut) {
-      unawaited(actor.playHurt(
+      async.unawaited(actor.playHurt(
         isHeavy: d.isWeak || isHeavyAttack,
         sourceFacingSign: sourceFacingSign,
       ));
@@ -423,8 +423,8 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     if (actor == null) {
       return;
     }
-    unawaited(audioService?.duckMusic() ?? Future<void>.value());
-    unawaited(audioService?.playMonsterDefeat() ?? Future<void>.value());
+    async.unawaited(audioService?.duckMusic() ?? Future<void>.value());
+    async.unawaited(audioService?.playMonsterDefeat() ?? Future<void>.value());
     _effect(VfxBurst.ko(actor.centerAnchor, animSpeed: _animSpeed));
     await actor.playKo();
     if (!_valid(generation)) {

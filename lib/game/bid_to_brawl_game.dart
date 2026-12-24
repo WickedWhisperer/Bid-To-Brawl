@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:async' as async;
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -95,7 +95,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   Vector2 _worldOffset = Vector2.zero();
   Vector2 _shakeOffset = Vector2.zero();
   bool _anchorsWereDynamic = false;
-  Timer? _shakeTimer;
+  async.Timer? _shakeTimer;
   int _generation = 0;
   bool _disposed = false;
 
@@ -352,7 +352,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     _shakeTimer?.cancel();
     final total = duration / _animSpeed;
     final started = DateTime.now();
-    _shakeTimer = Timer.periodic(const Duration(milliseconds: 16), (
+    _shakeTimer = async.Timer.periodic(const Duration(milliseconds: 16), (
       timer,
     ) {
       if (_disposed || !isLoaded) {
