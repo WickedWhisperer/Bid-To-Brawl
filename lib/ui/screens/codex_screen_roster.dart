@@ -1,5 +1,6 @@
 part of 'codex_screen.dart';
 
+extension _CodexRosterPresentation on _CodexScreenState {
   Widget _roster({bool horizontal = false}) {
     final list = monsters;
     return Container(
@@ -128,4 +129,4 @@ part of 'codex_screen.dart';
       ),
     );
   }
-
+}
