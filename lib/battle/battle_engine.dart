@@ -300,8 +300,8 @@ final class BattleEngine {
     }
     final actor = _current!;
     final events = <BattleEvent>[];
-    turnsTaken++;
     if (action.isRecharge) {
+      turnsTaken++;
       actor.specialReady = false;
       final old = actor.stamina;
       actor.stamina = min(actor.maxStamina, old + 50);
@@ -331,6 +331,7 @@ final class BattleEngine {
               : 'Invalid target',
         );
       }
+      turnsTaken++;
       if (idx != specialSkillIndex) {
         actor.stamina = max(0, actor.stamina - move.staminaCost);
       }
