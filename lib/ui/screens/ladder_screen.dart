@@ -1,8 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-part 'ladder_screen_painters.dart';
-
-
 import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/core/settings_store.dart';
@@ -15,6 +12,7 @@ import 'package:bid_to_brawl/ui/widgets/glossy_button.dart';
 import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+part 'ladder_screen_painters.dart';
 
 const List<Offset> _baseIslandCenters = [
   Offset(0.115, 0.56), // Stage 1: Meadow
