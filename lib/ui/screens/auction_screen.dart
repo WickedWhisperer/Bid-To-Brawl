@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+part 'auction_screen_painters.dart';
+
 
 import 'package:bid_to_brawl/auction/ai_bidder.dart';
 import 'package:bid_to_brawl/auction/auction_engine.dart';
@@ -1497,4 +1499,3 @@ class _AuctionScreenState extends State<AuctionScreen> {
   }
 }
 
-part 'auction_screen_painters.dart';
