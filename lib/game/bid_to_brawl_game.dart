@@ -383,6 +383,8 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     _generation++;
   }
 
+  Future<void> playEvents(List<BattleEvent> events) => _playEvents(events);
+
 
   @override
   void onRemove() {
