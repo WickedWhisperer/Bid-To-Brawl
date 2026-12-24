@@ -62,6 +62,7 @@ final class AIController implements ActionController {
       }
       viableTargets++;
       final ally = target.team == actor.team;
+      var targetScore = 0.0;
       var estimatedDamage = 0.0;
       if (move.powerMult > 0 && !ally) {
         final mult = engine.gameData.getElementMultiplier(
@@ -76,31 +77,31 @@ final class AIController implements ActionController {
           varianceOverride: 1.0,
         );
         estimatedDamage = damage.toDouble();
-        score += damage / 20;
+        targetScore += damage / 20;
         if (damage >= target.hp + target.shield) {
-          score += 100;
+          targetScore += 100;
         }
+        // Apply matchup weighting only to this target's damage contribution.
         if (DamageCalc.isWeak(mult)) {
-          score *= 1.5;
-        }
-        if (DamageCalc.isResist(mult)) {
-          score *= 0.5;
+          targetScore *= 1.5;
+        } else if (DamageCalc.isResist(mult)) {
+          targetScore *= 0.5;
         }
         damagedTargets++;
       }
       if (move.statusType == StatusType.stun && !ally) {
         if (target.stunTurns == 0 && !target.isStunImmune) {
-          score += 22;
+          targetScore += 22;
         } else if (!(move.powerMult > 0 &&
             estimatedDamage >= target.hp + target.shield)) {
-          score -= 80;
+          targetScore -= 80;
         }
       }
       if (move.statusType == StatusType.burn &&
           !ally &&
           target.burnTurns == 0 &&
           target.hp > target.maxHp * .4) {
-        score += 12;
+        targetScore += 12;
       }
       if ((move.healPercent > 0 ||
               move.shieldPercent > 0 ||
@@ -108,25 +109,26 @@ final class AIController implements ActionController {
           ally) {
         final hpRatio = target.hp / target.maxHp;
         if (move.healPercent > 0) {
-          score += hpRatio < .5
+          targetScore += hpRatio < .5
               ? 32
               : hpRatio >= 1
               ? -60
               : 6;
         }
         if (move.shieldPercent > 0) {
-          score += hpRatio < .5 ? 24 : 8;
+          targetScore += hpRatio < .5 ? 24 : 8;
         }
       }
       if (move.statusType == StatusType.empower &&
           target.instanceId == actor.instanceId &&
           actor.empowerTurns == 0 &&
           actor.hp >= actor.maxHp * .55) {
-        score += 18;
+        targetScore += 18;
       }
       if (move.staminaRestore > 0 && ally && target.stamina < 50) {
-        score += 8;
+        targetScore += 8;
       }
+      score += targetScore;
     }
     if (move.targetType == TargetType.allEnemies && damagedTargets > 1) {
       score += 8 * (damagedTargets - 1);
