@@ -31,10 +31,7 @@ extension _CodexRosterPresentation on _CodexScreenState {
               } else {
                 widget.audioService.playUiClick();
               }
-              setState(() {
-                _selected = index;
-                _move = 0;
-              });
+              _selectMonster(index);
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
