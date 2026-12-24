@@ -1,5 +1,4 @@
 import 'package:bid_to_brawl/auction/auction_engine.dart';
-import 'package:bid_to_brawl/auction/auction_models.dart';
 
 final class AuctionAction {
   const AuctionAction._(this.isPass, this.bidAmount);

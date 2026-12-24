@@ -4,6 +4,7 @@ import 'package:bid_to_brawl/auction/ai_bidder.dart';
 import 'package:bid_to_brawl/auction/auction_engine.dart';
 import 'package:bid_to_brawl/auction/auction_event.dart';
 import 'package:bid_to_brawl/auction/auction_models.dart';
+import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_data.dart';
