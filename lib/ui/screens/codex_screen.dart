@@ -83,6 +83,21 @@ class _CodexScreenState extends State<CodexScreen>
     super.dispose();
   }
 
+  void _selectMonster(int index) {
+    setState(() {
+      _selected = index;
+      _move = 0;
+    });
+  }
+
+  void _selectMove(int index) {
+    setState(() => _move = index);
+  }
+
+  void _selectLedgerSection(int index) {
+    setState(() => _ledgerSection = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final discovered = _discoveredMonsters;
