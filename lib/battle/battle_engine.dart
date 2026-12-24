@@ -139,42 +139,52 @@ final class BattleEngine {
     List<ItemDef> p2Runes = const [],
     Random? random,
   }) {
-    List<BattleUnit> team(List<String> ids, int t, List<ItemDef> runes) {
-      final tags = runes.map((r) => r.id).toSet();
+    Map<String, ItemDef> runeDefinitions(List<ItemDef> runes) => {
+      for (final rune in runes)
+        if (rune.kind == ItemKind.rune) rune.id: rune,
+    };
+
+    final p1RunesById = runeDefinitions(p1Runes);
+    final p2RunesById = runeDefinitions(p2Runes);
+
+    List<BattleUnit> team(
+      List<String> ids,
+      int teamIndex,
+      Map<String, ItemDef> runesById,
+    ) {
+      double runeValue(String id) => runesById[id]?.value ?? 0;
       return [
         for (var i = 0; i < ids.length; i++)
           BattleUnit(
-            instanceId: 't${t}_${i + 1}_${ids[i]}',
+            instanceId: 't${teamIndex}_${i + 1}_${ids[i]}',
             monsterDef: gameData.monstersById[ids[i]]!,
-            team: t,
+            team: teamIndex,
             slotIndex: i,
-            maxHp:
-                (gameData.monstersById[ids[i]]!.hp *
-                        (tags.contains('life_rune') ? 1.22 : 1))
-                    .round(),
-            atk:
-                (gameData.monstersById[ids[i]]!.atk *
-                        (tags.contains('strength_rune') ? 1.18 : 1))
-                    .round(),
-            spd:
-                gameData.monstersById[ids[i]]!.spd +
-                (tags.contains('speed_rune') ? 15 : 0),
+            maxHp: (gameData.monstersById[ids[i]]!.hp *
+                    (1 + runeValue('life_rune')))
+                .round(),
+            atk: (gameData.monstersById[ids[i]]!.atk *
+                    (1 + runeValue('strength_rune')))
+                .round(),
+            spd: gameData.monstersById[ids[i]]!.spd +
+                runeValue('speed_rune').round(),
           ),
       ];
     }
 
     final units = [
-      ...team(p1TeamIds, 0, p1Runes),
-      ...team(p2TeamIds, 1, p2Runes),
+      ...team(p1TeamIds, 0, p1RunesById),
+      ...team(p2TeamIds, 1, p2RunesById),
     ];
-    for (final u in units) {
-      final tags = (u.team == 0 ? p1Runes : p2Runes).map((r) => r.id).toSet();
-      if (tags.contains('aegis_rune')) {
-        u.shield = min(
-          DamageCalc.maxShieldFor(u.maxHp),
-          DamageCalc.calcShieldAmount(u.maxHp, .20),
+    for (final unit in units) {
+      final runesById = unit.team == 0 ? p1RunesById : p2RunesById;
+      final aegisValue = runesById['aegis_rune']?.value ?? 0;
+      if (aegisValue > 0) {
+        unit.shield = min(
+          DamageCalc.maxShieldFor(unit.maxHp),
+          DamageCalc.calcShieldAmount(unit.maxHp, aegisValue),
         );
-        u.shieldTurns = 3;
+        unit.shieldTurns = 3;
       }
     }
     return BattleEngine(gameData: gameData, units: units, random: random);
@@ -308,9 +318,18 @@ final class BattleEngine {
         throw ArgumentError('Unknown skill');
       }
       final targets = getValidTargets(idx).expand((x) => x).toSet();
+      final isSingleTarget =
+          move.targetType == TargetType.singleEnemy ||
+          move.targetType == TargetType.singleAlly ||
+          move.targetType == TargetType.self;
       if (action.targetIds.isEmpty ||
-          action.targetIds.any((id) => !targets.contains(id))) {
-        throw ArgumentError('Invalid target');
+          action.targetIds.any((id) => !targets.contains(id)) ||
+          (isSingleTarget && action.targetIds.length != 1)) {
+        throw ArgumentError(
+          isSingleTarget
+              ? 'Single-target moves require exactly one valid target'
+              : 'Invalid target',
+        );
       }
       if (idx != specialSkillIndex) {
         actor.stamina = max(0, actor.stamina - move.staminaCost);
