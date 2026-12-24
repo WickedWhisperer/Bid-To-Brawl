@@ -332,6 +332,185 @@ void main() {
     );
     expect(e.team1Units.single.atk, e.team1Units.single.monsterDef.atk);
   });
+
+  test('burn status ticks on the target turn and decrements its duration', () {
+    final actor = BattleUnit(
+      instanceId: 'pyroclaw',
+      monsterDef: data.monstersById['pyroclaw']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+    );
+    final target = BattleUnit(
+      instanceId: 'tideguard',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, target],
+      random: _FixedRandom(0),
+    )..startBattle();
+
+    expect(engine.currentUnit, same(actor));
+    final events = engine.submitAction(
+      BattleAction.skill(1, engine.getValidTargets(1).first),
+    );
+
+    expect(events.whereType<StatusApplied>().any(
+      (event) => event.status == StatusType.burn && !event.immune,
+    ), isTrue);
+    expect(events.whereType<BurnTicked>(), hasLength(1));
+    expect(target.burnTurns, 1);
+    expect(target.hp, target.maxHp - DamageCalc.calcBurnDamage(target.maxHp));
+  });
+
+  test('stun skips a turn and grants temporary stun immunity', () {
+    final actor = BattleUnit(
+      instanceId: 'luxwing',
+      monsterDef: data.monstersById['luxwing']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+    );
+    final target = BattleUnit(
+      instanceId: 'tideguard',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+      stunTurns: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, target],
+      random: _FixedRandom(0),
+    )..startBattle();
+
+    final events = engine.submitAction(
+      BattleAction.skill(0, engine.getValidTargets(0).first),
+    );
+
+    expect(events.whereType<UnitStunned>().map((event) => event.unitId),
+        contains('tideguard'));
+    expect(target.stunTurns, 0);
+    expect(target.stunImmuneTurns, 1);
+    expect(engine.currentUnit, same(actor));
+  });
+
+  test('boss stun immunity rejects an applied stun status', () {
+    final actor = BattleUnit(
+      instanceId: 'luxwing',
+      monsterDef: data.monstersById['luxwing']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+    );
+    final boss = BattleUnit(
+      instanceId: 'dreadmonarch',
+      monsterDef: data.monstersById['dreadmonarch']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, boss],
+      random: _FixedRandom(0),
+    )..startBattle();
+
+    final events = engine.submitAction(
+      BattleAction.skill(2, engine.getValidTargets(2).first),
+    );
+
+    final rejected = events.whereType<StatusApplied>().singleWhere(
+      (event) => event.status == StatusType.stun,
+    );
+    expect(rejected.immune, isTrue);
+    expect(boss.stunTurns, 0);
+  });
+
+  test('AOE resolves every living enemy even when an earlier target is KOed', () {
+    final actor = BattleUnit(
+      instanceId: 'pyroclaw',
+      monsterDef: data.monstersById['pyroclaw']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+    );
+    final first = BattleUnit(
+      instanceId: 'tideguard',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+      hp: 1,
+    );
+    final second = BattleUnit(
+      instanceId: 'briarhide',
+      monsterDef: data.monstersById['briarhide']!,
+      team: 1,
+      slotIndex: 1,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, first, second],
+      random: _FixedRandom(0),
+    )..startBattle();
+
+    final events = engine.submitAction(
+      BattleAction.skill(1, engine.getValidTargets(1).first),
+    );
+
+    expect(events.whereType<UnitKO>().map((event) => event.unitId),
+        contains('tideguard'));
+    expect(events.whereType<DamageDealt>().map((event) => event.targetId),
+        containsAll(['tideguard', 'briarhide']));
+    expect(second.hp, lessThan(second.maxHp));
+    expect(first.hp, 0);
+  });
+
+  test('team shield application respects the per-unit shield cap', () {
+    final actor = BattleUnit(
+      instanceId: 'tideguard',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+      shield: 200,
+    );
+    final ally = BattleUnit(
+      instanceId: 'pyroclaw',
+      monsterDef: data.monstersById['pyroclaw']!,
+      team: 0,
+      slotIndex: 1,
+      spd: 1,
+      shield: 149,
+    );
+    final opponent = BattleUnit(
+      instanceId: 'dreadmonarch',
+      monsterDef: data.monstersById['dreadmonarch']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, ally, opponent],
+      random: _FixedRandom(0),
+    )..startBattle();
+
+    engine.submitAction(
+      BattleAction.skill(2, engine.getValidTargets(2).first),
+    );
+
+    expect(actor.shield, DamageCalc.maxShieldFor(actor.maxHp));
+    expect(ally.shield, DamageCalc.maxShieldFor(ally.maxHp));
+  });
+
 }
 
 class _FixedRandom implements Random {
