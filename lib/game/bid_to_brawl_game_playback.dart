@@ -1,5 +1,6 @@
 part of 'bid_to_brawl_game.dart';
 
+extension _BidToBrawlPlayback on BidToBrawlGame {
   bool _valid(int generation) => generation == _generation && !_disposed;
   Future<void> _pause(int ms, int generation) async {
     var remaining = (ms / _animSpeed).round();
@@ -432,3 +433,4 @@ part of 'bid_to_brawl_game.dart';
     _publishAnchors();
     onVisualStateDirty?.call(id);
   }
+}
