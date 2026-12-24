@@ -138,9 +138,9 @@ class _CodexScreenState extends State<CodexScreen>
                                     children: [
                                       SizedBox(
                                         height: 112,
-                                        child: _roster(horizontal: true),
+                                        child: this._roster(horizontal: true),
                                       ),
-                                      Expanded(child: _details(compact: true)),
+                                      Expanded(child: this._details(compact: true)),
                                     ],
                                   )
                                 : Row(
@@ -148,14 +148,14 @@ class _CodexScreenState extends State<CodexScreen>
                                       SizedBox(
                                         width: (constraints.maxWidth * 0.29)
                                             .clamp(220.0, 320.0),
-                                        child: _roster(),
+                                        child: this._roster(),
                                       ),
                                       Expanded(
-                                        child: _details(compact: false),
+                                        child: this._details(compact: false),
                                       ),
                                     ],
                                   ))
-                          : _ledger(compact),
+                          : this._ledger(compact),
                     ),
                   ],
                 );
