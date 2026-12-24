@@ -74,19 +74,51 @@ class AudioService with WidgetsBindingObserver {
   bool _combatMode = false;
   final Map<String, AudioPool> _oneShotPools = {};
 
-  static const _combatOneShotPaths = <String>[
-    'sfx/attack_01.ogg', 'sfx/attack_02.ogg', 'sfx/attack_03.ogg',
-    'sfx/grunt_01.ogg', 'sfx/grunt_02.ogg', 'sfx/grunt_03.ogg', 'sfx/grunt_06.ogg',
-    'sfx/monster_01.ogg', 'sfx/monster_03.ogg', 'sfx/monster_05.ogg',
-    'sfx/monster_08.ogg', 'sfx/monster_10.ogg', 'sfx/monster_12.ogg',
-    'sfx/scream_01.ogg',
-    'sfx/hurt_01.ogg', 'sfx/hurt_02.ogg', 'sfx/hurt_03.ogg',
-    'sfx/die_01.ogg', 'sfx/die_02.ogg',
-    'sfx/impactPunch_medium_000.ogg', 'sfx/impactPunch_medium_003.ogg',
-    'sfx/impactPunch_heavy_001.ogg', 'sfx/impactPunch_heavy_003.ogg',
-    'sfx/Fire Spell Impact 1.wav', 'sfx/Fire Spell Impact 2.wav',
-    'sfx/Fire Spell Impact 3.wav', 'sfx/Fire Spell Impact 4.wav',
+  static const _fireImpactPaths = <String>[
+    'sfx/Fire Spell Impact 1.wav',
+    'sfx/Fire Spell Impact 2.wav',
+    'sfx/Fire Spell Impact 3.wav',
+    'sfx/Fire Spell Impact 4.wav',
     'sfx/Fire Spell Impact 5.wav',
+  ];
+  static const _mediumImpactPaths = <String>[
+    'sfx/impactPunch_medium_000.ogg',
+    'sfx/impactPunch_medium_003.ogg',
+  ];
+  static const _heavyImpactPaths = <String>[
+    'sfx/impactPunch_heavy_001.ogg',
+    'sfx/impactPunch_heavy_003.ogg',
+  ];
+  static const _hurtVoicePaths = <String>[
+    'sfx/hurt_01.ogg',
+    'sfx/hurt_02.ogg',
+    'sfx/hurt_03.ogg',
+  ];
+  static const _deathVoicePaths = <String>[
+    'sfx/die_01.ogg',
+    'sfx/die_02.ogg',
+  ];
+
+  static const _combatOneShotPaths = <String>[
+    'sfx/attack_01.ogg',
+    'sfx/attack_02.ogg',
+    'sfx/attack_03.ogg',
+    'sfx/grunt_01.ogg',
+    'sfx/grunt_02.ogg',
+    'sfx/grunt_03.ogg',
+    'sfx/grunt_06.ogg',
+    'sfx/monster_01.ogg',
+    'sfx/monster_03.ogg',
+    'sfx/monster_05.ogg',
+    'sfx/monster_08.ogg',
+    'sfx/monster_10.ogg',
+    'sfx/monster_12.ogg',
+    'sfx/scream_01.ogg',
+    ..._hurtVoicePaths,
+    ..._deathVoicePaths,
+    ..._mediumImpactPaths,
+    ..._heavyImpactPaths,
+    ..._fireImpactPaths,
   ];
 
   MusicTrack? get activeTrack => _activeTrack;
@@ -271,14 +303,7 @@ class AudioService with WidgetsBindingObserver {
 
   /// Cycles through the five fire impacts approved in the manual review.
   Future<void> playFireImpact() {
-    const firePaths = [
-      'sfx/Fire Spell Impact 1.wav',
-      'sfx/Fire Spell Impact 2.wav',
-      'sfx/Fire Spell Impact 3.wav',
-      'sfx/Fire Spell Impact 4.wav',
-      'sfx/Fire Spell Impact 5.wav',
-    ];
-    final relative = firePaths[_fireImpactIndex % firePaths.length];
+    final relative = _fireImpactPaths[_fireImpactIndex % _fireImpactPaths.length];
     _fireImpactIndex++;
     return _playOneShot(relative);
   }
@@ -288,9 +313,7 @@ class AudioService with WidgetsBindingObserver {
 
   /// One contact cue per attack; AoE callers must not play this per target.
   Future<void> playCombatImpact({required bool heavy}) {
-    final paths = heavy
-        ? const ['sfx/impactPunch_heavy_001.ogg', 'sfx/impactPunch_heavy_003.ogg']
-        : const ['sfx/impactPunch_medium_000.ogg', 'sfx/impactPunch_medium_003.ogg'];
+    final paths = heavy ? _heavyImpactPaths : _mediumImpactPaths;
     if (heavy) {
       final path = paths[_heavyImpactIndex % paths.length];
       _heavyImpactIndex++;
@@ -303,16 +326,14 @@ class AudioService with WidgetsBindingObserver {
 
   /// Short, varied creature reaction for a single-target hit.
   Future<void> playMonsterHurt() {
-    const paths = ['sfx/hurt_01.ogg', 'sfx/hurt_02.ogg', 'sfx/hurt_03.ogg'];
-    final path = paths[_hurtVoiceIndex % paths.length];
+    final path = _hurtVoicePaths[_hurtVoiceIndex % _hurtVoicePaths.length];
     _hurtVoiceIndex++;
     return _playOneShot(path);
   }
 
   /// A single defeat cue is reserved for the KO sequence.
   Future<void> playMonsterDefeat() {
-    const paths = ['sfx/die_01.ogg', 'sfx/die_02.ogg'];
-    final path = paths[_deathVoiceIndex % paths.length];
+    final path = _deathVoicePaths[_deathVoiceIndex % _deathVoicePaths.length];
     _deathVoiceIndex++;
     return _playOneShot(path);
   }
