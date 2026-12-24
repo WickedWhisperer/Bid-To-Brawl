@@ -1,5 +1,6 @@
 part of 'codex_screen.dart';
 
+extension _CodexMonsterDetailsPresentation on _CodexScreenState {
   Widget _details({required bool compact}) {
     final list = monsters;
     if (list.isEmpty) {
@@ -607,4 +608,4 @@ part of 'codex_screen.dart';
     if (move.staminaRestore > 0)
       ('+${move.staminaRestore} STAMINA', AppPalette.stamina),
   ];
-
+}
