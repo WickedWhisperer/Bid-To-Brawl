@@ -1,5 +1,6 @@
 part of 'codex_screen.dart';
 
+extension _CodexLedgerPresentation on _CodexScreenState {
   Widget _ledger(bool compact) {
     final items = widget.gameData.itemsById.values.toList();
     final discovered = _discoveredMonsters;
@@ -299,3 +300,4 @@ part of 'codex_screen.dart';
       ],
     ),
   );
+}
