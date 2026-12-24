@@ -53,9 +53,9 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(flex: 4, child: _bidderPlaque(p1, _blue, p1Active, true)),
+          Expanded(flex: 4, child: _bidderPlaque(p1, _AuctionScreenState._blue, p1Active, true)),
           const SizedBox(width: 6),
-          Expanded(flex: 4, child: _bidderPlaque(p2, _red, p2Active, false)),
+          Expanded(flex: 4, child: _bidderPlaque(p2, _AuctionScreenState._red, p2Active, false)),
           const SizedBox(width: 6),
           if (_timerEnabled)
             GavelTimer(
@@ -114,7 +114,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
       duration: 180.ms,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: _panel,
+        color: _AuctionScreenState._panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: active ? AppPalette.goldBright : accent,
@@ -122,7 +122,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
         ),
         boxShadow: [
           BoxShadow(
-            color: _ink,
+            color: _AuctionScreenState._ink,
             offset: Offset(0, active ? 2.5 : 1.5),
             blurRadius: 0,
           ),
@@ -306,7 +306,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: _panel,
+                    color: _AuctionScreenState._panel,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: Color(move.element.colorHex)
@@ -366,9 +366,9 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppPalette.panelBase,
-            border: Border.all(color: _gold, width: 3),
+            border: Border.all(color: _AuctionScreenState._gold, width: 3),
             boxShadow: const [
-              BoxShadow(color: _ink, offset: Offset(0, 4), blurRadius: 0),
+              BoxShadow(color: _AuctionScreenState._ink, offset: Offset(0, 4), blurRadius: 0),
             ],
           ),
           child: Center(
@@ -432,8 +432,8 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
           child: LinearProgressIndicator(
             value: fill,
             minHeight: 5,
-            backgroundColor: _ink,
-            color: _gold,
+            backgroundColor: _AuctionScreenState._ink,
+            color: _AuctionScreenState._gold,
           ),
         ),
       ],
@@ -449,7 +449,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
         : engine.bidder(activeId).isHuman
         ? (activeId == 'p1' ? "PLAYER 1'S TURN" : "PLAYER 2'S TURN")
         : 'RIVAL THINKING\u2026';
-    final accent = activeId == 'p2' ? _red : _blue;
+    final accent = activeId == 'p2' ? _AuctionScreenState._red : _AuctionScreenState._blue;
     return _framed(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -457,7 +457,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: _panel,
+              color: _AuctionScreenState._panel,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppPalette.gold, width: 1.8),
             ),
@@ -484,7 +484,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                   Text(
                     'LED BY ${engine.bidder(leader).name.toUpperCase()}',
                     style: TextStyle(
-                      color: leader == 'p1' ? _blue : _red,
+                      color: leader == 'p1' ? _AuctionScreenState._blue : _AuctionScreenState._red,
                       fontWeight: FontWeight.w900,
                       fontSize: 11,
                     ),
@@ -507,7 +507,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                           text: _stamp!,
                           fontSize: 24,
                           fillColor: _stamp == 'UNSOLD'
-                              ? _red
+                              ? _AuctionScreenState._red
                               : AppPalette.goldBright,
                           maxLines: 1,
                         )
@@ -529,9 +529,9 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
 
   Widget _squads() => Row(
     children: [
-      Expanded(child: _squad(engine.bidder('p1'), _blue)),
+      Expanded(child: _squad(engine.bidder('p1'), _AuctionScreenState._blue)),
       const SizedBox(width: 6),
-      Expanded(child: _squad(engine.bidder('p2'), _red)),
+      Expanded(child: _squad(engine.bidder('p2'), _AuctionScreenState._red)),
     ],
   );
 
@@ -544,7 +544,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: _panel,
+        color: _AuctionScreenState._panel,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: accent.withValues(alpha: .7)),
       ),
@@ -567,7 +567,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                 height: 35,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _ink,
+                  color: _AuctionScreenState._ink,
                   shape: BoxShape.circle,
                   border: Border.all(color: accent.withValues(alpha: .5)),
                 ),
@@ -593,7 +593,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
     child: Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: _panel,
+        color: _AuctionScreenState._panel,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -623,9 +623,9 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: entry.bidderId == 'p1'
-                              ? _blue
+                              ? _AuctionScreenState._blue
                               : entry.bidderId == 'p2'
-                              ? _red
+                              ? _AuctionScreenState._red
                               : AppPalette.textMuted,
                           fontSize: 10,
                         ),
@@ -815,7 +815,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                             '${widget.gameData.itemsById[id]?.name ?? id} '
                             '\u2014 CLEAR BOUNTY SKIRMISH (+200G) TO '
                             'RE-AUCTION IT!',
-                            _red,
+                            _AuctionScreenState._red,
                             maxLines: 2,
                           ),
                         ),
@@ -855,7 +855,7 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
       margin: const EdgeInsets.symmetric(vertical: 3),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: _panel,
+        color: _AuctionScreenState._panel,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
