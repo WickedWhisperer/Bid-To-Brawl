@@ -8,6 +8,7 @@ import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
+import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -360,7 +361,7 @@ void main() {
     );
 
     expect(events.whereType<StatusApplied>().any(
-      (event) => event.status == StatusType.burn && !event.immune,
+      (event) => event.status == StatusType.burn && !event.blockedByImmunity,
     ), isTrue);
     expect(events.whereType<BurnTicked>(), hasLength(1));
     expect(target.burnTurns, 1);
@@ -428,7 +429,7 @@ void main() {
     final rejected = events.whereType<StatusApplied>().singleWhere(
       (event) => event.status == StatusType.stun,
     );
-    expect(rejected.immune, isTrue);
+    expect(rejected.blockedByImmunity, isTrue);
     expect(boss.stunTurns, 0);
   });
 
