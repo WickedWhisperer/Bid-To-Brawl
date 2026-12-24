@@ -318,20 +318,72 @@ void main() {
     expect(unit.atk, (unit.monsterDef.atk * 1.18).round());
   });
 
-  test('local PvP has symmetric base stats and independent runes', () {
-    final strength = data.getItem('strength_rune');
-    final e = BattleEngine.forLocalPvp(
+  test('single-target moves reject multiple otherwise valid targets', () {
+    final actor = BattleUnit(
+      instanceId: 'pyroclaw',
+      monsterDef: data.monstersById['pyroclaw']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+    );
+    final first = BattleUnit(
+      instanceId: 'tideguard',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+    );
+    final second = BattleUnit(
+      instanceId: 'briarhide',
+      monsterDef: data.monstersById['briarhide']!,
+      team: 1,
+      slotIndex: 1,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, first, second],
+      random: Random(2),
+    )..startBattle();
+
+    expect(
+      () => engine.submitAction(
+        BattleAction.skill(0, [first.instanceId, second.instanceId]),
+      ),
+      throwsArgumentError,
+    );
+    expect(actor.stamina, actor.maxStamina);
+    expect(first.hp, first.maxHp);
+    expect(second.hp, second.maxHp);
+    expect(engine.currentUnit, same(actor));
+  });
+
+  test('local PvP applies each rune using its item definition value', () {
+    final runes = [
+      'strength_rune',
+      'life_rune',
+      'speed_rune',
+      'aegis_rune',
+    ].map(data.getItem).toList();
+    final engine = BattleEngine.forLocalPvp(
       gameData: data,
       p1TeamIds: ['pyroclaw'],
       p2TeamIds: ['pyroclaw'],
-      p1Runes: [strength],
+      p1Runes: runes,
       random: Random(4),
     );
-    expect(
-      e.team0Units.single.atk,
-      (e.team0Units.single.monsterDef.atk * 1.18).round(),
-    );
-    expect(e.team1Units.single.atk, e.team1Units.single.monsterDef.atk);
+    final player = engine.team0Units.single;
+    final opponent = engine.team1Units.single;
+
+    expect(player.atk, (player.monsterDef.atk * 1.18).round());
+    expect(player.maxHp, (player.monsterDef.hp * 1.22).round());
+    expect(player.spd, player.monsterDef.spd + 15);
+    expect(player.shield, DamageCalc.calcShieldAmount(player.maxHp, .2));
+    expect(player.shieldTurns, 3);
+    expect(opponent.atk, opponent.monsterDef.atk);
+    expect(opponent.maxHp, opponent.monsterDef.hp);
+    expect(opponent.spd, opponent.monsterDef.spd);
+    expect(opponent.shield, 0);
   });
 
   test('burn status ticks on the target turn and decrements its duration', () {
