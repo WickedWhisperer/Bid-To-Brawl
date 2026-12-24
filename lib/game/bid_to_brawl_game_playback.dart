@@ -18,7 +18,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     );
   }
 
-  Future<void> playEvents(List<BattleEvent> events) async {
+  Future<void> _playEvents(List<BattleEvent> events) async {
     final generation = ++_generation;
     isAnimatingNotifier.value = true;
     try {
