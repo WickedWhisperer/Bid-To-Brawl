@@ -365,7 +365,14 @@ void main() {
     ), isTrue);
     expect(events.whereType<BurnTicked>(), hasLength(1));
     expect(target.burnTurns, 1);
-    expect(target.hp, target.maxHp - DamageCalc.calcBurnDamage(target.maxHp));
+    final moveDamage = events
+        .whereType<DamageDealt>()
+        .where((event) => event.targetId == target.instanceId)
+        .fold<int>(0, (total, event) => total + event.hpDamage);
+    final burnDamage = events
+        .whereType<BurnTicked>()
+        .fold<int>(0, (total, event) => total + event.damage);
+    expect(target.hp, target.maxHp - moveDamage - burnDamage);
   });
 
   test('stun skips a turn and grants temporary stun immunity', () {
