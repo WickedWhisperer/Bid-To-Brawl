@@ -318,6 +318,51 @@ void main() {
     expect(unit.atk, (unit.monsterDef.atk * 1.18).round());
   });
 
+  test('AOE AI choice is independent of enemy list order', () {
+    BattleEngine makeEngine(bool reverseEnemies) {
+      final actor = BattleUnit(
+        instanceId: 'pyroclaw',
+        monsterDef: data.monstersById['pyroclaw']!,
+        team: 0,
+        slotIndex: 0,
+        spd: 200,
+      );
+      final tideguard = BattleUnit(
+        instanceId: 'tideguard',
+        monsterDef: data.monstersById['tideguard']!,
+        team: 1,
+        slotIndex: 0,
+        spd: 10,
+      );
+      final briarhide = BattleUnit(
+        instanceId: 'briarhide',
+        monsterDef: data.monstersById['briarhide']!,
+        team: 1,
+        slotIndex: 1,
+        spd: 9,
+      );
+      return BattleEngine(
+        gameData: data,
+        units: [
+          actor,
+          if (reverseEnemies) briarhide else tideguard,
+          if (reverseEnemies) tideguard else briarhide,
+        ],
+        random: Random(17),
+      )..startBattle();
+    }
+
+    final first = AIController(random: Random(23)).chooseAction(
+      makeEngine(false),
+    );
+    final reversed = AIController(random: Random(23)).chooseAction(
+      makeEngine(true),
+    );
+
+    expect(reversed.skillIndex, first.skillIndex);
+    expect(reversed.targetIds.toSet(), first.targetIds.toSet());
+  });
+
   test('single-target moves reject multiple otherwise valid targets', () {
     final actor = BattleUnit(
       instanceId: 'pyroclaw',
@@ -356,6 +401,7 @@ void main() {
     expect(first.hp, first.maxHp);
     expect(second.hp, second.maxHp);
     expect(engine.currentUnit, same(actor));
+    expect(engine.turnsTaken, 0);
   });
 
   test('local PvP applies each rune using its item definition value', () {
