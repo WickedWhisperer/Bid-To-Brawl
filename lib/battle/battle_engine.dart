@@ -293,8 +293,9 @@ final class BattleEngine {
     if (count <= 0 || isFinished) {
       return const [];
     }
-    final living = _sortedLiving();
-    if (living.isEmpty) return const [];
+    if (!_units.any((unit) => unit.isAlive)) {
+      return const [];
+    }
     final result = <BattleUnit>[];
     result.addAll(_queue.skip(_queueIndex).where((u) => u.isAlive));
     while (result.length < count) {
