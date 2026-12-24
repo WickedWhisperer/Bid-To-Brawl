@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
+part 'ladder_screen_painters.dart';
+
 
 import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
@@ -1226,4 +1228,3 @@ class _LadderScreenState extends State<LadderScreen>
   );
 }
 
-part 'ladder_screen_painters.dart';
