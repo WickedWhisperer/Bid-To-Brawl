@@ -498,7 +498,7 @@ extension _CodexMonsterDetailsPresentation on _CodexScreenState {
                   isSelected: index == _move,
                   onTap: () {
                     widget.audioService.playUiClick();
-                    setState(() => _move = index);
+                    _selectMove(index);
                   },
                   minHeight: 78,
                 ),
