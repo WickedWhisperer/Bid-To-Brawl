@@ -16,7 +16,29 @@ final class BattleEngine {
     required List<BattleUnit> units,
     Random? random,
   }) : _units = List.of(units),
-       random = random ?? Random();
+       random = random ?? Random() {
+    _validateUnits();
+  }
+
+  void _validateUnits() {
+    if (_units.isEmpty) {
+      throw ArgumentError('A battle requires units on both teams.');
+    }
+    final ids = <String>{};
+    final livingTeams = <int>{};
+    for (final unit in _units) {
+      if (unit.team != 0 && unit.team != 1) {
+        throw ArgumentError.value(unit.team, 'unit.team', 'Expected team 0 or 1');
+      }
+      if (unit.instanceId.isEmpty || !ids.add(unit.instanceId)) {
+        throw ArgumentError('Battle unit IDs must be non-empty and unique.');
+      }
+      if (unit.isAlive) livingTeams.add(unit.team);
+    }
+    if (!livingTeams.contains(0) || !livingTeams.contains(1)) {
+      throw ArgumentError('A battle requires at least one living unit per team.');
+    }
+  }
 
   final GameData gameData;
   final Random random;
@@ -117,7 +139,7 @@ final class BattleEngine {
           monsterDef: def,
           team: 1,
           slotIndex: i,
-          maxHp: boss ? (def.hp * stage.enemyHpScale).round() : scaledHp,
+          maxHp: scaledHp,
           atk: (def.atk * (boss ? stage.enemyAtkScale : atkScale)).round(),
           permanentStunImmune: boss || def.permanentStunImmune,
           isBoss: boss,
@@ -271,6 +293,9 @@ final class BattleEngine {
     if (count <= 0 || isFinished) {
       return const [];
     }
+    if (!_units.any((unit) => unit.isAlive)) {
+      return const [];
+    }
     final result = <BattleUnit>[];
     result.addAll(_queue.skip(_queueIndex).where((u) => u.isAlive));
     while (result.length < count) {
@@ -317,20 +342,7 @@ final class BattleEngine {
       if (move == null) {
         throw ArgumentError('Unknown skill');
       }
-      final targets = getValidTargets(idx).expand((x) => x).toSet();
-      final isSingleTarget =
-          move.targetType == TargetType.singleEnemy ||
-          move.targetType == TargetType.singleAlly ||
-          move.targetType == TargetType.self;
-      if (action.targetIds.isEmpty ||
-          action.targetIds.any((id) => !targets.contains(id)) ||
-          (isSingleTarget && action.targetIds.length != 1)) {
-        throw ArgumentError(
-          isSingleTarget
-              ? 'Single-target moves require exactly one valid target'
-              : 'Invalid target',
-        );
-      }
+      final ids = _resolveActionTargets(idx, move, action.targetIds);
       turnsTaken++;
       if (idx != specialSkillIndex) {
         actor.stamina = max(0, actor.stamina - move.staminaCost);
@@ -339,11 +351,6 @@ final class BattleEngine {
       if (move.cooldown > 0) {
         actor.cooldowns[move.id] = move.cooldown;
       }
-      final ids =
-          move.targetType == TargetType.singleEnemy ||
-              move.targetType == TargetType.singleAlly
-          ? action.targetIds
-          : getValidTargets(idx).first;
       events.add(
         MoveUsed(
           actor.instanceId,
@@ -355,137 +362,13 @@ final class BattleEngine {
       );
       for (final id in ids) {
         final target = unitById(id);
-        if (target == null || !target.isAlive) {
-          continue;
-        }
-        if (move.powerMult > 0) {
-          final mult = gameData.getElementMultiplier(
-            move.element,
-            target.monsterDef.element,
-          );
-          final raw = DamageCalc.calculateDamage(
-            atk: actor.atk,
-            powerMult: move.powerMult,
-            elemMult: mult,
-            attackerEmpowered: actor.empowerTurns > 0,
-            random: random,
-          );
-          final absorb = DamageCalc.applyShieldAbsorption(
-            incomingDamage: raw,
-            currentShield: target.shield,
-          );
-          target.shield = absorb.remainingShield;
-          if (target.shield == 0) {
-            target.shieldTurns = 0;
-          }
-          target.hp -= absorb.hpDamage;
-          if (actor.team == 0) {
-            totalPlayerDamage += min(
-              target.hp + absorb.hpDamage,
-              absorb.hpDamage,
-            );
-          }
-          events.add(
-            DamageDealt(
-              actor.instanceId,
-              id,
-              raw,
-              absorb.absorbed,
-              absorb.hpDamage,
-              target.hp,
-              target.shield,
-              mult,
-              isWeak: DamageCalc.isWeak(mult),
-              isResist: DamageCalc.isResist(mult),
-            ),
-          );
-          if (target.hp <= 0) {
-            target.hp = 0;
-            events.add(UnitKO(id, target.team));
-            continue;
-          }
-        }
-        if (move.healPercent > 0) {
-          final n = min(
-            target.maxHp - target.hp,
-            DamageCalc.calcHealAmount(target.maxHp, move.healPercent),
-          );
-          target.hp += n;
-          events.add(HealApplied(actor.instanceId, id, n, target.hp));
-        }
-        if (move.staminaRestore > 0) {
-          final old = target.stamina;
-          target.stamina = min(target.maxStamina, old + move.staminaRestore);
-          events.add(
-            StaminaRestored(
-              actor.instanceId,
-              id,
-              target.stamina - old,
-              target.stamina,
-            ),
-          );
-        }
-        if (move.shieldPercent > 0 || move.statusType == StatusType.shield) {
-          final old = target.shield;
-          target.shield = min(
-            DamageCalc.maxShieldFor(target.maxHp),
-            old + DamageCalc.calcShieldAmount(target.maxHp, move.shieldPercent),
-          );
-          target.shieldTurns = max(
-            target.shieldTurns,
-            move.statusDuration > 0 ? move.statusDuration : 3,
-          );
-          events.add(
-            StatusApplied(
-              actor.instanceId,
-              id,
-              StatusType.shield,
-              target.shieldTurns,
-              target.shield - old,
-              false,
-            ),
-          );
-        }
-        final status = move.statusType;
-        if (status != null &&
-            status != StatusType.shield &&
-            random.nextDouble() < move.statusChance) {
-          if (status == StatusType.stun && target.isStunImmune) {
-            events.add(
-              StatusApplied(
-                actor.instanceId,
-                id,
-                status,
-                move.statusDuration,
-                0,
-                true,
-              ),
-            );
-          } else {
-            if (status == StatusType.stun) {
-              target.stunTurns = max(target.stunTurns, move.statusDuration);
-            }
-            if (status == StatusType.burn) {
-              target.burnTurns = max(target.burnTurns, move.statusDuration);
-            }
-            if (status == StatusType.empower) {
-              target.empowerTurns = max(
-                target.empowerTurns,
-                move.statusDuration,
-              );
-            }
-            events.add(
-              StatusApplied(
-                actor.instanceId,
-                id,
-                status,
-                move.statusDuration,
-                0,
-                false,
-              ),
-            );
-          }
-        }
+        if (target == null || !target.isAlive) continue;
+        _applyMoveToTarget(
+          actor: actor,
+          target: target,
+          move: move,
+          events: events,
+        );
       }
     }
     if (actor.empowerTurns > 0) {
@@ -503,6 +386,199 @@ final class BattleEngine {
       events.addAll(_advance());
     }
     return events;
+  }
+
+
+  List<String> _resolveActionTargets(
+    int skillIndex,
+    MoveDef move,
+    List<String> requestedIds,
+  ) {
+    final groups = getValidTargets(skillIndex);
+    final validIds = groups.expand((group) => group).toSet();
+    final requestedSet = requestedIds.toSet();
+    if (requestedIds.isEmpty ||
+        requestedSet.length != requestedIds.length ||
+        requestedIds.any((id) => !validIds.contains(id))) {
+      throw ArgumentError('Invalid or duplicate target');
+    }
+
+    switch (move.targetType) {
+      case TargetType.singleEnemy:
+      case TargetType.singleAlly:
+      case TargetType.self:
+        if (requestedIds.length != 1) {
+          throw ArgumentError(
+            'Single-target moves require exactly one valid target',
+          );
+        }
+        return requestedIds;
+      case TargetType.allEnemies:
+      case TargetType.allAllies:
+        final expectedIds = groups.single;
+        if (requestedIds.length != expectedIds.length ||
+            !requestedSet.containsAll(expectedIds)) {
+          throw ArgumentError(
+            'Area moves require every valid target exactly once',
+          );
+        }
+        return expectedIds;
+    }
+  }
+
+  void _applyMoveToTarget({
+    required BattleUnit actor,
+    required BattleUnit target,
+    required MoveDef move,
+    required List<BattleEvent> events,
+  }) {
+    if (move.powerMult > 0) {
+      _applyDamage(actor, target, move, events);
+      if (!target.isAlive) return;
+    }
+
+    if (move.healPercent > 0) {
+      final amount = min(
+        target.maxHp - target.hp,
+        DamageCalc.calcHealAmount(target.maxHp, move.healPercent),
+      );
+      target.hp += amount;
+      events.add(HealApplied(actor.instanceId, target.instanceId, amount, target.hp));
+    }
+    if (move.staminaRestore > 0) {
+      final old = target.stamina;
+      target.stamina = min(target.maxStamina, old + move.staminaRestore);
+      events.add(
+        StaminaRestored(
+          actor.instanceId,
+          target.instanceId,
+          target.stamina - old,
+          target.stamina,
+        ),
+      );
+    }
+    if (move.shieldPercent > 0 || move.statusType == StatusType.shield) {
+      final old = target.shield;
+      target.shield = min(
+        DamageCalc.maxShieldFor(target.maxHp),
+        old + DamageCalc.calcShieldAmount(target.maxHp, move.shieldPercent),
+      );
+      target.shieldTurns = max(
+        target.shieldTurns,
+        move.statusDuration > 0 ? move.statusDuration : 3,
+      );
+      events.add(
+        StatusApplied(
+          actor.instanceId,
+          target.instanceId,
+          StatusType.shield,
+          target.shieldTurns,
+          target.shield - old,
+          false,
+        ),
+      );
+    }
+    _applyStatus(actor, target, move, events);
+  }
+
+  void _applyDamage(
+    BattleUnit actor,
+    BattleUnit target,
+    MoveDef move,
+    List<BattleEvent> events,
+  ) {
+    final multiplier = gameData.getElementMultiplier(
+      move.element,
+      target.monsterDef.element,
+    );
+    final rawDamage = DamageCalc.calculateDamage(
+      atk: actor.atk,
+      powerMult: move.powerMult,
+      elemMult: multiplier,
+      attackerEmpowered: actor.empowerTurns > 0,
+      random: random,
+    );
+    final absorption = DamageCalc.applyShieldAbsorption(
+      incomingDamage: rawDamage,
+      currentShield: target.shield,
+    );
+    target.shield = absorption.remainingShield;
+    if (target.shield == 0) target.shieldTurns = 0;
+    target.hp -= absorption.hpDamage;
+    if (actor.team == 0) {
+      totalPlayerDamage += min(
+        target.hp + absorption.hpDamage,
+        absorption.hpDamage,
+      );
+    }
+    events.add(
+      DamageDealt(
+        actor.instanceId,
+        target.instanceId,
+        rawDamage,
+        absorption.absorbed,
+        absorption.hpDamage,
+        target.hp,
+        target.shield,
+        multiplier,
+        isWeak: DamageCalc.isWeak(multiplier),
+        isResist: DamageCalc.isResist(multiplier),
+      ),
+    );
+    if (target.hp <= 0) {
+      target.hp = 0;
+      events.add(UnitKO(target.instanceId, target.team));
+    }
+  }
+
+  void _applyStatus(
+    BattleUnit actor,
+    BattleUnit target,
+    MoveDef move,
+    List<BattleEvent> events,
+  ) {
+    final status = move.statusType;
+    if (status == null ||
+        status == StatusType.shield ||
+        random.nextDouble() >= move.statusChance) {
+      return;
+    }
+    if (status == StatusType.stun && target.isStunImmune) {
+      events.add(
+        StatusApplied(
+          actor.instanceId,
+          target.instanceId,
+          status,
+          move.statusDuration,
+          0,
+          true,
+        ),
+      );
+      return;
+    }
+    switch (status) {
+      case StatusType.stun:
+        target.stunTurns = max(target.stunTurns, move.statusDuration);
+        break;
+      case StatusType.burn:
+        target.burnTurns = max(target.burnTurns, move.statusDuration);
+        break;
+      case StatusType.empower:
+        target.empowerTurns = max(target.empowerTurns, move.statusDuration);
+        break;
+      case StatusType.shield:
+        break;
+    }
+    events.add(
+      StatusApplied(
+        actor.instanceId,
+        target.instanceId,
+        status,
+        move.statusDuration,
+        0,
+        false,
+      ),
+    );
   }
 
   List<BattleEvent> _advance({bool startRound = false}) {

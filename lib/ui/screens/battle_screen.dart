@@ -512,42 +512,39 @@ class _BattleScreenState extends State<BattleScreen>
     var bossWins = widget.settingsStore.ladderWins;
     String? key;
     String? keyName;
+    final canReward = won && (widget.isBountySkirmish || stage != null);
     if (widget.isLocalPvp) {
       unawaited(
         widget.settingsStore.setPvpPlayed(widget.settingsStore.pvpPlayed + 1),
       );
-    } else if (won && (widget.isBountySkirmish || stage != null)) {
-      base = widget.isBountySkirmish ? 200 : stage!.goldReward;
-      bonus = total > 0 && survivors == total
-          ? (widget.isBountySkirmish ? 50 : stage!.bonusGold)
-          : 0;
+    } else {
+      if (canReward) {
+        base = widget.isBountySkirmish ? 200 : stage!.goldReward;
+        bonus = total > 0 && survivors == total
+            ? (widget.isBountySkirmish ? 50 : stage!.bonusGold)
+            : 0;
+        key = widget.isBountySkirmish
+            ? widget.bountyKeyId
+            : stage?.intermissionKeyId;
+        keyName = key == null ? null : widget.gameData.itemsById[key]?.name;
+        if (stage?.isBossStage == true) {
+          bossWins = widget.settingsStore.ladderWins + 1;
+          unawaited(widget.settingsStore.setLadderWins(bossWins));
+          unawaited(widget.settingsStore.setBossUnlocked(true));
+        }
+      }
+
       if (run != null) {
-        run.p1Gold += base + bonus;
-        for (final u in p1) {
-          run.monsterCurrentHp[u.monsterDef.id] = u.hp.clamp(0, u.maxHp);
-        }
-        if (!widget.isBountySkirmish && stage != null) {
-          run.clearedStages.add(stage.index);
-          if (stage.isBossStage) {
-            run.unlockBossIfReady();
-          } else if (run.stageIndex <= stage.index) {
-            run.stageIndex = (stage.index + 1).clamp(0, 3);
-          }
-        }
-      }
-      key = widget.isBountySkirmish
-          ? widget.bountyKeyId
-          : stage?.intermissionKeyId;
-      keyName = key == null ? null : widget.gameData.itemsById[key]?.name;
-      if (stage?.isBossStage == true) {
-        bossWins = widget.settingsStore.ladderWins + 1;
-        unawaited(widget.settingsStore.setLadderWins(bossWins));
-        unawaited(widget.settingsStore.setBossUnlocked(true));
-      }
-    }
-    if (!widget.isLocalPvp && !won && run != null) {
-      for (final u in p1) {
-        run.monsterCurrentHp[u.monsterDef.id] = u.hp.clamp(0, u.maxHp);
+        run.recordBattleResult(
+          currentHpByMonsterId: {
+            for (final unit in p1)
+              unit.monsterDef.id: unit.hp.clamp(0, unit.maxHp),
+          },
+          goldEarned: canReward ? base + bonus : 0,
+          clearedStageIndex:
+              canReward && !widget.isBountySkirmish ? stage?.index : null,
+          isBossStage: canReward && stage?.isBossStage == true,
+        );
       }
     }
     final boss = stage?.isBossStage ?? widget.isBossStage;

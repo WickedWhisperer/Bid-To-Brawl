@@ -105,9 +105,9 @@ lib/main.dart, lib/app.dart
 lib/core/ (constants.dart, theme.dart, settings_store.dart, audio_service.dart, run_state.dart)
 lib/data/models/ (element_type.dart, status_type.dart, move_def.dart, monster_def.dart, item_def.dart, stage_def.dart)
 lib/data/repositories/game_data.dart
-lib/battle/ (battle_unit.dart, battle_event.dart, damage_calc.dart, ai_controller.dart, battle_engine.dart)
-lib/auction/ (auction_models.dart, auction_event.dart, ai_bidder.dart, auction_engine.dart)
-lib/game/ (bid_to_brawl_game.dart, components/: arena_background.dart, monster_actor.dart, damage_popup.dart, vfx_burst.dart)
+lib/battle/ (battle_unit.dart, battle_event.dart, damage_calc.dart, action_controller.dart, ai_controller.dart, battle_engine.dart)
+lib/auction/ (auction_models.dart, auction_event.dart, auction_controller.dart, ai_bidder.dart, auction_engine.dart)
+lib/game/ (bid_to_brawl_game.dart, bid_to_brawl_game_playback.dart, battle_formation.dart, monster_motion_profile.dart, components/: arena_background.dart, monster_actor.dart, combat_attack_effect.dart, monster_actor_rendering.dart, damage_popup.dart, vfx_burst.dart)
 lib/ui/widgets/ (glossy_button.dart, element_badge.dart, skill_card.dart, gavel_timer.dart, outlined_text.dart)
 lib/ui/overlays/ (battle_hud_overlay.dart, unit_bars_overlay.dart, pause_settings_overlay.dart, result_overlay.dart)
 lib/ui/screens/ (loading_screen.dart, title_screen.dart, auction_screen.dart, ladder_screen.dart, battle_screen.dart, codex_screen.dart)
@@ -115,7 +115,7 @@ assets/data/ (elements.json, moves.json, monsters.json, items.json, ladder.json)
 assets/images/ (monsters/, backgrounds/, loading/, icons/)
 assets/audio/ (music/, sfx/)
 assets/fonts/ (LilitaOne-Regular.ttf, Nunito-\*.ttf)
-test/ (battle_engine_test.dart, auction_engine_test.dart)
+test/ (battle_engine_test.dart, auction_engine_test.dart, battle_formation_test.dart, combat_audio_profile_test.dart, game_data_test.dart, monster_motion_profile_test.dart, run_state_test.dart, widget_test.dart, test_data.dart)
 
 ## Free-Agent Execution & Verification Rules
 

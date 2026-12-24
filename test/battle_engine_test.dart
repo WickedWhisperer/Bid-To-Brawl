@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:bid_to_brawl/battle/ai_controller.dart';
@@ -12,19 +11,11 @@ import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_data.dart';
+
 late GameData data;
 void main() {
-  setUpAll(() {
-    String read(String name) =>
-        File('assets/data/$name.json').readAsStringSync();
-    data = GameData.fromJsonStrings(
-      elements: read('elements'),
-      moves: read('moves'),
-      monsters: read('monsters'),
-      items: read('items'),
-      ladder: read('ladder'),
-    );
-  });
+  setUpAll(() => data = loadTestGameData());
 
   test('every monster has a zero-stamina special move', () {
     for (final monster in data.monstersById.values) {
@@ -402,6 +393,83 @@ void main() {
     expect(second.hp, second.maxHp);
     expect(engine.currentUnit, same(actor));
     expect(engine.turnsTaken, 0);
+  });
+
+  test('area moves require every living target exactly once', () {
+    final actor = BattleUnit(
+      instanceId: 'pyroclaw',
+      monsterDef: data.monstersById['pyroclaw']!,
+      team: 0,
+      slotIndex: 0,
+      spd: 200,
+    );
+    final first = BattleUnit(
+      instanceId: 'tideguard',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 1,
+      slotIndex: 0,
+      spd: 1,
+    );
+    final second = BattleUnit(
+      instanceId: 'briarhide',
+      monsterDef: data.monstersById['briarhide']!,
+      team: 1,
+      slotIndex: 1,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [actor, first, second],
+      random: Random(5),
+    )..startBattle();
+
+    expect(
+      () => engine.submitAction(BattleAction.skill(1, [first.instanceId])),
+      throwsArgumentError,
+    );
+    expect(
+      () => engine.submitAction(
+        BattleAction.skill(
+          1,
+          [first.instanceId, second.instanceId, second.instanceId],
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(actor.stamina, actor.maxStamina);
+    expect(engine.turnsTaken, 0);
+
+    final events = engine.submitAction(
+      BattleAction.skill(1, [second.instanceId, first.instanceId]),
+    );
+    expect(
+      events.whereType<MoveUsed>().single.targetIds,
+      [first.instanceId, second.instanceId],
+    );
+  });
+
+  test('battle setup rejects missing teams and duplicate unit IDs', () {
+    final player = BattleUnit(
+      instanceId: 'shared',
+      monsterDef: data.monstersById['pyroclaw']!,
+      team: 0,
+      slotIndex: 0,
+    );
+    final opponent = BattleUnit(
+      instanceId: 'shared',
+      monsterDef: data.monstersById['tideguard']!,
+      team: 1,
+      slotIndex: 0,
+    );
+
+    expect(
+      () => BattleEngine(gameData: data, units: [player]),
+      throwsArgumentError,
+    );
+    expect(
+      () => BattleEngine(gameData: data, units: [player, opponent]),
+      throwsArgumentError,
+    );
   });
 
   test('local PvP applies each rune using its item definition value', () {

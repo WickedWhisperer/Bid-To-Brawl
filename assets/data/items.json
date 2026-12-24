@@ -7,7 +7,7 @@
     "startBid": 120,
     "aiMaxCap": 210,
     "statTag": "KEY 1/3",
-    "value": 1.0,
+    "value": 1,
     "iconPath": "assets/images/icons/ember_key.png"
   },
   {
@@ -18,7 +18,7 @@
     "startBid": 160,
     "aiMaxCap": 270,
     "statTag": "KEY 2/3",
-    "value": 1.0,
+    "value": 1,
     "iconPath": "assets/images/icons/tide_key.png"
   },
   {
@@ -29,7 +29,7 @@
     "startBid": 200,
     "aiMaxCap": 340,
     "statTag": "KEY 3/3",
-    "value": 1.0,
+    "value": 1,
     "iconPath": "assets/images/icons/dawn_key.png"
   },
   {
@@ -51,7 +51,7 @@
     "startBid": 90,
     "aiMaxCap": 200,
     "statTag": "+15 SPD",
-    "value": 15.0,
+    "value": 15,
     "iconPath": "assets/images/icons/speed_rune.png"
   },
   {
@@ -85,7 +85,8 @@
     "aiMaxCap": 140,
     "statTag": "+50% HP",
     "value": 0.5,
-    "iconPath": "assets/images/icons/heal_tonic.png"
+    "iconPath": "assets/images/icons/heal_tonic.png",
+    "effect": "healPercent"
   },
   {
     "id": "war_banner",
@@ -96,6 +97,7 @@
     "aiMaxCap": 250,
     "statTag": "FULL HP +10% ATK",
     "value": 0.1,
-    "iconPath": "assets/images/icons/fire.svg"
+    "iconPath": "assets/images/icons/fire.svg",
+    "effect": "fullHealAndAttackBoost"
   }
 ]

@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:bid_to_brawl/auction/ai_bidder.dart';
@@ -7,22 +5,14 @@ import 'package:bid_to_brawl/auction/auction_engine.dart';
 import 'package:bid_to_brawl/auction/auction_event.dart';
 import 'package:bid_to_brawl/auction/auction_models.dart';
 import 'package:bid_to_brawl/data/models/item_def.dart';
-import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_data.dart';
+
 void main() {
-  final monsters =
-      (jsonDecode(
-        File('assets/data/monsters.json').readAsStringSync(),
-      ) as List).map((value) {
-        return MonsterDef.fromJson(value as Map<String, dynamic>);
-      }).toList();
-  final items =
-      (jsonDecode(
-        File('assets/data/items.json').readAsStringSync(),
-      ) as List).map((value) {
-        return ItemDef.fromJson(value as Map<String, dynamic>);
-      }).toList();
+  final gameData = loadTestGameData();
+  final monsters = gameData.monstersById.values.toList();
+  final items = gameData.itemsById.values.toList();
 
   test('draft filters boss and applies reserve limits', () {
     final engine = AuctionEngine.forMonsterDraft(

@@ -1,5 +1,7 @@
 enum ItemKind { sanctumKey, rune, consumable }
 
+enum ConsumableEffect { none, healPercent, fullHealAndAttackBoost }
+
 final class ItemDef {
   const ItemDef({
     required this.id,
@@ -11,6 +13,7 @@ final class ItemDef {
     required this.statTag,
     required this.value,
     required this.iconPath,
+    this.effect = ConsumableEffect.none,
   });
 
   final String id;
@@ -22,6 +25,7 @@ final class ItemDef {
   final String statTag;
   final double value;
   final String iconPath;
+  final ConsumableEffect effect;
 
   factory ItemDef.fromJson(Map<String, dynamic> json) => ItemDef(
     id: json['id'] as String,
@@ -33,5 +37,8 @@ final class ItemDef {
     statTag: json['statTag'] as String,
     value: (json['value'] as num).toDouble(),
     iconPath: json['iconPath'] as String,
+    effect: json['effect'] == null
+        ? ConsumableEffect.none
+        : ConsumableEffect.values.byName(json['effect'] as String),
   );
 }

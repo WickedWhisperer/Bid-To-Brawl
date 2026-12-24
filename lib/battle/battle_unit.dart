@@ -25,13 +25,9 @@ final class BattleUnit {
     bool? isBoss,
     double scale = 1.0,
     String? tintHex,
-    int? minionHpOverride,
-    double minionAtkScale = 1.0,
-    double? minionScale,
-    String? minionTintHex,
-  }) : maxHp = minionHpOverride ?? maxHp ?? monsterDef.hp,
-       hp = hp ?? minionHpOverride ?? maxHp ?? monsterDef.hp,
-       atk = ((atk ?? monsterDef.atk) * minionAtkScale).round(),
+  }) : maxHp = maxHp ?? monsterDef.hp,
+       hp = hp ?? maxHp ?? monsterDef.hp,
+       atk = atk ?? monsterDef.atk,
        spd = spd ?? monsterDef.spd,
        maxStamina = maxStamina ?? 100,
        stamina = stamina ?? 100,
@@ -39,8 +35,8 @@ final class BattleUnit {
            permanentStunImmune ?? monsterDef.permanentStunImmune,
        cooldowns = cooldowns ?? <String, int>{},
        isBoss = isBoss ?? monsterDef.isBoss,
-       scale = minionScale ?? scale,
-       tintHex = minionTintHex ?? tintHex;
+       scale = scale,
+       tintHex = tintHex;
 
   final String instanceId;
   final MonsterDef monsterDef;
@@ -67,9 +63,6 @@ final class BattleUnit {
 
   bool get isAlive => hp > 0;
   bool get isStunImmune => permanentStunImmune || stunImmuneTurns > 0;
-
-  void clampHp() => hp = hp.clamp(0, maxHp);
-  void clampStamina() => stamina = stamina.clamp(0, maxStamina);
 
   void tickCooldowns() {
     for (final moveId in cooldowns.keys.toList()) {

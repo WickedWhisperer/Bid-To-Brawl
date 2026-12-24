@@ -1,21 +1,14 @@
-import 'dart:io';
-
 import 'package:bid_to_brawl/core/run_state.dart';
+import 'package:bid_to_brawl/data/models/item_def.dart';
 import 'package:bid_to_brawl/data/repositories/game_data.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_data.dart';
 
 void main() {
   late GameData gameData;
 
-  setUpAll(() {
-    gameData = GameData.fromJsonStrings(
-      elements: File('assets/data/elements.json').readAsStringSync(),
-      moves: File('assets/data/moves.json').readAsStringSync(),
-      monsters: File('assets/data/monsters.json').readAsStringSync(),
-      items: File('assets/data/items.json').readAsStringSync(),
-      ladder: File('assets/data/ladder.json').readAsStringSync(),
-    );
-  });
+  setUpAll(() => gameData = loadTestGameData());
 
   test('healing consumable restores and revives every squad member', () {
     final run = RunState()
@@ -74,6 +67,107 @@ void main() {
     run.ownedKeyIds.add('dawn_key');
     expect(run.unlockBossIfReady(), isTrue);
     expect(run.stageIndex, 3);
+  });
+
+  test('draft and auction settlements notify once per transition', () {
+    final run = RunState();
+    var notifications = 0;
+    run.addListener(() => notifications++);
+
+    run.completeMonsterDraft(
+      playerMonsterIds: ['pyroclaw', 'tideguard', 'briarhide'],
+      rivalMonsterIds: ['luxwing', 'vexshade', 'cinderdart'],
+      playerGold: 620,
+      rivalGold: 580,
+      isLocalPvp: false,
+      auctionLog: ['Draft complete'],
+    );
+    expect(notifications, 1);
+    expect(run.p1TeamIds, ['pyroclaw', 'tideguard', 'briarhide']);
+    expect(run.rivalDraftedIds, ['luxwing', 'vexshade', 'cinderdart']);
+    expect(run.p1Gold, 620);
+
+    run.settleIntermission(
+      playerGold: 400,
+      wonKeyIds: ['ember_key'],
+      missedKeyIds: ['tide_key'],
+      wonRuneIds: ['strength_rune'],
+      wonConsumableIds: ['heal_tonic'],
+      gameData: gameData,
+      auctionLog: ['Won Ember Key'],
+    );
+    expect(notifications, 2);
+    expect(run.ownedKeyIds, contains('ember_key'));
+    expect(run.missedKeyIds, contains('tide_key'));
+    expect(run.activeRunes.single.id, 'strength_rune');
+    expect(run.lastAuctionLog, ['Won Ember Key']);
+
+    run.settleKeyReauction(
+      playerGold: 350,
+      wonKeyIds: ['tide_key'],
+      missedKeyIds: const [],
+      auctionLog: ['Recovered Tide Key'],
+    );
+    expect(notifications, 3);
+    expect(run.ownedKeyIds, containsAll(['ember_key', 'tide_key']));
+    expect(run.missedKeyIds, isEmpty);
+    run.dispose();
+  });
+
+  test('consumable effect, not the item ID, determines its behaviour', () {
+    final run = RunState()
+      ..p1TeamIds.addAll(['pyroclaw', 'tideguard'])
+      ..monsterCurrentHp['pyroclaw'] = 80
+      ..monsterCurrentHp['tideguard'] = 100;
+    final customBanner = ItemDef(
+      id: 'custom_banner',
+      name: 'Custom Banner',
+      kind: ItemKind.consumable,
+      description: 'Test item',
+      startBid: 10,
+      aiMaxCap: 20,
+      statTag: 'FULL HP +12% ATK',
+      value: 0.12,
+      iconPath: '',
+      effect: ConsumableEffect.fullHealAndAttackBoost,
+    );
+
+    run.applyConsumable(customBanner, gameData);
+
+    expect(run.monsterCurrentHp['pyroclaw'], 300);
+    expect(run.monsterCurrentHp['tideguard'], 420);
+    expect(run.permAtkBonus, 0.12);
+    run.dispose();
+  });
+
+  test('battle results persist HP, rewards and stage progression together', () {
+    final run = RunState()
+      ..stageIndex = 0
+      ..ownedKeyIds.addAll(RunState.requiredKeyIds);
+
+    var notifications = 0;
+    run.addListener(() => notifications++);
+    run.recordBattleResult(
+      currentHpByMonsterId: {'pyroclaw': 120, 'tideguard': 200},
+      goldEarned: 350,
+      clearedStageIndex: 1,
+    );
+
+    expect(run.monsterCurrentHp, {'pyroclaw': 120, 'tideguard': 200});
+    expect(run.p1Gold, 1350);
+    expect(run.clearedStages, contains(1));
+    expect(run.stageIndex, 2);
+    expect(notifications, 1);
+
+    run.recordBattleResult(
+      currentHpByMonsterId: {'pyroclaw': 90},
+      clearedStageIndex: 3,
+      isBossStage: true,
+    );
+    expect(run.stageIndex, 3);
+    expect(run.clearedStages, contains(3));
+    expect(run.monsterCurrentHp['pyroclaw'], 90);
+    run.dispose();
   });
 
   test('new ladder run resets every run-scoped value', () {

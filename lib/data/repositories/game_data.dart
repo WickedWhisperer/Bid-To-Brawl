@@ -167,6 +167,13 @@ final class GameData {
       if (item.startBid < 0 || item.aiMaxCap < item.startBid || item.value < 0) {
         throw FormatException('Item "${item.id}" contains an invalid auction value.');
       }
+      final isConsumable = item.kind == ItemKind.consumable;
+      final hasConsumableEffect = item.effect != ConsumableEffect.none;
+      if (isConsumable != hasConsumableEffect) {
+        throw FormatException(
+          'Item "${item.id}" has an invalid consumable effect definition.',
+        );
+      }
     }
 
     for (final attacker in ElementType.values) {
@@ -198,7 +205,6 @@ final class GameData {
         'Expected four ladder stages; found ${stages.length}.',
       );
     }
-    final stageIndexes = <int>{};
     var bossStageCount = 0;
     for (var i = 0; i < stages.length; i++) {
       final stage = stages[i];
@@ -214,9 +220,6 @@ final class GameData {
         throw FormatException(
           'Expected ladder stage index $i; found ${stage.index}.',
         );
-      }
-      if (!stageIndexes.add(stage.index)) {
-        throw FormatException('Duplicate ladder stage index ${stage.index}.');
       }
       for (final monsterId in stage.enemyMonsterIds) {
         if (!monstersById.containsKey(monsterId)) {
