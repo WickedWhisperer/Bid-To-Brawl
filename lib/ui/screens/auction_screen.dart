@@ -1,8 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-part 'auction_screen_painters.dart';
-
-
 import 'package:bid_to_brawl/auction/ai_bidder.dart';
 import 'package:bid_to_brawl/auction/auction_engine.dart';
 import 'package:bid_to_brawl/auction/auction_event.dart';
@@ -21,6 +18,7 @@ import 'package:bid_to_brawl/ui/widgets/glossy_button.dart';
 import 'package:bid_to_brawl/ui/widgets/outlined_text.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
+part 'auction_screen_painters.dart';
 
 class AuctionScreen extends StatefulWidget {
   const AuctionScreen({
