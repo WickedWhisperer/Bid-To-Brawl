@@ -241,6 +241,8 @@ class MonsterActor extends PositionComponent {
 
   double _easeInOutSine(double t) => -(math.cos(math.pi * t) - 1.0) / 2.0;
 
+  double _easeInCubic(double t) => t * t * t;
+
   void _completeAnim() {
     final c = _animCompleter;
     _animCompleter = null;
@@ -337,50 +339,35 @@ class MonsterActor extends PositionComponent {
     _animElapsed += d;
     switch (_anim) {
       case _AnimKind.lunge:
-        final power = _attackHeavy ? 1.34 : 1.0;
-        // Monster-specific anticipation and travel, with a shared hit-stop
-        // and return window so battle pacing remains predictable.
-        final windUp = motion.windUpSec * (_attackHeavy ? 1.16 : 1.0);
-        final lunge = motion.lungeSec * (_attackHeavy ? 1.08 : 1.0);
-        final hold = CombatTiming.hitstopSec * (_attackHeavy ? 1.45 : 1.0);
-        const ret = CombatTiming.returnSec;
-        final t1 = windUp;
-        final t2 = t1 + lunge;
-        final t3 = t2 + hold;
-        final t4 = t3 + ret;
+        // Compact battle.dart runs every lunge/leap on a 1.1s timeline:
+        // wind-up 0-.20, travel .20-.50, impact hold .50-.68, recovery .68-1.
+        const windUp = 1.1 * 0.20;
+        const travelDuration = 1.1 * 0.30;
+        const impactHold = 1.1 * 0.18;
+        const returnDuration = 1.1 * 0.32;
+        const impactAt = windUp + travelDuration;
+        const returnAt = impactAt + impactHold;
+        const total = windUp + travelDuration + impactHold + returnDuration;
 
-        final windPos = _animStart +
-            Vector2(-motion.windUpDistance * facingSign, 0);
-        // Do not lose the hit if a slow frame jumps across the short hit-stop
-        // window; the presentation event must still fire exactly once.
-        if (_animElapsed >= t2 && !_impactFired) {
-          _impactFired = true;
-          final cb = _onImpact;
-          _onImpact = null;
-          cb?.call();
-        }
-        if (_animElapsed < t1) {
+        final windPos = _animStart + Vector2(-30.0 * facingSign, 0);
+        if (_animElapsed < windUp) {
           final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
           position.setFrom(_animStart + (windPos - _animStart) * p);
-          _poseScaleY = 1.0 - motion.attackSquashY * power * p;
-          _poseScaleX = 1.0 + motion.attackStretchX * power * p;
-          _poseRotate = -motion.attackTilt * facingSign * p;
-        } else if (_animElapsed < t2) {
-          final p = _easeInOutSine(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
+          _poseScaleY = 1.0 - 0.12 * p;
+          _poseScaleX = 1.0 + 0.10 * p;
+          _poseRotate = -facingSign * 0.20 * p;
+        } else if (_animElapsed < impactAt) {
+          final p = _easeInCubic(
+            ((_animElapsed - windUp) / travelDuration).clamp(0.0, 1.0),
+          );
           final travel = windPos + (_animTarget - windPos) * p;
-          // Heavy single-target moves use the ZIP's distinct leap beat.
-          final arcHeight = _attackHeavy
-              ? motion.heavyLungeArcPx
-              : motion.lungeArcPx;
-          // The compact version's heavy leap rises by 35% of the battle
-          // viewport. The motion profile stores that 252px virtual height.
-          travel.y -= math.sin(p * math.pi) * arcHeight;
+          travel.y -= math.sin(p * math.pi) *
+              (_attackHeavy ? 252.0 : 20.0);
           position.setFrom(travel);
-          _poseScaleX = 1.0 + motion.attackStretchX * power * (1 - p * 0.35);
-          _poseScaleY = 1.0 - motion.attackSquashY * power * (1 - p * 0.25);
-          _poseRotate = (-motion.attackTilt + motion.attackTilt * 2.0 * p) *
-              facingSign;
-        } else if (_animElapsed < t3) {
+          _poseScaleX = 1.0 + 0.15;
+          _poseScaleY = 1.0 - 0.08;
+          _poseRotate = facingSign * 0.25 * p;
+        } else if (_animElapsed < returnAt) {
           position.setFrom(_animTarget);
           if (!_impactFired) {
             _impactFired = true;
@@ -388,28 +375,32 @@ class MonsterActor extends PositionComponent {
             _onImpact = null;
             cb?.call();
           }
-          _poseScaleX = 1.0 + motion.impactStretchX * power;
-          _poseScaleY = 1.0 - motion.impactSquashY * power;
-          _poseRotate = motion.impactTilt * facingSign;
-        } else if (_animElapsed < t4) {
-          final p = _easeOutCubic(((_animElapsed - t3) / ret).clamp(0.0, 1.0));
+          _poseRotate = facingSign * 0.35;
+        } else if (_animElapsed < total) {
+          final p = _easeInOutSine(
+            ((_animElapsed - returnAt) / returnDuration).clamp(0.0, 1.0),
+          );
           position.setFrom(_animTarget + (homePosition - _animTarget) * p);
-          _poseScaleX = 1.0 + motion.impactStretchX * power * (1 - p);
-          _poseScaleY = 1.0 - motion.impactSquashY * power * (1 - p);
-          _poseRotate = motion.impactTilt * facingSign * (1.0 - p);
+          _hoverOffset = idleHoverOffset - math.sin(p * math.pi) * 40.0;
         } else {
           position.setFrom(homePosition);
           _completeAnim();
         }
 
       case _AnimKind.cast:
-        final total = motion.castDurationSec;
+        // Compact buffs and support casts use the same 1.1s timeline and
+        // connect exactly halfway through the animation.
+        const total = 1.1;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
-        final arc = math.sin(p * math.pi);
-        _hoverOffset = idleHoverOffset - arc * motion.castLiftPx;
-        _poseScaleY = 1.0 + arc * motion.castStretchY;
-        _poseScaleX = 1.0 - arc * motion.castSquashX;
-        // Compact buffs land their visual pulse halfway through the cast.
+        final arc = math.sin(math.min(1.0, p / 0.8) * math.pi);
+        _hoverOffset = idleHoverOffset - arc * 30.0;
+        _poseScaleY = 1.0 + arc * 0.12;
+        _poseScaleX = 1.0 + arc * 0.12;
+        if (p > 0.4 && p < 0.6) {
+          position.setFrom(homePosition + Vector2(facingSign * 25.0, 0));
+        } else {
+          position.setFrom(homePosition);
+        }
         if (!_impactFired && p >= 0.5) {
           _impactFired = true;
           final cb = _onImpact;
@@ -417,21 +408,20 @@ class MonsterActor extends PositionComponent {
           cb?.call();
         }
         if (_animElapsed >= total) {
-          if (!_impactFired) {
-            _impactFired = true;
-            final cb = _onImpact;
-            _onImpact = null;
-            cb?.call();
-          }
           position.setFrom(homePosition);
           _completeAnim();
         }
 
       case _AnimKind.aoeCast:
-        final total = motion.castDurationSec * 1.48;
+        const total = 1.1;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
-        final windUpEnd = motion.aoeWindUpRatio;
-        final impactAt = motion.aoeImpactRatio;
+        const windUpEnd = 0.25;
+        const impactAt = 0.50;
+        if (p > 0.4 && p < 0.6) {
+          position.setFrom(homePosition + Vector2(facingSign * 25.0, 0));
+        } else {
+          position.setFrom(homePosition);
+        }
         final lift = motion.castLiftPx * motion.aoeLiftMultiplier;
         if (!_releaseFired && p >= windUpEnd) {
           _releaseFired = true;
@@ -494,37 +484,20 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.hurt:
-        final total = motion.hurtDuration * (_hurtHeavy ? 1.18 : 1.0);
+        const total = 0.30;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
-        if (p < 0.18) {
-          // A sharp contact squash makes the hit readable before recoil.
-          final impact = _easeOutCubic(p / 0.18);
-          _poseScaleX = 1.0 + motion.hurtImpactSquash * _hurtStrength * impact;
-          _poseScaleY =
-              1.0 - motion.hurtImpactSquash * 0.82 * _hurtStrength * impact;
-          _poseRotate = motion.hurtTilt * _hurtDirection * 0.35 * impact;
-          position.setFrom(homePosition);
-        } else {
-          final recovery = ((p - 0.18) / 0.82).clamp(0.0, 1.0);
-          final recoil = 1.0 - _easeOutCubic(recovery);
-          final heavyFactor = _hurtHeavy ? 1.42 : 1.0;
-          final dist = motion.hurtDistance *
-              motion.hurtKnockbackMultiplier * heavyFactor * _hurtStrength;
-          final stagger = _hurtHeavy
-              ? math.sin(_animElapsed * 180) * 8.0 * recoil * _hurtStrength
-              : math.sin(_animElapsed * 180) * 6.0 * recoil * _hurtStrength;
-          final lift = math.sin(recovery * math.pi) *
-              motion.hurtLiftPx * (_hurtHeavy ? 1.25 : 1.0) * _hurtStrength;
-          position.setFrom(
-            homePosition + Vector2(_hurtDirection * dist * recoil + stagger, 0),
-          );
-          _hoverOffset = idleHoverOffset - lift;
-          _poseScaleX =
-              1.0 - (_hurtHeavy ? 0.13 : 0.075) * recoil * _hurtStrength;
-          _poseScaleY =
-              1.0 + (_hurtHeavy ? 0.12 : 0.055) * recoil * _hurtStrength;
-          _poseRotate = motion.hurtTilt * _hurtDirection * recoil;
-        }
+        final recoil = 1.0 - p;
+        final dist = 40.0 * _hurtStrength;
+        final stagger = math.sin(_animElapsed * 200.0) *
+            6.0 * recoil * _hurtStrength;
+        position.setFrom(
+          homePosition +
+              Vector2(_hurtDirection * dist * recoil + stagger, 0),
+        );
+        _hoverOffset = idleHoverOffset;
+        _poseScaleX = 1.0;
+        _poseScaleY = 1.0;
+        _poseRotate = 0.30 * _hurtDirection * recoil;
         if (_animElapsed >= total) {
           position.setFrom(homePosition);
           _completeAnim();
@@ -648,7 +621,7 @@ class MonsterActor extends PositionComponent {
     _hurtStrength = comboHurtStrength(_hurtCombo);
     _hurtHeavy = isHeavy;
     _hurtDirection = sourceFacingSign ?? -facingSign;
-    _hurtFlash = isHeavy ? 0.20 : 0.15;
+    _hurtFlash = 0.10;
     flashStrength = 1.0;
     return _startAnim(_AnimKind.hurt);
   }
