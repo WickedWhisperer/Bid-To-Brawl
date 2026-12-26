@@ -41,8 +41,9 @@ class MonsterMotionProfile {
   final double victoryHopPx, victoryStretchY, victorySquashX;
 
   /// Flight time between the AoE release beat and its impact beat.
-  double get aoeProjectileFlightSec =>
-      castDurationSec * 1.48 * (aoeImpactRatio - aoeWindUpRatio);
+  // Compact battle.dart sends projectiles from t=.25 to the .50 impact
+  // point on its shared 1.1s animation timeline.
+  double get aoeProjectileFlightSec => 1.1 * (0.50 - 0.25);
 
   static const lizard = MonsterMotionProfile(
     breathPeriodSec: 2.0, groundBobPx: 2.0,
