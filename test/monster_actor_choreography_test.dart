@@ -1,10 +1,7 @@
-
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
-import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ActorHarness extends FlameGame {
@@ -32,6 +29,38 @@ MonsterActor _actor({
   position: position ?? Vector2(350, 400),
 );
 
+Future<_ActorHarness> _mountActorGame(
+  WidgetTester tester,
+  MonsterActor actor,
+) async {
+  final game = _ActorHarness(actor);
+  game.onGameResize(Vector2(800, 800));
+
+  await tester.runAsync(() async {
+    // These are the public startup operations used internally by GameWidget
+    // in Flame 1.38.2. Starting directly avoids the widget test ticker.
+    // ignore: invalid_use_of_internal_member
+    await game.load();
+    // ignore: invalid_use_of_internal_member
+    game.mount();
+    await game.ready();
+  });
+
+  // Flush any final lifecycle event after all onLoad futures have completed.
+  game.update(0);
+  expect(game.isLoaded, isTrue);
+  expect(game.isMounted, isTrue);
+  expect(actor.isLoaded, isTrue);
+  expect(actor.isMounted, isTrue);
+  expect(actor.hasLoadedMonsterSprite, isTrue);
+  expect(actor.spriteComponentForTesting, isNotNull);
+  expect(actor.spriteComponentForTesting!.isMounted, isTrue);
+  expect(actor.spriteComponentForTesting!.sprite!.image.width, 512);
+
+  game.pauseEngine();
+  return game;
+}
+
 Future<void> _pumpFrames(
   WidgetTester tester,
   _ActorHarness game,
@@ -43,77 +72,39 @@ Future<void> _pumpFrames(
   }
 }
 
-Future<_ActorHarness> _waitForMountedSprite(
-  WidgetTester tester,
-  MonsterActor actor,
-) async {
-  print('ACTOR_TEST: preload image');
-  await Flame.images
-      .load('monsters/pyroclaw.png')
-      .timeout(const Duration(seconds: 8));
-  print('ACTOR_TEST: image ready');
-  final game = _ActorHarness(actor);
-  await tester
-      .pumpWidget(GameWidget(game: game))
-      .timeout(const Duration(seconds: 8));
-  print('ACTOR_TEST: widget attached');
-  await Future<void>.sync(game.toBeLoaded)
-      .timeout(const Duration(seconds: 8));
-  print('ACTOR_TEST: game loaded');
-  // GameWidget completes its mount continuation after load; then flush all
-  // pending Flame component loads/mounts, including the SpriteComponent child.
-  await tester.pump();
-  print('ACTOR_TEST: first mount pump, gameMounted=${game.isMounted}');
-  await game.ready().timeout(const Duration(seconds: 8));
-  print('ACTOR_TEST: game ready');
-
-  expect(actor.isLoaded, isTrue);
-  expect(actor.isMounted, isTrue);
-  expect(actor.hasLoadedMonsterSprite, isTrue);
-  expect(actor.spriteComponentForTesting, isNotNull);
-  expect(actor.spriteComponentForTesting!.isMounted, isTrue);
-  expect(
-    actor.spriteComponentForTesting!.sprite!.image.width,
-    512,
-  );
-  game.pauseEngine();
-  return game;
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ZIP choreography through mounted Flame sprite hierarchy', () {
     testWidgets('wind-up and lunge move the real mounted PNG child',
         (tester) async {
-      tester.view.physicalSize = const Size(800, 800);
-      tester.view.devicePixelRatio = 1;
-
       final actor = _actor();
-      final game = await _waitForMountedSprite(tester, actor);
+      final game = await _mountActorGame(tester, actor);
       final home = actor.position.clone();
       final sprite = actor.spriteComponentForTesting!;
       final spriteHome = sprite.absolutePosition.clone();
+
       final animation = actor.playAttackLunge(Vector2(680, 400));
       await _pumpFrames(tester, game, 7); // 112ms inside the 220ms wind-up.
 
       expect(actor.combatAnimationName, 'lunge');
       expect(actor.position.x, lessThan(home.x - 10));
       expect(sprite.absolutePosition.x, lessThan(spriteHome.x - 10));
+
       await _pumpFrames(tester, game, 63);
       await animation;
       expect(actor.combatAnimationName, 'none');
       expect(actor.position.x, closeTo(home.x, 0.001));
       expect(actor.position.y, closeTo(home.y, 0.001));
-      await tester.pumpWidget(const SizedBox.shrink());
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
     testWidgets('heavy attack uses the ZIP leap arc on the child sprite',
         (tester) async {
-      tester.view.physicalSize = const Size(800, 800);
-      tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      final game = await _waitForMountedSprite(tester, actor);
+      final game = await _mountActorGame(tester, actor);
       final sprite = actor.spriteComponentForTesting!;
       final spriteHomeY = sprite.absolutePosition.y;
 
@@ -130,15 +121,15 @@ void main() {
       await _pumpFrames(tester, game, 44);
       await animation;
       expect(actor.position.x, closeTo(350, 0.001));
-      await tester.pumpWidget(const SizedBox.shrink());
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
     testWidgets('cast keeps the ZIP lift, forward jerk and impact timing',
         (tester) async {
-      tester.view.physicalSize = const Size(800, 800);
-      tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      final game = await _waitForMountedSprite(tester, actor);
+      final game = await _mountActorGame(tester, actor);
       final home = actor.position.clone();
       var impacts = 0;
       final animation = actor.playCast(onImpact: () => impacts++);
@@ -156,15 +147,15 @@ void main() {
       await animation;
       expect(actor.position.x, closeTo(home.x, 0.001));
       expect(impacts, 1);
-      await tester.pumpWidget(const SizedBox.shrink());
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
     testWidgets('AoE projectiles release at .25 and impact at .50',
         (tester) async {
-      tester.view.physicalSize = const Size(800, 800);
-      tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      final game = await _waitForMountedSprite(tester, actor);
+      final game = await _mountActorGame(tester, actor);
       var releases = 0;
       var impacts = 0;
       final animation = actor.playAoeCast(
@@ -185,15 +176,15 @@ void main() {
       expect(actor.combatAnimationName, 'none');
       expect(releases, 1);
       expect(impacts, 1);
-      await tester.pumpWidget(const SizedBox.shrink());
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
     testWidgets('target recoil moves away from the attack direction',
         (tester) async {
-      tester.view.physicalSize = const Size(800, 800);
-      tester.view.devicePixelRatio = 1;
       final actor = _actor(facingSign: -1);
-      final game = await _waitForMountedSprite(tester, actor);
+      final game = await _mountActorGame(tester, actor);
       final home = actor.position.clone();
       final animation = actor.playHurt(sourceFacingSign: 1);
 
@@ -204,14 +195,14 @@ void main() {
       await _pumpFrames(tester, game, 17);
       await animation;
       expect(actor.position.x, closeTo(home.x, 0.001));
-      await tester.pumpWidget(const SizedBox.shrink());
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
     testWidgets('KO fades and slides down over 700ms', (tester) async {
-      tester.view.physicalSize = const Size(800, 800);
-      tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      final game = await _waitForMountedSprite(tester, actor);
+      final game = await _mountActorGame(tester, actor);
       final homeY = actor.position.y;
       final animation = actor.playKo();
 
@@ -226,7 +217,9 @@ void main() {
         actor.position.y,
         closeTo(homeY + 0.3 * 302, 0.001),
       );
-      await tester.pumpWidget(const SizedBox.shrink());
+
+      actor.removeFromParent();
+      game.update(0);
     });
   });
 }
