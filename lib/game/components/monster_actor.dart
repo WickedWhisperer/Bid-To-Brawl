@@ -356,7 +356,11 @@ class MonsterActor extends PositionComponent {
         } else if (_animElapsed < t2) {
           final p = _easeInOutSine(((_animElapsed - t1) / lunge).clamp(0.0, 1.0));
           final travel = windPos + (_animTarget - windPos) * p;
-          travel.y -= math.sin(p * math.pi) * motion.lungeArcPx * actorScale;
+          // Heavy single-target moves use the ZIP's distinct leap beat.
+          final arcHeight = _attackHeavy
+              ? motion.heavyLungeArcPx
+              : motion.lungeArcPx;
+          travel.y -= math.sin(p * math.pi) * arcHeight * actorScale;
           position.setFrom(travel);
           _poseScaleX = 1.0 + motion.attackStretchX * power * (1 - p * 0.35);
           _poseScaleY = 1.0 - motion.attackSquashY * power * (1 - p * 0.25);
