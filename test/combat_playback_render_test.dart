@@ -1,0 +1,168 @@
+import 'dart:math';
+
+import 'package:bid_to_brawl/battle/battle_engine.dart';
+import 'package:bid_to_brawl/battle/battle_event.dart';
+import 'package:bid_to_brawl/battle/battle_unit.dart';
+import 'package:bid_to_brawl/data/models/status_type.dart';
+import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
+import 'package:flame/game.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'test_data.dart';
+
+Future<void> _pumpFrames(WidgetTester tester, int frames) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('BattleEngine MoveUsed reaches the mounted Flame sprite',
+      (tester) async {
+    final data = loadTestGameData();
+    final attackerDef = data.monstersById['pyroclaw']!;
+    final targetDef = data.monstersById['tideguard']!;
+    final moves = data.getMovesForMonster(attackerDef);
+    final moveIndex = moves.indexWhere(
+      (move) =>
+          move.targetType == TargetType.singleEnemy &&
+          move.powerMult < 1.3 &&
+          move.staminaCost <= 100,
+    );
+    expect(moveIndex, greaterThanOrEqualTo(0));
+    final move = moves[moveIndex];
+
+    final attacker = BattleUnit(
+      instanceId: 'attacker',
+      monsterDef: attackerDef,
+      team: 0,
+      slotIndex: 0,
+      spd: 1000,
+    );
+    final target = BattleUnit(
+      instanceId: 'target',
+      monsterDef: targetDef,
+      team: 1,
+      slotIndex: 0,
+      maxHp: 10000,
+      hp: 10000,
+      spd: 1,
+    );
+    final engine = BattleEngine(
+      gameData: data,
+      units: [attacker, target],
+      random: Random(7),
+    );
+    engine.startBattle();
+    expect(engine.currentUnit?.instanceId, 'attacker');
+    final events = engine.submitAction(
+      BattleAction.skill(moveIndex, const ['target']),
+    );
+    expect(events.whereType<MoveUsed>().length, 1);
+
+    final game = BidToBrawlGame(
+      backgroundId: 'dawn_meadow',
+      initialUnits: [attacker, target],
+      moveDefinitions: data.movesById,
+    );
+    await tester.pumpWidget(GameWidget(game: game));
+    await tester.runAsync(() async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((!game.isLoaded ||
+              game.actorForTesting('attacker')?.hasLoadedMonsterSprite != true) &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
+
+    final actor = game.actorForTesting('attacker')!;
+    expect(actor.isMounted, isTrue);
+    expect(actor.hasLoadedMonsterSprite, isTrue);
+    final homeX = actor.position.x;
+    final sprite = actor.spriteComponentForTesting!;
+    final spriteHomeX = sprite.absolutePosition.x;
+
+    final playback = game.playEvents(events);
+    await _pumpFrames(tester, 7);
+    expect(actor.combatAnimationName, 'lunge');
+    expect(actor.position.x, lessThan(homeX - 8));
+    expect(sprite.absolutePosition.x, lessThan(spriteHomeX - 8));
+
+    await _pumpFrames(tester, 90);
+    await playback;
+    expect(actor.combatAnimationName, 'none');
+    expect(actor.position.x, closeTo(homeX, 0.001));
+    expect(game.isAnimatingNotifier.value, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('status-only event groups still run single-target lunge',
+      (tester) async {
+    final data = loadTestGameData();
+    final attackerDef = data.monstersById['luxwing']!;
+    final targetDef = data.monstersById['tideguard']!;
+    final move = data.movesById['blinding_flare']!;
+    final units = [
+      BattleUnit(
+        instanceId: 'caster',
+        monsterDef: attackerDef,
+        team: 0,
+        slotIndex: 0,
+      ),
+      BattleUnit(
+        instanceId: 'victim',
+        monsterDef: targetDef,
+        team: 1,
+        slotIndex: 0,
+      ),
+    ];
+    final game = BidToBrawlGame(
+      backgroundId: 'dawn_meadow',
+      initialUnits: units,
+      moveDefinitions: data.movesById,
+    );
+    await tester.pumpWidget(GameWidget(game: game));
+    await tester.runAsync(() async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((!game.isLoaded ||
+              game.actorForTesting('caster')?.hasLoadedMonsterSprite != true) &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
+
+    final actor = game.actorForTesting('caster')!;
+    final homeX = actor.position.x;
+    final events = <BattleEvent>[
+      MoveUsed(
+        'caster',
+        move.id,
+        move.name,
+        move.element,
+        const ['victim'],
+      ),
+      StatusApplied(
+        'caster',
+        'victim',
+        StatusType.stun,
+        move.statusDuration,
+        0,
+        false,
+      ),
+    ];
+    final playback = game.playEvents(events);
+    await _pumpFrames(tester, 7);
+    expect(actor.combatAnimationName, 'lunge');
+    expect(actor.position.x, lessThan(homeX - 8));
+
+    await _pumpFrames(tester, 90);
+    await playback;
+    expect(actor.combatAnimationName, 'none');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
