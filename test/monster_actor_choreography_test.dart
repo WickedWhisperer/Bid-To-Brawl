@@ -54,6 +54,8 @@ Future<ui.Rect> _paintedBounds(MonsterActor actor) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('visible compact combat choreography', () {
     test('ordinary attack visibly winds up, lunges, impacts and returns', () async {
       final actor = _actor();
