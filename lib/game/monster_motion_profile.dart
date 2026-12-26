@@ -39,6 +39,10 @@ class MonsterMotionProfile {
   final double hurtImpactSquash, hurtKnockbackMultiplier, hurtLiftPx;
   final double victoryHopPx, victoryStretchY, victorySquashX;
 
+  /// Flight time between the AoE release beat and its impact beat.
+  double get aoeProjectileFlightSec =>
+      castDurationSec * 1.48 * (aoeImpactRatio - aoeWindUpRatio);
+
   static const lizard = MonsterMotionProfile(
     breathPeriodSec: 2.0, groundBobPx: 2.0,
     breathScaleY: .035, breathScaleX: .022,
