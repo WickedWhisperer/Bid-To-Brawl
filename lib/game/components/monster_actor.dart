@@ -452,8 +452,8 @@ class MonsterActor extends PositionComponent {
           _setVisualPosition(
             _animStart + (windPosition - _animStart) * p,
           );
-          _poseScaleY = 1 - 0.12 * p;
-          _poseScaleX = 1 + 0.10 * p;
+          _poseScaleY = 1 + idleWave * 0.03 - 0.12 * p;
+          _poseScaleX = 1 - idleWave * 0.015 + 0.10 * p;
           _poseRotate = -facingSign * 0.20 * p;
           _hoverOffset = 0;
         } else if (_animElapsed < impactAt) {
@@ -466,8 +466,8 @@ class MonsterActor extends PositionComponent {
               : 20.0;
           _setVisualPosition(travel);
           _hoverOffset = -math.sin(p * math.pi) * arcHeight;
-          _poseScaleX = 1 + 0.15;
-          _poseScaleY = 1 - 0.08;
+          _poseScaleX = 1 - idleWave * 0.015 + 0.15;
+          _poseScaleY = 1 + idleWave * 0.03 - 0.08;
           _poseRotate = facingSign * 0.25 * p;
         } else if (_animElapsed < returnAt) {
           _setVisualPosition(_animTarget);
@@ -495,8 +495,8 @@ class MonsterActor extends PositionComponent {
         final p = (_animElapsed / total).clamp(0.0, 1.0);
         final arc = math.sin(math.min(1.0, p / 0.8) * math.pi);
         _hoverOffset = -arc * 30;
-        _poseScaleY = 1 + arc * 0.12;
-        _poseScaleX = 1 + arc * 0.12;
+        _poseScaleY = 1 + idleWave * 0.03 + arc * 0.12;
+        _poseScaleX = 1 - idleWave * 0.015 + arc * 0.12;
         if (p > 0.4 && p < 0.6) {
           _setVisualPosition(homePosition + Vector2(facingSign * 25, 0));
         } else {
@@ -527,8 +527,8 @@ class MonsterActor extends PositionComponent {
         }
         final arc = math.sin(math.min(1.0, p / 0.8) * math.pi);
         _hoverOffset = -arc * 30;
-        _poseScaleX = 1 + arc * 0.12;
-        _poseScaleY = 1 + arc * 0.12;
+        _poseScaleX = 1 - idleWave * 0.015 + arc * 0.12;
+        _poseScaleY = 1 + idleWave * 0.03 + arc * 0.12;
         if (p > 0.4 && p < 0.6) {
           _setVisualPosition(homePosition + Vector2(facingSign * 25, 0));
         } else {
@@ -558,8 +558,6 @@ class MonsterActor extends PositionComponent {
           homePosition + Vector2(_hurtDirection * 40 * recoil + stagger, 0),
         );
         _hoverOffset = 0;
-        _poseScaleX = 1;
-        _poseScaleY = 1;
         _poseRotate = 0.30 * _hurtDirection * recoil;
         if (_animElapsed >= total) {
           _setVisualPosition(homePosition);
@@ -594,8 +592,6 @@ class MonsterActor extends PositionComponent {
         final koSlide = _spriteBoxSize * actorScale * 0.3;
         _setVisualPosition(homePosition + Vector2(0, koSlide * p));
         _hoverOffset = 0;
-        _poseScaleX = 1;
-        _poseScaleY = 1;
         _poseRotate = 0;
         if (_animElapsed >= total) {
           actorOpacity = 0;

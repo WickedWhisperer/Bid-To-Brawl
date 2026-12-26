@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ActorHarness extends FlameGame {

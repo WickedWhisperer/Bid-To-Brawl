@@ -7,7 +7,7 @@ import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
 import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_data.dart';
@@ -34,7 +34,6 @@ void main() {
           move.staminaCost <= 100,
     );
     expect(moveIndex, greaterThanOrEqualTo(0));
-    final move = moves[moveIndex];
 
     final attacker = BattleUnit(
       instanceId: 'attacker',
