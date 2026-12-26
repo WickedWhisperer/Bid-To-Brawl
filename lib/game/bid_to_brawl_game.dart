@@ -11,6 +11,7 @@ import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/battle_formation.dart';
+import 'package:bid_to_brawl/game/combat_animation_style.dart';
 import 'package:bid_to_brawl/game/components/arena_background.dart';
 import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
 import 'package:bid_to_brawl/game/components/damage_popup.dart';
