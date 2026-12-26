@@ -35,6 +35,7 @@ void main() {
 
       // Sample through the eased travel beat and capture the apex of the
       // normal lunge arc, rather than assuming elapsed-time midpoint = apex.
+      actor.update(0.11); // complete the wind-up before sampling the dash
       var minimumLungeY = 0.0;
       for (var frame = 0; frame < 20; frame++) {
         actor.update(0.0165);
