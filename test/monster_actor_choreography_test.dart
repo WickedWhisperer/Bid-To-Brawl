@@ -1,6 +1,6 @@
-import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'dart:math' as math;
 
+import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +67,7 @@ void main() {
       final animation = actor.playAttackLunge(Vector2(700, 300), isHeavy: true);
 
       expect(actor.combatAnimationName, 'leap');
+      actor.update(0.22); // finish the 20% wind-up before sampling travel
       var minimumLeapY = 0.0;
       for (var frame = 0; frame < 20; frame++) {
         actor.update(0.0165);
