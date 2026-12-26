@@ -342,7 +342,7 @@ class CombatAttackEffect extends PositionComponent {
     if (showSlashMarks) {
       for (var i = -1; i <= 1; i++) {
         final start = center + Offset(-45 + i * 22, -45);
-        final end = start + Offset(90, 90) * math.min(1, progress * 2.5);
+        final end = start + Offset(90, 90) * math.min(1.0, progress * 2.5).toDouble();
         canvas.drawLine(
           start,
           end,
