@@ -306,4 +306,85 @@ class CombatAttackEffect extends PositionComponent {
   }
 }
 
+
+/// A travelling elemental orb with a short trailing wake, used by AoE casts.
+/// The component is positioned in world-local coordinates and never affects
+/// combat state; the battle engine still resolves damage at the actor impact.
+class CombatProjectileEffect extends PositionComponent {
+  CombatProjectileEffect({
+    required Vector2 source,
+    required Vector2 target,
+    required this.elementColor,
+    required this.duration,
+    this.animSpeed = 1,
+    this.arcHeight = 88,
+  }) : _source = source.clone(),
+       _target = target.clone(),
+       super(
+         position: Vector2(
+           math.min(source.x, target.x) - 24,
+           math.min(source.y, target.y) - arcHeight - 24,
+         ),
+         size: Vector2(
+           math.max((source.x - target.x).abs() + 48, 48).toDouble(),
+           math.max((source.y - target.y).abs() + arcHeight + 48, 48).toDouble(),
+         ),
+         anchor: Anchor.topLeft,
+         priority: 10001,
+       );
+
+  final Color elementColor;
+  final double duration;
+  final double animSpeed;
+  final double arcHeight;
+  final Vector2 _source;
+  final Vector2 _target;
+  double _elapsed = 0;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _elapsed += dt * animSpeed.clamp(.5, 4).toDouble();
+    if (_elapsed >= duration) {
+      removeFromParent();
+    }
+  }
+
+  @override
+  void render(Canvas canvas) {
+    super.render(canvas);
+    final progress = (_elapsed / duration).clamp(0.0, 1.0);
+    final start = Offset(_source.x - position.x, _source.y - position.y);
+    final end = Offset(_target.x - position.x, _target.y - position.y);
+
+    for (var trail = 5; trail >= 0; trail--) {
+      final t = math.max(0.0, progress - trail * .055);
+      final point = Offset(
+        start.dx + (end.dx - start.dx) * t,
+        start.dy + (end.dy - start.dy) * t -
+            math.sin(t * math.pi) * arcHeight,
+      );
+      final radius = 11.5 - trail * 1.45;
+      final alpha = 1.0 - trail * .13;
+      canvas.drawCircle(
+        point,
+        radius + 5,
+        Paint()
+          ..color = elementColor.withValues(alpha: alpha * .22)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+      canvas.drawCircle(
+        point,
+        radius,
+        Paint()..color = elementColor.withValues(alpha: alpha),
+      );
+      canvas.drawCircle(
+        point,
+        radius * .36,
+        Paint()..color = const Color(0xffffffff).withValues(alpha: alpha * .9),
+      );
+    }
+  }
+}
+
 enum _CombatEffectKind { slash, charge, aoeImpact, heavyImpact }
