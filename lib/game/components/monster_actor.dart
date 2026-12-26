@@ -8,6 +8,7 @@ import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/game/monster_motion_profile.dart';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
+import 'package:flutter/animation.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'monster_actor_rendering.dart';
@@ -262,7 +263,7 @@ class MonsterActor extends PositionComponent {
 
   double _easeInOutSine(double t) => -(math.cos(math.pi * t) - 1.0) / 2.0;
 
-  double _easeInCubic(double t) => t * t * t;
+  double _easeInCubic(double t) => Curves.easeIn.transform(t);
 
   void _completeAnim() {
     final c = _animCompleter;
@@ -406,7 +407,7 @@ class MonsterActor extends PositionComponent {
           _setVisualPosition(_animTarget);
           _poseRotate = facingSign * 0.35;
         } else if (_animElapsed < total) {
-          final p = _easeInOutSine(
+          final p = Curves.easeInOut.transform(
             ((_animElapsed - returnAt) / returnDuration).clamp(0.0, 1.0),
           );
           _setVisualPosition(_animTarget + (homePosition - _animTarget) * p);
