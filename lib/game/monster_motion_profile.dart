@@ -55,7 +55,7 @@ class MonsterMotionProfile {
     attackSquashY: .22, attackStretchX: .20, attackTilt: .19,
     impactStretchX: .12, impactSquashY: .08, impactTilt: .10,
     aoeWindUpRatio: .24, aoeImpactRatio: .74, aoeLiftMultiplier: 1.48,
-    hurtDuration: .38, hurtDistance: 22, hurtTilt: .16,
+    hurtDuration: .38, hurtDistance: 40, hurtTilt: .30,
     hurtImpactSquash: .10, hurtKnockbackMultiplier: 1.0, hurtLiftPx: 5,
     victoryHopPx: 21, victoryStretchY: .13, victorySquashX: .06,
   );
@@ -71,7 +71,7 @@ class MonsterMotionProfile {
     attackSquashY: .27, attackStretchX: .24, attackTilt: .12,
     impactStretchX: .15, impactSquashY: .10, impactTilt: .08,
     aoeWindUpRatio: .32, aoeImpactRatio: .78, aoeLiftMultiplier: 1.18,
-    hurtDuration: .48, hurtDistance: 16, hurtTilt: .09,
+    hurtDuration: .48, hurtDistance: 54, hurtTilt: .30,
     hurtImpactSquash: .15, hurtKnockbackMultiplier: .72, hurtLiftPx: 2,
     victoryHopPx: 14, victoryStretchY: .09, victorySquashX: .04,
   );
@@ -87,7 +87,7 @@ class MonsterMotionProfile {
     attackSquashY: .18, attackStretchX: .17, attackTilt: .19,
     impactStretchX: .10, impactSquashY: .06, impactTilt: .11,
     aoeWindUpRatio: .20, aoeImpactRatio: .70, aoeLiftMultiplier: 1.78,
-    hurtDuration: .36, hurtDistance: 24, hurtTilt: .18,
+    hurtDuration: .36, hurtDistance: 32, hurtTilt: .30,
     hurtImpactSquash: .08, hurtKnockbackMultiplier: 1.24, hurtLiftPx: 10,
     victoryHopPx: 24, victoryStretchY: .14, victorySquashX: .06,
   );
