@@ -95,6 +95,31 @@ void main() {
       expect(impacts, 1);
     });
 
+    test('AoE cast releases projectiles before the shared impact beat', () async {
+      final actor = _actor();
+      var releases = 0;
+      var impacts = 0;
+      final animation = actor.playAoeCast(
+        onRelease: () => releases++,
+        onImpact: () => impacts++,
+      );
+
+      actor.update(0.275);
+      expect(releases, 1);
+      expect(impacts, 0);
+
+      actor.update(0.275);
+      expect(releases, 1);
+      expect(impacts, 1);
+      expect(actor.hasFiredCombatImpact, isTrue);
+
+      actor.update(0.55);
+      await animation;
+      expect(actor.combatAnimationName, 'none');
+      expect(releases, 1);
+      expect(impacts, 1);
+    });
+
     test('target recoil is painted locally without moving its world anchor', () async {
       final actor = _actor(facingSign: -1);
       final home = actor.position.clone();
