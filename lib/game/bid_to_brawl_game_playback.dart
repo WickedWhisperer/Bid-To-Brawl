@@ -210,6 +210,23 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         _effect(chargeEffect);
         await actor.playAoeCast(
           glowColor: Color(move.element.colorHex),
+          onRelease: () {
+            final source = actor.centerAnchor;
+            for (final damage in damages) {
+              final target = _actors[damage.targetId];
+              if (target == null) {
+                continue;
+              }
+              _effect(CombatProjectileEffect(
+                source: source,
+                target: target.centerAnchor,
+                elementColor: Color(move.element.colorHex),
+                animSpeed: _animSpeed,
+                duration: actor.aoeProjectileFlightSec,
+                arcHeight: 88,
+              ));
+            }
+          },
           onImpact: () {
             chargeEffect.release();
             final targetAnchors = damages
