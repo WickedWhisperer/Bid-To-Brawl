@@ -7,6 +7,7 @@ import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
+import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -180,7 +181,7 @@ class MonsterActor extends PositionComponent {
   // above the feet; keep that anchor independent from transparent PNG padding.
   Vector2 get centerAnchor =>
       footAnchor +
-      Vector2(0, -_spriteBoxSize * actorScale * 0.25);
+      Vector2(0, -_spriteBoxSize * actorScale * 0.25 + _hoverOffset);
   Vector2 get headAnchor => _visualAnchor(0.98);
 
   static Color? parseTint(String? value) {
@@ -590,14 +591,16 @@ class MonsterActor extends PositionComponent {
         const total = 0.7;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
         actorOpacity = 1 - p;
-        _setVisualPosition(homePosition + Vector2(0, 90 * p));
+        final koSlide = _spriteBoxSize * actorScale * 0.3;
+        _setVisualPosition(homePosition + Vector2(0, koSlide * p));
         _hoverOffset = 0;
         _poseScaleX = 1;
         _poseScaleY = 1;
         _poseRotate = 0;
         if (_animElapsed >= total) {
           actorOpacity = 0;
-          _setVisualPosition(homePosition + Vector2(0, 90));
+          final koSlide = _spriteBoxSize * actorScale * 0.3;
+          _setVisualPosition(homePosition + Vector2(0, koSlide));
           _completeAnim();
         }
 
@@ -679,9 +682,7 @@ class MonsterActor extends PositionComponent {
       return Future<void>.value();
     }
     // Recoil is away from the attacking direction.
-    _hurtDirection = sourceFacingSign == null
-        ? -facingSign
-        : -sourceFacingSign;
+    _hurtDirection = sourceFacingSign ?? -facingSign;
     _hurtFlash = CombatTiming.impactFlashSec;
     flashStrength = 1;
     return _startAnim(_AnimKind.hurt);

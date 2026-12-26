@@ -5,7 +5,9 @@ import 'package:bid_to_brawl/battle/battle_event.dart';
 import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
+import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_data.dart';
@@ -97,6 +99,92 @@ void main() {
     expect(actor.position.x, closeTo(homeX, 0.001));
     expect(game.isAnimatingNotifier.value, isFalse);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+
+  testWidgets('status-only AoE mounts one ZIP projectile per target',
+      (tester) async {
+    final data = loadTestGameData();
+    final attackerDef = data.monstersById['cinderdart']!;
+    final targetADef = data.monstersById['tideguard']!;
+    final targetBDef = data.monstersById['briarhide']!;
+    final move = data.movesById['flare_volley']!;
+    final units = [
+      BattleUnit(
+        instanceId: 'caster',
+        monsterDef: attackerDef,
+        team: 0,
+        slotIndex: 0,
+      ),
+      BattleUnit(
+        instanceId: 'victim_a',
+        monsterDef: targetADef,
+        team: 1,
+        slotIndex: 0,
+      ),
+      BattleUnit(
+        instanceId: 'victim_b',
+        monsterDef: targetBDef,
+        team: 1,
+        slotIndex: 1,
+      ),
+    ];
+    final game = BidToBrawlGame(
+      backgroundId: 'dawn_meadow',
+      initialUnits: units,
+      moveDefinitions: data.movesById,
+    );
+    await tester.pumpWidget(GameWidget(game: game));
+    await tester.runAsync(() async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while ((!game.isLoaded ||
+              game.actorForTesting('caster')?.hasLoadedMonsterSprite != true) &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
+
+    final caster = game.actorForTesting('caster')!;
+    final events = <BattleEvent>[
+      MoveUsed(
+        'caster',
+        move.id,
+        move.name,
+        move.element,
+        const ['victim_a', 'victim_b'],
+      ),
+      for (final id in ['victim_a', 'victim_b'])
+        StatusApplied(
+          'caster',
+          id,
+          StatusType.burn,
+          move.statusDuration,
+          0,
+          false,
+        ),
+    ];
+    final playback = game.playEvents(events);
+
+    // 18 x 16ms crosses the ZIP's 275ms projectile-release point.
+    await _pumpFrames(tester, 18);
+    expect(caster.combatAnimationName, 'aoeCast');
+    expect(
+      game.worldContainer.children
+          .whereType<CombatProjectileEffect>()
+          .length,
+      2,
+    );
+
+    // Cross the .50 impact beat; all status-only selected targets must react.
+    await _pumpFrames(tester, 18);
+    expect(game.actorForTesting('victim_a')!.combatAnimationName, 'hurt');
+    expect(game.actorForTesting('victim_b')!.combatAnimationName, 'hurt');
+
+    await _pumpFrames(tester, 35);
+    await playback;
+    expect(caster.combatAnimationName, 'none');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

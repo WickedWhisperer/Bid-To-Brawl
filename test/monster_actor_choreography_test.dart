@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -219,8 +220,8 @@ void main() {
       final animation = actor.playHurt(sourceFacingSign: 1);
 
       await _pumpFrames(tester, 5);
-      expect(actor.position.x, lessThan(home.x - 20));
-      expect(actor.combatVisualOffset.x, lessThan(-20));
+      expect(actor.position.x, greaterThan(home.x + 20));
+      expect(actor.combatVisualOffset.x, greaterThan(20));
 
       await _pumpFrames(tester, 17);
       await animation;
@@ -243,7 +244,10 @@ void main() {
       await _pumpFrames(tester, 23);
       await animation;
       expect(actor.actorOpacity, 0);
-      expect(actor.position.y, closeTo(homeY + 90, 0.001));
+      expect(
+        actor.position.y,
+        closeTo(homeY + 0.3 * 302, 0.001),
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });

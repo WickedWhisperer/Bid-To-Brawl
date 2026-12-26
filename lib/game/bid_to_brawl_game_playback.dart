@@ -122,7 +122,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     final damages = group.whereType<DamageDealt>().toList();
     final damagedIds = damages.map((event) => event.targetId).toSet();
     final moveDef = _moveDefinitions[move.moveId];
-    final isHeavyMove = moveDef != null
+    final isHeavyAttack = moveDef != null
         ? moveDef.powerMult >= 1.3
         : _heavyAttackMoveIds.contains(move.moveId);
     final animationStyle = moveDef == null
@@ -131,16 +131,13 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
               ? CombatAnimationStyle.cast
               : damages.isEmpty
               ? CombatAnimationStyle.buff
-              : isHeavyMove
+              : isHeavyAttack
               ? CombatAnimationStyle.leap
               : CombatAnimationStyle.lunge)
         : classifyCombatAnimationStyle(
             targetType: moveDef.targetType,
             powerMult: moveDef.powerMult,
           );
-    final isHeavyAttack =
-        animationStyle == CombatAnimationStyle.leap ||
-        animationStyle == CombatAnimationStyle.cast;
     final isAoeAttack = animationStyle == CombatAnimationStyle.cast;
     final isBuffAttack = animationStyle == CombatAnimationStyle.buff;
     final isLeapAttack = animationStyle == CombatAnimationStyle.leap;
