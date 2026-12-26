@@ -1,6 +1,7 @@
 
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
+import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart';
@@ -46,14 +47,25 @@ Future<_ActorHarness> _waitForMountedSprite(
   WidgetTester tester,
   MonsterActor actor,
 ) async {
+  print('ACTOR_TEST: preload image');
+  await Flame.images
+      .load('monsters/pyroclaw.png')
+      .timeout(const Duration(seconds: 8));
+  print('ACTOR_TEST: image ready');
   final game = _ActorHarness(actor);
-  await tester.pumpWidget(GameWidget(game: game));
-  await game.toBeLoaded();
+  await tester
+      .pumpWidget(GameWidget(game: game))
+      .timeout(const Duration(seconds: 8));
+  print('ACTOR_TEST: widget attached');
+  await Future<void>.sync(game.toBeLoaded)
+      .timeout(const Duration(seconds: 8));
+  print('ACTOR_TEST: game loaded');
   // GameWidget completes its mount continuation after load; then flush all
   // pending Flame component loads/mounts, including the SpriteComponent child.
   await tester.pump();
-  await game.ready();
-  await tester.pump();
+  print('ACTOR_TEST: first mount pump, gameMounted=${game.isMounted}');
+  await game.ready().timeout(const Duration(seconds: 8));
+  print('ACTOR_TEST: game ready');
 
   expect(actor.isLoaded, isTrue);
   expect(actor.isMounted, isTrue);

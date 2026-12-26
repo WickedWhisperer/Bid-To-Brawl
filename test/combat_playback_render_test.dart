@@ -6,6 +6,7 @@ import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
 import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
+import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,13 @@ void main() {
   testWidgets('BattleEngine MoveUsed reaches the mounted Flame sprite',
       (tester) async {
     final data = loadTestGameData();
+    print('PLAYBACK_TEST_1: preload images');
+    await Future.wait([
+      'monsters/pyroclaw.png',
+      'monsters/tideguard.png',
+    ].map((asset) =>
+        Flame.images.load(asset).timeout(const Duration(seconds: 8))));
+    print('PLAYBACK_TEST_1: images ready');
     final attackerDef = data.monstersById['pyroclaw']!;
     final targetDef = data.monstersById['tideguard']!;
     final moves = data.getMovesForMonster(attackerDef);
@@ -73,10 +81,18 @@ void main() {
       initialUnits: [attacker, target],
       moveDefinitions: data.movesById,
     );
-    await tester.pumpWidget(GameWidget(game: game));
-    await game.toBeLoaded();
+    print('PLAYBACK_TEST: before widget');
+    await tester
+        .pumpWidget(GameWidget(game: game))
+        .timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: widget attached');
+    await Future<void>.sync(game.toBeLoaded)
+        .timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: game loaded');
     await tester.pump();
-    await game.ready();
+    print('PLAYBACK_TEST: mount pump, gameMounted=${game.isMounted}');
+    await game.ready().timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: game ready');
     await tester.pump();
     expect(game.actorForTesting('attacker')!.isLoaded, isTrue);
     expect(game.actorForTesting('attacker')!.isMounted, isTrue);
@@ -114,6 +130,14 @@ void main() {
   testWidgets('status-only AoE mounts one ZIP projectile per target',
       (tester) async {
     final data = loadTestGameData();
+    print('PLAYBACK_TEST_2: preload images');
+    await Future.wait([
+      'monsters/cinderdart.png',
+      'monsters/tideguard.png',
+      'monsters/briarhide.png',
+    ].map((asset) =>
+        Flame.images.load(asset).timeout(const Duration(seconds: 8))));
+    print('PLAYBACK_TEST_2: images ready');
     final attackerDef = data.monstersById['cinderdart']!;
     final targetADef = data.monstersById['tideguard']!;
     final targetBDef = data.monstersById['briarhide']!;
@@ -143,10 +167,18 @@ void main() {
       initialUnits: units,
       moveDefinitions: data.movesById,
     );
-    await tester.pumpWidget(GameWidget(game: game));
-    await game.toBeLoaded();
+    print('PLAYBACK_TEST: before widget');
+    await tester
+        .pumpWidget(GameWidget(game: game))
+        .timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: widget attached');
+    await Future<void>.sync(game.toBeLoaded)
+        .timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: game loaded');
     await tester.pump();
-    await game.ready();
+    print('PLAYBACK_TEST: mount pump, gameMounted=${game.isMounted}');
+    await game.ready().timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: game ready');
     await tester.pump();
     expect(game.actorForTesting('caster')!.isLoaded, isTrue);
     expect(game.actorForTesting('caster')!.isMounted, isTrue);
@@ -207,6 +239,13 @@ void main() {
   testWidgets('status-only event groups still run single-target lunge',
       (tester) async {
     final data = loadTestGameData();
+    print('PLAYBACK_TEST_3: preload images');
+    await Future.wait([
+      'monsters/luxwing.png',
+      'monsters/tideguard.png',
+    ].map((asset) =>
+        Flame.images.load(asset).timeout(const Duration(seconds: 8))));
+    print('PLAYBACK_TEST_3: images ready');
     final attackerDef = data.monstersById['luxwing']!;
     final targetDef = data.monstersById['tideguard']!;
     final move = data.movesById['blinding_flare']!;
@@ -229,10 +268,18 @@ void main() {
       initialUnits: units,
       moveDefinitions: data.movesById,
     );
-    await tester.pumpWidget(GameWidget(game: game));
-    await game.toBeLoaded();
+    print('PLAYBACK_TEST: before widget');
+    await tester
+        .pumpWidget(GameWidget(game: game))
+        .timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: widget attached');
+    await Future<void>.sync(game.toBeLoaded)
+        .timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: game loaded');
     await tester.pump();
-    await game.ready();
+    print('PLAYBACK_TEST: mount pump, gameMounted=${game.isMounted}');
+    await game.ready().timeout(const Duration(seconds: 8));
+    print('PLAYBACK_TEST: game ready');
     await tester.pump();
     expect(game.actorForTesting('caster')!.isLoaded, isTrue);
     expect(game.actorForTesting('caster')!.isMounted, isTrue);
