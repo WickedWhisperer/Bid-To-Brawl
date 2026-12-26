@@ -27,7 +27,7 @@ class MonsterActor extends PositionComponent {
     super.position,
   }) : homePosition = (position ?? Vector2.zero()).clone(),
        super(
-         size: Vector2(180, 210),
+         size: Vector2(300, 320),
          anchor: Anchor.bottomCenter,
        );
 
@@ -147,8 +147,12 @@ class MonsterActor extends PositionComponent {
   (double, double) get _spriteBounds =>
       _spriteVerticalBounds[monsterId] ?? (0.16, 0.84);
 
+  // Match the compact battle scene: regular monsters occupy ~42% of its
+  // 720px arena height; the 1.8x boss multiplier yields ~475px (~66%).
+  double get _spriteBoxSize => isBoss ? 266.0 : 302.0;
+
   double get _scaledVisualHeight =>
-      212.0 * (_spriteBounds.$2 - _spriteBounds.$1) * actorScale;
+      _spriteBoxSize * (_spriteBounds.$2 - _spriteBounds.$1) * actorScale;
 
   double get _footInsetRatio => 1.0 - _spriteBounds.$2;
 
@@ -360,7 +364,9 @@ class MonsterActor extends PositionComponent {
           final arcHeight = _attackHeavy
               ? motion.heavyLungeArcPx
               : motion.lungeArcPx;
-          travel.y -= math.sin(p * math.pi) * arcHeight * actorScale;
+          // The compact version's heavy leap rises by 35% of the battle
+          // viewport. The motion profile stores that 252px virtual height.
+          travel.y -= math.sin(p * math.pi) * arcHeight;
           position.setFrom(travel);
           _poseScaleX = 1.0 + motion.attackStretchX * power * (1 - p * 0.35);
           _poseScaleY = 1.0 - motion.attackSquashY * power * (1 - p * 0.25);
@@ -390,13 +396,25 @@ class MonsterActor extends PositionComponent {
 
       case _AnimKind.cast:
         final total = motion.castDurationSec;
-        if (_animElapsed < total) {
-          final p = (_animElapsed / total).clamp(0.0, 1.0);
-          final arc = math.sin(p * math.pi);
-          _hoverOffset = idleHoverOffset - arc * motion.castLiftPx;
-          _poseScaleY = 1.0 + arc * motion.castStretchY;
-          _poseScaleX = 1.0 - arc * motion.castSquashX;
-        } else {
+        final p = (_animElapsed / total).clamp(0.0, 1.0);
+        final arc = math.sin(p * math.pi);
+        _hoverOffset = idleHoverOffset - arc * motion.castLiftPx;
+        _poseScaleY = 1.0 + arc * motion.castStretchY;
+        _poseScaleX = 1.0 - arc * motion.castSquashX;
+        // Compact buffs land their visual pulse halfway through the cast.
+        if (!_impactFired && p >= 0.5) {
+          _impactFired = true;
+          final cb = _onImpact;
+          _onImpact = null;
+          cb?.call();
+        }
+        if (_animElapsed >= total) {
+          if (!_impactFired) {
+            _impactFired = true;
+            final cb = _onImpact;
+            _onImpact = null;
+            cb?.call();
+          }
           position.setFrom(homePosition);
           _completeAnim();
         }
@@ -584,8 +602,10 @@ class MonsterActor extends PositionComponent {
     return _startAnim(_AnimKind.lunge, onImpact: onImpact);
   }
 
-  Future<void> playCast({Color glowColor = const Color(0xFFFFD54F)}) =>
-      _playCastAs(_AnimKind.cast, glowColor);
+  Future<void> playCast({
+    Color glowColor = const Color(0xFFFFD54F),
+    VoidCallback? onImpact,
+  }) => _playCastAs(_AnimKind.cast, glowColor, onImpact: onImpact);
 
   Future<void> playAoeCast({
     Color glowColor = const Color(0xFFFFD54F),
