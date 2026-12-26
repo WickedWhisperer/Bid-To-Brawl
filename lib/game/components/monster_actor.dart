@@ -511,8 +511,8 @@ class MonsterActor extends PositionComponent {
           final dist = motion.hurtDistance *
               motion.hurtKnockbackMultiplier * heavyFactor * _hurtStrength;
           final stagger = _hurtHeavy
-              ? math.sin(_animElapsed * 36) * 3.5 * recoil * _hurtStrength
-              : math.sin(_animElapsed * 24) * 1.2 * recoil * _hurtStrength;
+              ? math.sin(_animElapsed * 180) * 8.0 * recoil * _hurtStrength
+              : math.sin(_animElapsed * 180) * 6.0 * recoil * _hurtStrength;
           final lift = math.sin(recovery * math.pi) *
               motion.hurtLiftPx * (_hurtHeavy ? 1.25 : 1.0) * _hurtStrength;
           position.setFrom(
