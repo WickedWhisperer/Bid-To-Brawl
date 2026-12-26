@@ -33,7 +33,7 @@ void main() {
 
       // At the middle of the travel beat the actor has moved forward and
       // visibly rises on the small normal-attack arc.
-      actor.update(0.275);
+      actor.update(0.372);
       expect(actor.combatVisualOffset.x, greaterThan(20));
       expect(actor.combatVisualOffset.y, lessThan(-15));
       expect(actor.position.x, home.x);
@@ -58,7 +58,7 @@ void main() {
       final animation = actor.playAttackLunge(Vector2(700, 300), isHeavy: true);
 
       expect(actor.combatAnimationName, 'leap');
-      actor.update(0.385);
+      actor.update(0.482);
 
       expect(actor.combatVisualOffset.x, greaterThan(20));
       expect(actor.combatVisualOffset.y, lessThan(-240));
