@@ -100,6 +100,9 @@ void main() {
         expect(profile.aoeImpactRatio,
             greaterThan(profile.aoeWindUpRatio));
         expect(profile.aoeImpactRatio, lessThan(0.84));
+        expect(profile.aoeProjectileFlightSec, greaterThan(0));
+        expect(profile.aoeProjectileFlightSec,
+            lessThan(profile.castDurationSec * 1.48));
         expect(profile.hurtDuration, greaterThan(0));
         expect(profile.hurtKnockbackMultiplier, greaterThan(0));
       }
