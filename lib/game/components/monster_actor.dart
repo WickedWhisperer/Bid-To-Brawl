@@ -351,6 +351,14 @@ class MonsterActor extends PositionComponent {
 
         final windPos = _animStart +
             Vector2(-motion.windUpDistance * facingSign, 0);
+        // Do not lose the hit if a slow frame jumps across the short hit-stop
+        // window; the presentation event must still fire exactly once.
+        if (_animElapsed >= t2 && !_impactFired) {
+          _impactFired = true;
+          final cb = _onImpact;
+          _onImpact = null;
+          cb?.call();
+        }
         if (_animElapsed < t1) {
           final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
           position.setFrom(_animStart + (windPos - _animStart) * p);
