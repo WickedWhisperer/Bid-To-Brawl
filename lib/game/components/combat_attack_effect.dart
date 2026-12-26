@@ -305,7 +305,7 @@ class CombatAttackEffect extends PositionComponent {
 
   void _drawTargetImpact(Canvas canvas, Offset center) {
     final t = (_elapsed / _duration).clamp(0.0, 1.0);
-    final progress = 1 - math.pow(1 - t, 3).toDouble();
+    final progress = t;
     final fade = 1 - t;
     final radius = 25 + 80 * progress;
     final ringPaint = Paint()
@@ -451,7 +451,7 @@ class CombatProjectileEffect extends PositionComponent {
             math.sin(t * math.pi) * arcHeight,
       );
       final radius = 18.0 - trail * 2.5;
-      final alpha = 1.0 - trail * .13;
+      final alpha = 1.0 - trail * .15;
       canvas.drawCircle(
         point,
         radius + 5,
