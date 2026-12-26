@@ -194,6 +194,18 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
           for (final targetId in move.targetIds) {
             showTargetImpact(targetId, isBuff: true);
           }
+          // Preserve the buff choreography for hybrid support moves too:
+          // their upward sparks accompany damage at the same impact beat.
+          for (final damage in damages) {
+            _spawnDamage(
+              damage,
+              move.element,
+              isHeavyAttack: isHeavyAttack,
+              sourceFacingSign: actor.facingSign,
+              willBeKnockedOut: koIds.contains(damage.targetId),
+            );
+            startKoAtImpact(damage.targetId);
+          }
           for (final event in group) {
             if (event is HealApplied) {
               _popup(
