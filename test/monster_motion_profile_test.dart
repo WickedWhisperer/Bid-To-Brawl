@@ -80,6 +80,18 @@ void main() {
       expect(CombatTiming.koCollapseSec, 1.65);
     });
 
+    test('single-target leap and lunge match compact viewport proportions', () {
+      for (final profile in [
+        MonsterMotionProfile.lizard,
+        MonsterMotionProfile.tank,
+        MonsterMotionProfile.agile,
+      ]) {
+        expect(profile.lungeArcPx, 20);
+        expect(profile.heavyLungeArcPx, 720 * 0.35);
+        expect(profile.heavyLungeArcPx, greaterThan(200));
+      }
+    });
+
     test('successive hits build readable but capped reaction strength', () {
       expect(comboHurtStrength(1), 1.0);
       expect(comboHurtStrength(2), greaterThan(comboHurtStrength(1)));
