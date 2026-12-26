@@ -107,6 +107,7 @@ class _BattleScreenState extends State<BattleScreen>
       backgroundId: widget.backgroundId,
       arenaTintColor: widget.arenaTintColor,
       initialUnits: widget.engine.units,
+      moveDefinitions: widget.gameData.movesById,
       audioService: widget.audioService,
       onUnitTapped: _onUnitTap,
       onSkillBannerChanged: (n, e, s) {
