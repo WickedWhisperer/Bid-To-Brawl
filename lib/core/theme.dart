@@ -121,7 +121,6 @@ ThemeData buildGameTheme() {
     error: AppPalette.ctaRedTop,
     onError: AppPalette.textPrimary,
     surface: AppPalette.panelBase,
-    onSurface: AppPalette.textPrimary,
     surfaceContainerLowest: AppPalette.ink,
     surfaceContainerLow: AppPalette.panelDeep,
     surfaceContainer: AppPalette.panelBase,

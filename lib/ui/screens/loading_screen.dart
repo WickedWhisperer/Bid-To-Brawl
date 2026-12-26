@@ -55,7 +55,7 @@ class _LoadingScreenState extends State<LoadingScreen>
     ),
     (
       'shield',
-      'Tip: CHARGE restores +50 Stamina with zero cooldown.',
+      'Tip: Four moves fill the charge meter and unlock your special.',
     ),
     (
       'fire',
@@ -401,7 +401,6 @@ class _LoadingScreenState extends State<LoadingScreen>
               text: 'TAP ANYWHERE TO CONTINUE',
               fontSize: compact ? 18 : 22,
               strokeWidth: 3.0,
-              fillColor: AppPalette.textPrimary,
               maxLines: 1,
             ),
           ),
@@ -492,7 +491,6 @@ class _LoadingScreenState extends State<LoadingScreen>
                       text: '${(_progress * 100).round()}%',
                       fontSize: compact ? 14 : 17,
                       strokeWidth: 2.6,
-                      fillColor: AppPalette.textPrimary,
                       maxLines: 1,
                     ),
                   ),

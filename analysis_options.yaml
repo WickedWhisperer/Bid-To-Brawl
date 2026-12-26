@@ -1,6 +1,10 @@
 include: package:flame_lint/analysis_options.yaml
 
 analyzer:
+  errors:
+    always_put_control_body_on_new_line: ignore
+    lines_longer_than_80_chars: ignore
+    use_setters_to_change_properties: ignore
   exclude:
     - build/**
     - android/**

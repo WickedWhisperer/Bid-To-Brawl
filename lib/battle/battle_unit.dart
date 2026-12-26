@@ -20,11 +20,11 @@ final class BattleUnit {
     this.stunImmuneTurns = 0,
     bool? permanentStunImmune,
     this.empowerTurns = 0,
-    this.specialReady = false,
+    this.charge = 0,
     Map<String, int>? cooldowns,
     bool? isBoss,
-    double scale = 1.0,
-    String? tintHex,
+    this.scale = 1.0,
+    this.tintHex,
   }) : maxHp = maxHp ?? monsterDef.hp,
        hp = hp ?? maxHp ?? monsterDef.hp,
        atk = atk ?? monsterDef.atk,
@@ -34,9 +34,7 @@ final class BattleUnit {
        permanentStunImmune =
            permanentStunImmune ?? monsterDef.permanentStunImmune,
        cooldowns = cooldowns ?? <String, int>{},
-       isBoss = isBoss ?? monsterDef.isBoss,
-       scale = scale,
-       tintHex = tintHex;
+       isBoss = isBoss ?? monsterDef.isBoss;
 
   final String instanceId;
   final MonsterDef monsterDef;
@@ -55,13 +53,18 @@ final class BattleUnit {
   int stunImmuneTurns;
   final bool permanentStunImmune;
   int empowerTurns;
-  bool specialReady;
+
+  /// Fills by [chargePerMove]; a full meter unlocks the special attack.
+  int charge;
+  static const int maxCharge = 100;
+  static const int chargePerMove = 25;
   final Map<String, int> cooldowns;
   final bool isBoss;
   final double scale;
   final String? tintHex;
 
   bool get isAlive => hp > 0;
+  bool get specialReady => charge >= maxCharge;
   bool get isStunImmune => permanentStunImmune || stunImmuneTurns > 0;
 
   void tickCooldowns() {

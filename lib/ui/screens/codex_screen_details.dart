@@ -216,8 +216,6 @@ extension _CodexMonsterDetailsPresentation on _CodexScreenState {
         OutlinedText(
           text: monster.name,
           fontSize: 29,
-          strokeWidth: 3.2,
-          fillColor: AppPalette.textPrimary,
           textAlign: TextAlign.left,
           maxLines: 1,
         ),

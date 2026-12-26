@@ -8,15 +8,12 @@ import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
-import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/battle_formation.dart';
-import 'package:bid_to_brawl/game/combat_animation_style.dart';
 import 'package:bid_to_brawl/game/components/arena_background.dart';
-import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
+import 'package:bid_to_brawl/game/components/combat_effect.dart';
 import 'package:bid_to_brawl/game/components/damage_popup.dart';
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
-import 'package:bid_to_brawl/game/components/vfx_burst.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
@@ -51,7 +48,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     required this._backgroundId,
     this._arenaTintColor,
     this._initialUnits,
-    Map<String, MoveDef> moveDefinitions = const {},
     double animSpeed = 1,
     this.audioService,
     this.idleBackdropMode = false,
@@ -60,8 +56,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     this.onSkillBannerChanged,
     this.onVisualStateDirty,
     this.onBattleEnded,
-  }) : _moveDefinitions = moveDefinitions,
-       _animSpeed = animSpeed.clamp(.5, 4).toDouble();
+  }) : _animSpeed = animSpeed.clamp(.5, 4).toDouble();
 
   factory BidToBrawlGame.idleBackdrop({
     required List<MonsterDef> previewMonsters,
@@ -87,7 +82,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   final Map<String, MonsterActor> _actors = {};
   final Map<String, BattleUnit> _units = {};
   final List<BattleUnit>? _initialUnits;
-  final Map<String, MoveDef> _moveDefinitions;
   final List<MonsterDef>? _previewMonsters;
   String _backgroundId;
   final Color? _arenaTintColor;
@@ -100,6 +94,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   Vector2 _worldOffset = Vector2.zero();
   Vector2 _shakeOffset = Vector2.zero();
   bool _anchorsWereDynamic = false;
+  async.Timer? _shakeTimer;
   int _generation = 0;
   bool _disposed = false;
 
@@ -113,11 +108,12 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     );
     arenaBackground.size = size.clone();
     await add(arenaBackground);
-    worldContainer = PositionComponent(
-      size: Vector2(_worldWidth, virtualHeight),
-    )
-      ..position = _worldOffset
-      ..scale = Vector2.all(_worldScale);
+    worldContainer =
+        PositionComponent(
+            size: Vector2(_worldWidth, virtualHeight),
+          )
+          ..position = _worldOffset
+          ..scale = Vector2.all(_worldScale);
     await add(worldContainer);
     if (_initialUnits != null) {
       await loadUnits(_initialUnits);
@@ -352,39 +348,44 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     _publishAnchors();
   }
 
-  /// Reproduces the compact ZIP's camera shake on its attack timeline.
-  /// Only heavy leaps and AoE casts enable it, from normalized t > .50 to .75.
-  void setCombatShakeProgress(
-    double progress, {
-    required bool enabled,
-  }) {
-    final active = enabled && progress > 0.5 && progress < 0.75;
-    _shakeOffset = active
-        ? Vector2(
-            math.sin(progress * 160) * 9,
-            math.sin(progress * 160) * 4.5,
-          )
-        : Vector2.zero();
-    if (isLoaded) {
+  void triggerScreenShake({double intensity = 6, double duration = .16}) {
+    _shakeTimer?.cancel();
+    final speed = _animSpeed;
+    final total = duration / speed;
+    final started = DateTime.now();
+    _shakeTimer = async.Timer.periodic(const Duration(milliseconds: 16), (
+      timer,
+    ) {
+      if (_disposed || !isLoaded) {
+        timer.cancel();
+        return;
+      }
+      final elapsed =
+          DateTime.now().difference(started).inMicroseconds / 1000000;
+      if (elapsed >= total) {
+        _shakeOffset = Vector2.zero();
+        worldContainer.position = _worldOffset;
+        _publishAnchors();
+        timer.cancel();
+        return;
+      }
+      final wave = math.sin(elapsed * speed * 145) * intensity;
+      _shakeOffset = Vector2(wave, wave / 2);
       worldContainer.position = _worldOffset + _shakeOffset * _worldScale;
-    }
-    _publishAnchors();
+      _publishAnchors();
+    });
   }
 
   void abortPlayback() {
     _generation++;
-    setCombatShakeProgress(0, enabled: false);
   }
 
-  @visibleForTesting
-  MonsterActor? actorForTesting(String instanceId) => _actors[instanceId];
-
-  Future<void> playEvents(List<BattleEvent> events) => this._playEvents(events);
-
+  Future<void> playEvents(List<BattleEvent> events) => _playEvents(events);
 
   @override
   void onRemove() {
     abortPlayback();
+    _shakeTimer?.cancel();
     _disposeNotifiers();
     super.onRemove();
   }
@@ -392,6 +393,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   @override
   void dispose() {
     abortPlayback();
+    _shakeTimer?.cancel();
     _disposeNotifiers();
   }
 

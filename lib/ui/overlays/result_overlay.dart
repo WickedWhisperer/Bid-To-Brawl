@@ -256,7 +256,6 @@ class ResultOverlay extends StatelessWidget {
                                     child: OutlinedText(
                                       text: title,
                                       fontSize: compact ? 24 : 30,
-                                      strokeWidth: 3.2,
                                       fillColor: titleColor,
                                       maxLines: 1,
                                     ),

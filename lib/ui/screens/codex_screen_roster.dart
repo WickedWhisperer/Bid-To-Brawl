@@ -78,7 +78,7 @@ extension _CodexRosterPresentation on _CodexScreenState {
                       ),
                     )
                   else
-                    this._portrait(monster, 46),
+                    _portrait(monster, 46),
                   const SizedBox(width: 8),
                   if (!locked) ElementBadge.element(monster.element, size: 24),
                   const SizedBox(width: 6),

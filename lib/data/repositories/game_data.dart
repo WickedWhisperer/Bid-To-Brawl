@@ -127,10 +127,14 @@ final class GameData {
         .where((monster) => monster.isBoss)
         .toList();
     if (playable.length != 6) {
-      throw FormatException('Expected exactly six playable monsters; found ${playable.length}.');
+      throw FormatException(
+        'Expected exactly six playable monsters; found ${playable.length}.',
+      );
     }
     if (bosses.length != 1 || bosses.single.isPlayable) {
-      throw const FormatException('Expected exactly one non-playable final boss.');
+      throw const FormatException(
+        'Expected exactly one non-playable final boss.',
+      );
     }
 
     for (final monster in monstersById.values) {
@@ -159,13 +163,19 @@ final class GameData {
           move.healPercent < 0 ||
           move.shieldPercent < 0 ||
           move.staminaRestore < 0) {
-        throw FormatException('Move "${move.id}" contains an invalid combat value.');
+        throw FormatException(
+          'Move "${move.id}" contains an invalid combat value.',
+        );
       }
     }
 
     for (final item in itemsById.values) {
-      if (item.startBid < 0 || item.aiMaxCap < item.startBid || item.value < 0) {
-        throw FormatException('Item "${item.id}" contains an invalid auction value.');
+      if (item.startBid < 0 ||
+          item.aiMaxCap < item.startBid ||
+          item.value < 0) {
+        throw FormatException(
+          'Item "${item.id}" contains an invalid auction value.',
+        );
       }
       final isConsumable = item.kind == ItemKind.consumable;
       final hasConsumableEffect = item.effect != ConsumableEffect.none;

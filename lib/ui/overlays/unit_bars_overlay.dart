@@ -17,6 +17,7 @@ class DisplayUnitSnapshot {
     required this.shield,
     required this.stamina,
     required this.maxStamina,
+    required this.charge,
     required this.burnTurns,
     required this.stunTurns,
     required this.stunImmuneTurns,
@@ -34,6 +35,7 @@ class DisplayUnitSnapshot {
     shield: u.shield,
     stamina: u.stamina,
     maxStamina: u.maxStamina,
+    charge: u.charge,
     burnTurns: u.burnTurns,
     stunTurns: u.stunTurns,
     stunImmuneTurns: u.stunImmuneTurns,
@@ -50,6 +52,7 @@ class DisplayUnitSnapshot {
   final int shield;
   final int stamina;
   final int maxStamina;
+  final int charge;
   final int burnTurns;
   final int stunTurns;
   final int stunImmuneTurns;
@@ -144,20 +147,21 @@ class UnitBarsOverlay extends StatelessWidget {
                             ),
                             duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOutCubic,
-                            builder: (context, value, _) => FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: value,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      hpColor,
-                                      hpColor.withValues(alpha: .75),
-                                    ],
+                            builder: (context, value, _) =>
+                                FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: value,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          hpColor,
+                                          hpColor.withValues(alpha: .75),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
                           ),
                           Center(
                             child: OutlinedText(
@@ -226,6 +230,27 @@ class UnitBarsOverlay extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: Container(
+                  height: 4,
+                  color: const Color(colorInk),
+                  alignment: Alignment.centerLeft,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(
+                      begin: 0,
+                      end: s.charge / BattleUnit.maxCharge,
+                    ),
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => FractionallySizedBox(
+                      widthFactor: value,
+                      child: const ColoredBox(color: Color(colorActiveGold)),
                     ),
                   ),
                 ),

@@ -1,4 +1,4 @@
-import 'package:bid_to_brawl/data/models/element_type.dart';
+import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 
 sealed class BattleEvent {
@@ -33,18 +33,11 @@ final class UnitStunned extends BattleEvent {
 }
 
 final class MoveUsed extends BattleEvent {
-  const MoveUsed(
-    this.actorId,
-    this.moveId,
-    this.moveName,
-    this.element,
-    this.targetIds,
-  );
+  const MoveUsed(this.actorId, this.move, this.targetIds);
   final String actorId;
-  final String moveId;
-  final String moveName;
-  final ElementType element;
+  final MoveDef move;
   final List<String> targetIds;
+  String get moveId => move.id;
 }
 
 final class DamageDealt extends BattleEvent {

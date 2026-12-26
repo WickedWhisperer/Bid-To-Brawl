@@ -168,7 +168,6 @@ extension _CodexLedgerPresentation on _CodexScreenState {
                   border: Border.all(color: const Color(0x554F74B3)),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     ElementBadge.icon(GameIconId.gavel, size: 28),
                     const SizedBox(width: 12),

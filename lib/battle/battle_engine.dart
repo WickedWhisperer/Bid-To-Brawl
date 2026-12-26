@@ -28,15 +28,23 @@ final class BattleEngine {
     final livingTeams = <int>{};
     for (final unit in _units) {
       if (unit.team != 0 && unit.team != 1) {
-        throw ArgumentError.value(unit.team, 'unit.team', 'Expected team 0 or 1');
+        throw ArgumentError.value(
+          unit.team,
+          'unit.team',
+          'Expected team 0 or 1',
+        );
       }
       if (unit.instanceId.isEmpty || !ids.add(unit.instanceId)) {
         throw ArgumentError('Battle unit IDs must be non-empty and unique.');
       }
-      if (unit.isAlive) livingTeams.add(unit.team);
+      if (unit.isAlive) {
+        livingTeams.add(unit.team);
+      }
     }
     if (!livingTeams.contains(0) || !livingTeams.contains(1)) {
-      throw ArgumentError('A battle requires at least one living unit per team.');
+      throw ArgumentError(
+        'A battle requires at least one living unit per team.',
+      );
     }
   }
 
@@ -86,13 +94,21 @@ final class BattleEngine {
     final atkBonus = permAtkBonus + runeValue('strength_rune');
     final hpBonus = runeValue('life_rune');
     final spdBonus = runeValue('speed_rune').round();
+    final squadWiped = p1TeamIds.every(
+      (id) => (initialP1HpById?[id] ?? 1) <= 0,
+    );
     final units = <BattleUnit>[];
     for (var i = 0; i < p1TeamIds.length; i++) {
       final def = gameData.monstersById[p1TeamIds[i]]!;
       final maxHp = (def.hp * (1 + hpBonus)).round();
-      final hp = initialP1HpById == null
+      final saved = initialP1HpById?[def.id] ?? maxHp;
+      // A monster knocked out earlier returns with 25% HP. If the whole squad
+      // fell (retry or bounty), everyone is fully restored instead.
+      final hp = saved > 0
+          ? min(saved, maxHp)
+          : squadWiped
           ? maxHp
-          : (initialP1HpById[def.id] ?? maxHp).clamp(0, maxHp);
+          : maxHp ~/ 4;
       final unit = BattleUnit(
         instanceId: 'p_${i + 1}_${def.id}',
         monsterDef: def,
@@ -111,11 +127,6 @@ final class BattleEngine {
         unit.shieldTurns = 3;
       }
       units.add(unit);
-    }
-    if (units.isNotEmpty && units.every((u) => u.hp <= 0)) {
-      for (final u in units) {
-        u.hp = u.maxHp;
-      }
     }
     final ids = stage.usesRivalDraft && rivalDraftedIds.isNotEmpty
         ? rivalDraftedIds
@@ -182,13 +193,16 @@ final class BattleEngine {
             monsterDef: gameData.monstersById[ids[i]]!,
             team: teamIndex,
             slotIndex: i,
-            maxHp: (gameData.monstersById[ids[i]]!.hp *
-                    (1 + runeValue('life_rune')))
-                .round(),
-            atk: (gameData.monstersById[ids[i]]!.atk *
-                    (1 + runeValue('strength_rune')))
-                .round(),
-            spd: gameData.monstersById[ids[i]]!.spd +
+            maxHp:
+                (gameData.monstersById[ids[i]]!.hp *
+                        (1 + runeValue('life_rune')))
+                    .round(),
+            atk:
+                (gameData.monstersById[ids[i]]!.atk *
+                        (1 + runeValue('strength_rune')))
+                    .round(),
+            spd:
+                gameData.monstersById[ids[i]]!.spd +
                 runeValue('speed_rune').round(),
           ),
       ];
@@ -213,8 +227,8 @@ final class BattleEngine {
   }
 
   static const int specialSkillIndex = 4;
-  static const double regularSpecialChance = 0.03;
-  static const double bossSpecialChance = 0.12;
+  static const int turnStaminaRegen = 8;
+  static const int restStamina = 30;
 
   MoveDef? getSkillMove(int skillIndex) {
     final actor = _current;
@@ -327,9 +341,8 @@ final class BattleEngine {
     final events = <BattleEvent>[];
     if (action.isRecharge) {
       turnsTaken++;
-      actor.specialReady = false;
       final old = actor.stamina;
-      actor.stamina = min(actor.maxStamina, old + 50);
+      actor.stamina = min(actor.maxStamina, old + restStamina);
       events.add(
         UnitRecharged(actor.instanceId, actor.stamina - old, actor.stamina),
       );
@@ -344,25 +357,24 @@ final class BattleEngine {
       }
       final ids = _resolveActionTargets(idx, move, action.targetIds);
       turnsTaken++;
-      if (idx != specialSkillIndex) {
+      if (idx == specialSkillIndex) {
+        actor.charge = 0;
+      } else {
         actor.stamina = max(0, actor.stamina - move.staminaCost);
+        actor.charge = min(
+          BattleUnit.maxCharge,
+          actor.charge + BattleUnit.chargePerMove,
+        );
       }
-      actor.specialReady = false;
       if (move.cooldown > 0) {
         actor.cooldowns[move.id] = move.cooldown;
       }
-      events.add(
-        MoveUsed(
-          actor.instanceId,
-          move.id,
-          move.name,
-          move.element,
-          List.unmodifiable(ids),
-        ),
-      );
+      events.add(MoveUsed(actor.instanceId, move, List.unmodifiable(ids)));
       for (final id in ids) {
         final target = unitById(id);
-        if (target == null || !target.isAlive) continue;
+        if (target == null || !target.isAlive) {
+          continue;
+        }
         _applyMoveToTarget(
           actor: actor,
           target: target,
@@ -371,12 +383,7 @@ final class BattleEngine {
         );
       }
     }
-    if (actor.empowerTurns > 0) {
-      actor.empowerTurns--;
-    }
-    if (actor.shieldTurns > 0 && --actor.shieldTurns == 0) {
-      actor.shield = 0;
-    }
+    _tickBuffs(actor, events);
     if (actor.stunImmuneTurns > 0) {
       actor.stunImmuneTurns--;
     }
@@ -388,6 +395,21 @@ final class BattleEngine {
     return events;
   }
 
+  /// Counts down buffs at the end of a turn. A buff the unit has just given
+  /// itself is skipped, so it lasts for its full number of later turns.
+  void _tickBuffs(BattleUnit unit, List<BattleEvent> events) {
+    bool isNew(StatusType status) => events.whereType<StatusApplied>().any(
+      (e) => e.targetId == unit.instanceId && e.status == status,
+    );
+    if (unit.empowerTurns > 0 && !isNew(StatusType.empower)) {
+      unit.empowerTurns--;
+    }
+    if (unit.shieldTurns > 0 &&
+        !isNew(StatusType.shield) &&
+        --unit.shieldTurns == 0) {
+      unit.shield = 0;
+    }
+  }
 
   List<String> _resolveActionTargets(
     int skillIndex,
@@ -434,7 +456,9 @@ final class BattleEngine {
   }) {
     if (move.powerMult > 0) {
       _applyDamage(actor, target, move, events);
-      if (!target.isAlive) return;
+      if (!target.isAlive) {
+        return;
+      }
     }
 
     if (move.healPercent > 0) {
@@ -443,7 +467,9 @@ final class BattleEngine {
         DamageCalc.calcHealAmount(target.maxHp, move.healPercent),
       );
       target.hp += amount;
-      events.add(HealApplied(actor.instanceId, target.instanceId, amount, target.hp));
+      events.add(
+        HealApplied(actor.instanceId, target.instanceId, amount, target.hp),
+      );
     }
     if (move.staminaRestore > 0) {
       final old = target.stamina;
@@ -503,7 +529,9 @@ final class BattleEngine {
       currentShield: target.shield,
     );
     target.shield = absorption.remainingShield;
-    if (target.shield == 0) target.shieldTurns = 0;
+    if (target.shield == 0) {
+      target.shieldTurns = 0;
+    }
     target.hp -= absorption.hpDamage;
     if (actor.team == 0) {
       totalPlayerDamage += min(
@@ -559,13 +587,10 @@ final class BattleEngine {
     switch (status) {
       case StatusType.stun:
         target.stunTurns = max(target.stunTurns, move.statusDuration);
-        break;
       case StatusType.burn:
         target.burnTurns = max(target.burnTurns, move.statusDuration);
-        break;
       case StatusType.empower:
         target.empowerTurns = max(target.empowerTurns, move.statusDuration);
-        break;
       case StatusType.shield:
         break;
     }
@@ -619,7 +644,9 @@ final class BattleEngine {
           continue;
         }
       }
+      u.stamina = min(u.maxStamina, u.stamina + turnStaminaRegen);
       if (u.stunTurns > 0) {
+        _tickBuffs(u, const []);
         u.stunTurns--;
         if (u.stunTurns == 0 && !u.permanentStunImmune) {
           u.stunImmuneTurns = 1;
@@ -637,11 +664,6 @@ final class BattleEngine {
         }
         continue;
       }
-      u.specialReady = false;
-      final specialChance = u.isBoss
-          ? bossSpecialChance
-          : regularSpecialChance;
-      u.specialReady = random.nextDouble() < specialChance;
       events.add(
         TurnStarted(u.instanceId, u.stamina, Map.unmodifiable(u.cooldowns)),
       );

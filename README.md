@@ -12,6 +12,12 @@ An offline-first, landscape 2D monster auction and turn-based battler built with
 
 The game runs locally without accounts, servers, or online matchmaking. Dreadmonarch is the final boss, not a playable monster. Settings, statistics, and auction history are saved on-device; an active ladder run is kept in memory and is lost when the app process closes.
 
+## Combat rules
+
+- Every move adds 25% charge; a full meter unlocks the monster's special attack.
+- Stamina recovers by 8 at the start of each turn, and **Rest** restores 30.
+- A monster knocked out in an earlier stage returns with 25% HP.
+
 ## Development
 
 **Requirements:** Flutter stable with Dart SDK 3.14.2 or later.

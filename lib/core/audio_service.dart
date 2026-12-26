@@ -1,3 +1,5 @@
+// ignore_for_file: use_setters_to_change_properties
+
 import 'dart:async';
 
 import 'package:bid_to_brawl/core/settings_store.dart';
@@ -44,7 +46,6 @@ extension on SfxId {
     SfxId.statusShield => ['sfx/status_shield.mp3'],
     // No distinct empowerment cue was included; do not reuse the shield sound.
     SfxId.statusEmpower => const [],
-
   };
 }
 
@@ -249,7 +250,9 @@ class AudioService with WidgetsBindingObserver {
       await player.stop();
       await player.setPlaybackRate(1);
       final paths = _sfxPaths[id];
-      if (paths == null || paths.isEmpty) return;
+      if (paths == null || paths.isEmpty) {
+        return;
+      }
       final path = paths.first;
       await player.play(
         AssetSource(path),
@@ -261,12 +264,14 @@ class AudioService with WidgetsBindingObserver {
   }
 
   /// Reviewed attack cue shared by each monster family.
-  static String attackAssetForMonster(String monsterId, {required bool heavy}) =>
-      switch (monsterId) {
-        'pyroclaw' => 'sfx/attack_02.ogg',
-        'cinderdart' => heavy ? 'sfx/attack_03.ogg' : 'sfx/attack_02.ogg',
-        _ => 'sfx/attack_01.ogg',
-      };
+  static String attackAssetForMonster(
+    String monsterId, {
+    required bool heavy,
+  }) => switch (monsterId) {
+    'pyroclaw' => 'sfx/attack_02.ogg',
+    'cinderdart' => heavy ? 'sfx/attack_03.ogg' : 'sfx/attack_02.ogg',
+    _ => 'sfx/attack_01.ogg',
+  };
 
   /// Reviewed vocal routing. Dreadmonarch uses the large-monster voice set.
   static String voiceAssetForMonster(
@@ -290,8 +295,12 @@ class AudioService with WidgetsBindingObserver {
       'briarhide': 'sfx/grunt_03.ogg',
       'dreadmonarch': 'sfx/grunt_06.ogg',
     };
-    if (monsterId == 'luxwing' && (aoe || heavy)) return 'sfx/scream_01.ogg';
-    if (heavy) return grunts[monsterId] ?? signatures[monsterId] ?? 'sfx/monster_05.ogg';
+    if (monsterId == 'luxwing' && (aoe || heavy)) {
+      return 'sfx/scream_01.ogg';
+    }
+    if (heavy) {
+      return grunts[monsterId] ?? signatures[monsterId] ?? 'sfx/monster_05.ogg';
+    }
     return signatures[monsterId] ?? 'sfx/monster_05.ogg';
   }
 
@@ -303,7 +312,8 @@ class AudioService with WidgetsBindingObserver {
 
   /// Cycles through the five fire impacts approved in the manual review.
   Future<void> playFireImpact() {
-    final relative = _fireImpactPaths[_fireImpactIndex % _fireImpactPaths.length];
+    final relative =
+        _fireImpactPaths[_fireImpactIndex % _fireImpactPaths.length];
     _fireImpactIndex++;
     return _playOneShot(relative);
   }
@@ -339,11 +349,12 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> _prepareOneShotPool(String relative) async {
-    if (_oneShotPools.containsKey(relative) || _resolve(relative) == null) return;
+    if (_oneShotPools.containsKey(relative) || _resolve(relative) == null) {
+      return;
+    }
     try {
       _oneShotPools[relative] = await FlameAudio.createPool(
         relative,
-        minPlayers: 1,
         maxPlayers: 3,
       );
     } on Object catch (_) {
@@ -352,9 +363,13 @@ class AudioService with WidgetsBindingObserver {
   }
 
   Future<void> _playOneShot(String relative) async {
-    if (_disposed) return;
+    if (_disposed) {
+      return;
+    }
     final pool = _oneShotPools[relative];
-    if (pool == null) return;
+    if (pool == null) {
+      return;
+    }
     try {
       await pool.start(volume: _settings?.sfxVol ?? 0.85);
     } on Object catch (_) {
