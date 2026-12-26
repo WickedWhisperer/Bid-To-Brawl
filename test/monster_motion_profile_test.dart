@@ -26,6 +26,7 @@ void main() {
           expect(profile.lungeSec, first.lungeSec);
           expect(profile.windUpDistance, first.windUpDistance);
           expect(profile.lungeArcPx, first.lungeArcPx);
+          expect(profile.heavyLungeArcPx, first.heavyLungeArcPx);
           expect(profile.reachFactor, first.reachFactor);
           expect(profile.castDurationSec, first.castDurationSec);
           expect(profile.castLiftPx, first.castLiftPx);
@@ -71,6 +72,7 @@ void main() {
         expect(profile.windUpDistance, greaterThanOrEqualTo(36));
         expect(profile.windUpSec, greaterThanOrEqualTo(0.20));
         expect(profile.lungeSec, greaterThanOrEqualTo(0.38));
+        expect(profile.heavyLungeArcPx, greaterThan(profile.lungeArcPx));
         expect(profile.castLiftPx, greaterThanOrEqualTo(23));
         expect(profile.castStretchY, greaterThanOrEqualTo(0.17));
         expect(profile.aoeLiftMultiplier, greaterThan(1.0));
