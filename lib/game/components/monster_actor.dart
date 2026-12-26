@@ -350,6 +350,12 @@ class MonsterActor extends PositionComponent {
         const total = windUp + travelDuration + impactHold + returnDuration;
 
         final windPos = _animStart + Vector2(-30.0 * facingSign, 0);
+        if (_animElapsed >= impactAt && !_impactFired) {
+          _impactFired = true;
+          final cb = _onImpact;
+          _onImpact = null;
+          cb?.call();
+        }
         if (_animElapsed < windUp) {
           final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
           position.setFrom(_animStart + (windPos - _animStart) * p);
@@ -369,12 +375,6 @@ class MonsterActor extends PositionComponent {
           _poseRotate = facingSign * 0.25 * p;
         } else if (_animElapsed < returnAt) {
           position.setFrom(_animTarget);
-          if (!_impactFired) {
-            _impactFired = true;
-            final cb = _onImpact;
-            _onImpact = null;
-            cb?.call();
-          }
           _poseRotate = facingSign * 0.35;
         } else if (_animElapsed < total) {
           final p = _easeInOutSine(
@@ -484,7 +484,7 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.hurt:
-        const total = 0.30;
+        const total = 0.33;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
         final recoil = 1.0 - p;
         final dist = 40.0 * _hurtStrength;
@@ -621,7 +621,7 @@ class MonsterActor extends PositionComponent {
     _hurtStrength = comboHurtStrength(_hurtCombo);
     _hurtHeavy = isHeavy;
     _hurtDirection = sourceFacingSign ?? -facingSign;
-    _hurtFlash = 0.10;
+    _hurtFlash = 0.11;
     flashStrength = 1.0;
     return _startAnim(_AnimKind.hurt);
   }
