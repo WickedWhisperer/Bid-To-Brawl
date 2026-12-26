@@ -94,14 +94,7 @@ void main() {
     expect(
       actorsMounted,
       isTrue,
-      reason: 'gameLoaded=${game.isLoaded}; actors='
-          ${['attacker', 'target'].map((id) {
-            final a = game.actorForTesting(id);
-            return '$id(loaded:${a?.isLoaded}, mounted:${a?.isMounted}, '
-                'image:${a?.hasLoadedMonsterSprite}, '
-                'sprite:${a?.spriteComponentForTesting?.isMounted}, '
-                'error:${a?.spriteLoadErrorForTesting})';
-          }).join(', ')},
+      reason: 'All actor PNGs and SpriteComponent children should be loaded and mounted before pausing the Flame game',
     );
     game.pauseEngine();
 
@@ -181,14 +174,7 @@ void main() {
     expect(
       actorsMounted,
       isTrue,
-      reason: 'gameLoaded=${game.isLoaded}; actors='
-          ${['caster', 'victim_a', 'victim_b'].map((id) {
-            final a = game.actorForTesting(id);
-            return '$id(loaded:${a?.isLoaded}, mounted:${a?.isMounted}, '
-                'image:${a?.hasLoadedMonsterSprite}, '
-                'sprite:${a?.spriteComponentForTesting?.isMounted}, '
-                'error:${a?.spriteLoadErrorForTesting})';
-          }).join(', ')},
+      reason: 'All actor PNGs and SpriteComponent children should be loaded and mounted before pausing the Flame game',
     );
     game.pauseEngine();
 
@@ -279,14 +265,7 @@ void main() {
     expect(
       actorsMounted,
       isTrue,
-      reason: 'gameLoaded=${game.isLoaded}; actors='
-          ${['caster', 'victim'].map((id) {
-            final a = game.actorForTesting(id);
-            return '$id(loaded:${a?.isLoaded}, mounted:${a?.isMounted}, '
-                'image:${a?.hasLoadedMonsterSprite}, '
-                'sprite:${a?.spriteComponentForTesting?.isMounted}, '
-                'error:${a?.spriteLoadErrorForTesting})';
-          }).join(', ')},
+      reason: 'All actor PNGs and SpriteComponent children should be loaded and mounted before pausing the Flame game',
     );
     game.pauseEngine();
 
