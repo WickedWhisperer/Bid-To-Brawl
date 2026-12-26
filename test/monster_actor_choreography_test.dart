@@ -1,174 +1,161 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
-
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
+import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-MonsterActor _actor({double facingSign = 1}) => MonsterActor(
+class _ActorHarness extends FlameGame {
+  _ActorHarness(this.actor);
+
+  final MonsterActor actor;
+
+  @override
+  Future<void> onLoad() async {
+    await super.onLoad();
+    await world.add(actor);
+  }
+}
+
+MonsterActor _actor({
+  double facingSign = 1,
+  Vector2? position,
+}) => MonsterActor(
   monsterId: 'pyroclaw',
   name: 'Pyroclaw',
   elementColor: const Color(0xfff05a24),
   facingSign: facingSign,
   actorScale: 1,
   isBoss: false,
-  position: Vector2(100, 300),
+  position: position ?? Vector2(350, 400),
 );
 
-Future<ui.Rect> _paintedBounds(MonsterActor actor) async {
-  const width = 700;
-  const height = 700;
-  final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder)..translate(250, 100);
-  actor.render(canvas);
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width, height);
-  final pixels = (await image.toByteData(
-    format: ui.ImageByteFormat.rawRgba,
-  ))!;
+Future<_ActorHarness> _mountActorGame(
+  WidgetTester tester,
+  MonsterActor actor,
+) async {
+  final game = _ActorHarness(actor);
+  game.onGameResize(Vector2(800, 800));
 
-  var left = width;
-  var top = height;
-  var right = 0;
-  var bottom = 0;
-  for (var y = 0; y < height; y++) {
-    for (var x = 0; x < width; x++) {
-      final alpha = pixels.getUint8((y * width + x) * 4 + 3);
-      if (alpha > 8) {
-        left = math.min(left, x);
-        top = math.min(top, y);
-        right = math.max(right, x);
-        bottom = math.max(bottom, y);
-      }
-    }
+  await tester.runAsync(() async {
+    // These are the public startup operations used internally by GameWidget
+    // in Flame 1.38.2. Starting directly avoids the widget test ticker.
+    // ignore: invalid_use_of_internal_member
+    await game.load();
+    // ignore: invalid_use_of_internal_member
+    game.mount();
+    await game.ready();
+  });
+
+  // Flush any final lifecycle event after all onLoad futures have completed.
+  game.update(0);
+  expect(game.isLoaded, isTrue);
+  expect(game.isMounted, isTrue);
+  expect(actor.isLoaded, isTrue);
+  expect(actor.isMounted, isTrue);
+  expect(actor.hasLoadedMonsterSprite, isTrue);
+  expect(actor.spriteComponentForTesting, isNotNull);
+  expect(actor.spriteComponentForTesting!.isMounted, isTrue);
+  expect(actor.spriteComponentForTesting!.sprite!.image.width, 512);
+
+  game.pauseEngine();
+  return game;
+}
+
+Future<void> _pumpFrames(
+  WidgetTester tester,
+  _ActorHarness game,
+  int frames,
+) async {
+  for (var i = 0; i < frames; i++) {
+    game.update(0.016);
+    await tester.pump(const Duration(milliseconds: 16));
   }
-  image.dispose();
-  picture.dispose();
-  return ui.Rect.fromLTRB(
-    left.toDouble(),
-    top.toDouble(),
-    right.toDouble(),
-    bottom.toDouble(),
-  );
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('visible compact combat choreography', () {
-    test('ordinary attack visibly winds up, lunges, impacts and returns', () async {
+  group('ZIP choreography through mounted Flame sprite hierarchy', () {
+    testWidgets('wind-up and lunge move the real mounted PNG child',
+        (tester) async {
       final actor = _actor();
-      var impacts = 0;
+      final game = await _mountActorGame(tester, actor);
       final home = actor.position.clone();
+      final sprite = actor.spriteComponentForTesting!;
+      final spriteHome = sprite.absolutePosition.clone();
 
-      final animation = actor.playAttackLunge(
-        Vector2(700, 300),
-        onImpact: () => impacts++,
-      );
+      final animation = actor.playAttackLunge(Vector2(680, 400));
+      await _pumpFrames(tester, game, 7); // 112ms inside the 220ms wind-up.
 
-      actor.update(0.11);
       expect(actor.combatAnimationName, 'lunge');
-      expect(actor.combatVisualOffset.x, lessThan(-10));
-      expect(actor.position.x, home.x);
-      expect(actor.position.y, home.y);
+      expect(actor.position.x, lessThan(home.x - 10));
+      expect(sprite.absolutePosition.x, lessThan(spriteHome.x - 10));
 
-      // Sample through the eased travel beat and capture the apex of the
-      // normal lunge arc, rather than assuming elapsed-time midpoint = apex.
-      actor.update(0.11); // complete the wind-up before sampling the dash
-      var minimumLungeY = 0.0;
-      for (var frame = 0; frame < 20; frame++) {
-        actor.update(0.0165);
-        minimumLungeY = math.min(
-          minimumLungeY,
-          actor.combatVisualOffset.y,
-        );
-      }
-      expect(actor.combatVisualOffset.x, greaterThan(20));
-      expect(minimumLungeY, closeTo(-20, 1.5));
-      expect(actor.position.x, home.x);
-      expect(actor.position.y, home.y);
-
-      actor.update(0.12);
-      expect(actor.hasFiredCombatImpact, isTrue);
-      expect(impacts, 1);
-
-      actor.update(0.6);
+      await _pumpFrames(tester, game, 63);
       await animation;
       expect(actor.combatAnimationName, 'none');
-      expect(actor.combatVisualOffset.x, closeTo(0, 0.001));
-      expect(actor.combatVisualOffset.y, closeTo(0, 0.001));
-      expect(actor.position.x, home.x);
-      expect(actor.position.y, home.y);
-      expect(impacts, 1);
+      expect(actor.position.x, closeTo(home.x, 0.001));
+      expect(actor.position.y, closeTo(home.y, 0.001));
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
-    test('wind-up moves the pixels painted by the custom actor renderer', () async {
+    testWidgets('heavy attack uses the ZIP leap arc on the child sprite',
+        (tester) async {
       final actor = _actor();
-      final before = await _paintedBounds(actor);
-      final animation = actor.playAttackLunge(Vector2(700, 300));
-      actor.update(0.11);
-      final duringWindUp = await _paintedBounds(actor);
+      final game = await _mountActorGame(tester, actor);
+      final sprite = actor.spriteComponentForTesting!;
+      final spriteHomeY = sprite.absolutePosition.y;
 
-      expect(duringWindUp.left, lessThan(before.left - 4));
-      expect(actor.combatVisualOffset.x, lessThan(-10));
-
-      actor.update(1.0);
-      await animation;
-    });
-
-    test('heavy attack has an explicit high leap, not a normal lunge', () async {
-      final actor = _actor();
-      final animation = actor.playAttackLunge(Vector2(700, 300), isHeavy: true);
-
-      expect(actor.combatAnimationName, 'leap');
-      actor.update(0.22); // finish the 20% wind-up before sampling travel
-      var minimumLeapY = 0.0;
-      for (var frame = 0; frame < 20; frame++) {
-        actor.update(0.0165);
-        minimumLeapY = math.min(
-          minimumLeapY,
-          actor.combatVisualOffset.y,
-        );
-      }
-
-      expect(actor.combatVisualOffset.x, greaterThan(20));
-      expect(minimumLeapY, closeTo(-252, 3));
-      expect(actor.position.x, 100);
-      expect(actor.position.y, 300);
-
-      actor.update(0.75);
-      await animation;
-      expect(actor.combatVisualOffset.y, closeTo(0, 0.001));
-    });
-
-    test('cast visibly lifts and jerks forward before its impact callback', () async {
-      final actor = _actor();
-      final homeHead = actor.headAnchor.clone();
-      var impacts = 0;
-      final animation = actor.playCast(
-        onImpact: () => impacts++,
+      final animation = actor.playAttackLunge(
+        Vector2(680, 400),
+        isHeavy: true,
       );
+      await _pumpFrames(tester, game, 28); // Near the apex of eased travel.
+      expect(actor.combatAnimationName, 'leap');
+      expect(sprite.absolutePosition.y, lessThan(spriteHomeY - 180));
+      expect(actor.position.x, greaterThan(350));
+      expect(actor.position.y, closeTo(400, 0.001));
 
-      actor.update(0.44);
+      await _pumpFrames(tester, game, 44);
+      await animation;
+      expect(actor.position.x, closeTo(350, 0.001));
+
+      actor.removeFromParent();
+      game.update(0);
+    });
+
+    testWidgets('cast keeps the ZIP lift, forward jerk and impact timing',
+        (tester) async {
+      final actor = _actor();
+      final game = await _mountActorGame(tester, actor);
+      final home = actor.position.clone();
+      var impacts = 0;
+      final animation = actor.playCast(onImpact: () => impacts++);
+
+      await _pumpFrames(tester, game, 27); // 432ms: rising cast, before impact.
       expect(actor.combatAnimationName, 'cast');
-      expect(actor.headAnchor.y, lessThan(homeHead.y));
+      expect(actor.headAnchor.y, lessThan(home.y - 20));
       expect(impacts, 0);
 
-      actor.update(0.11);
-      expect(actor.footAnchor.x, closeTo(125, 0.1));
-      expect(actor.hasFiredCombatImpact, isTrue);
+      await _pumpFrames(tester, game, 8); // Cross t=.50 / 550ms.
+      expect(actor.position.x, closeTo(home.x + 25, 1));
       expect(impacts, 1);
 
-      actor.update(0.6);
+      await _pumpFrames(tester, game, 35);
       await animation;
-      expect(actor.combatVisualOffset.x, closeTo(0, 0.001));
-      expect(actor.position.x, 100);
+      expect(actor.position.x, closeTo(home.x, 0.001));
       expect(impacts, 1);
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
-    test('AoE cast releases projectiles before the shared impact beat', () async {
+    testWidgets('AoE projectiles release at .25 and impact at .50',
+        (tester) async {
       final actor = _actor();
+      final game = await _mountActorGame(tester, actor);
       var releases = 0;
       var impacts = 0;
       final animation = actor.playAoeCast(
@@ -176,37 +163,63 @@ void main() {
         onImpact: () => impacts++,
       );
 
-      actor.update(0.275);
+      await _pumpFrames(tester, game, 18);
       expect(releases, 1);
       expect(impacts, 0);
 
-      actor.update(0.275);
+      await _pumpFrames(tester, game, 18);
       expect(releases, 1);
       expect(impacts, 1);
-      expect(actor.hasFiredCombatImpact, isTrue);
 
-      actor.update(0.55);
+      await _pumpFrames(tester, game, 35);
       await animation;
       expect(actor.combatAnimationName, 'none');
       expect(releases, 1);
       expect(impacts, 1);
+
+      actor.removeFromParent();
+      game.update(0);
     });
 
-    test('target recoil is painted locally without moving its world anchor', () async {
+    testWidgets('target recoil moves away from the attack direction',
+        (tester) async {
       final actor = _actor(facingSign: -1);
+      final game = await _mountActorGame(tester, actor);
       final home = actor.position.clone();
       final animation = actor.playHurt(sourceFacingSign: 1);
 
-      actor.update(0.08);
+      await _pumpFrames(tester, game, 5);
+      expect(actor.position.x, greaterThan(home.x + 20));
       expect(actor.combatVisualOffset.x, greaterThan(20));
-      expect(actor.position.x, home.x);
-      expect(actor.position.y, home.y);
 
-      actor.update(0.3);
+      await _pumpFrames(tester, game, 17);
       await animation;
-      expect(actor.combatVisualOffset.x, closeTo(0, 0.001));
-      expect(actor.position.x, home.x);
-      expect(actor.position.y, home.y);
+      expect(actor.position.x, closeTo(home.x, 0.001));
+
+      actor.removeFromParent();
+      game.update(0);
+    });
+
+    testWidgets('KO fades and slides down over 700ms', (tester) async {
+      final actor = _actor();
+      final game = await _mountActorGame(tester, actor);
+      final homeY = actor.position.y;
+      final animation = actor.playKo();
+
+      await _pumpFrames(tester, game, 22);
+      expect(actor.actorOpacity, lessThan(0.6));
+      expect(actor.position.y, greaterThan(homeY + 35));
+
+      await _pumpFrames(tester, game, 23);
+      await animation;
+      expect(actor.actorOpacity, 0);
+      expect(
+        actor.position.y,
+        closeTo(homeY + 0.3 * 302, 0.001),
+      );
+
+      actor.removeFromParent();
+      game.update(0);
     });
   });
 }

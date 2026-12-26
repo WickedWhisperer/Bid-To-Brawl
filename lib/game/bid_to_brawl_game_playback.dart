@@ -141,8 +141,6 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     final isAoeAttack = animationStyle == CombatAnimationStyle.cast;
     final isBuffAttack = animationStyle == CombatAnimationStyle.buff;
     final isLeapAttack = animationStyle == CombatAnimationStyle.leap;
-    final isSpecialAttack =
-        _units[move.actorId]?.monsterDef.specialMoveId == move.moveId;
     final subtitle = isAoeAttack
         ? 'AOE'
         : move.element.label.toUpperCase();
@@ -175,7 +173,6 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         target.centerAnchor,
         elementColor: Color(move.element.colorHex),
         animSpeed: _animSpeed,
-        isHeavy: isHeavyAttack,
         isBuff: isBuff,
         showSlashMarks: showSlashMarks,
       ));
@@ -188,7 +185,6 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         }
         _spawnDamage(
           damage,
-          move.element,
           isHeavyAttack: isHeavyAttack,
           sourceFacingSign: actor?.facingSign,
           willBeKnockedOut: koIds.contains(damage.targetId),
@@ -283,7 +279,6 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         actor.centerAnchor,
         elementColor: Color(move.element.colorHex),
         animSpeed: _animSpeed,
-        isSpecial: isSpecialAttack,
       );
       _effect(chargeEffect);
 
@@ -319,12 +314,16 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         actor.centerAnchor,
         elementColor: Color(move.element.colorHex),
         animSpeed: _animSpeed,
-        isSpecial: isSpecialAttack,
       );
       _effect(chargeEffect);
 
       await actor.playAoeCast(
         glowColor: Color(move.element.colorHex),
+        onProgress: (progress) {
+          if (_valid(generation)) {
+            setCombatShakeProgress(progress, enabled: true);
+          }
+        },
         onRelease: () {
           if (!_valid(generation)) {
             return;
@@ -354,8 +353,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
           for (final targetId in move.targetIds) {
             showTargetImpact(targetId, isBuff: false);
           }
-          triggerScreenShake(intensity: 9, duration: .275);
-          playImpactAudio(heavy: isHeavyAttack);
+          playImpactAudio(heavy: true);
           applyDamageEvents();
           reactToTargetsWithoutDamage();
           showResultPopups();
@@ -386,6 +384,13 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
       await actor.playAttackLunge(
         target?.footAnchor ?? actor.footAnchor,
         isHeavy: isLeapAttack,
+        onProgress: isLeapAttack
+            ? (progress) {
+                if (_valid(generation)) {
+                  setCombatShakeProgress(progress, enabled: true);
+                }
+              }
+            : null,
         onImpact: () {
           if (!_valid(generation)) {
             return;
@@ -393,24 +398,11 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
           if (targetId != null) {
             final impactTarget = _actors[targetId];
             if (impactTarget != null) {
-              _effect(CombatAttackEffect.slash(
-                impactTarget.centerAnchor,
-                elementColor: Color(move.element.colorHex),
-                animSpeed: _animSpeed,
-                isHeavy: isLeapAttack,
-              ));
               showTargetImpact(
                 targetId,
                 isBuff: false,
                 showSlashMarks: true,
               );
-              if (isHeavyAttack) {
-                _effect(CombatAttackEffect.heavyImpact(
-                  impactTarget.centerAnchor,
-                  elementColor: Color(move.element.colorHex),
-                  animSpeed: _animSpeed,
-                ));
-              }
             }
           }
 
@@ -475,8 +467,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
   };
 
   void _spawnDamage(
-    DamageDealt d,
-    ElementType element, {
+    DamageDealt d, {
     bool isHeavyAttack = false,
     double? sourceFacingSign,
     bool willBeKnockedOut = false,
@@ -485,14 +476,6 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     if (actor == null) {
       return;
     }
-    _effect(
-      VfxBurst.element(
-        element,
-        actor.centerAnchor,
-        animSpeed: _animSpeed,
-        isHeavy: d.isWeak || isHeavyAttack,
-      ),
-    );
     final style = d.absorbed > 0 && d.hpDamage == 0
         ? DamagePopupStyle.absorbed
         : d.isWeak
@@ -512,12 +495,6 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         isHeavy: d.isWeak || isHeavyAttack,
         sourceFacingSign: sourceFacingSign,
       ));
-    }
-    if (d.isWeak || d.rawDamage >= 120 || isHeavyAttack) {
-      triggerScreenShake(
-        intensity: isHeavyAttack ? 9 : 6,
-        duration: isHeavyAttack ? .275 : .16,
-      );
     }
     onVisualStateDirty?.call(d.targetId);
   }

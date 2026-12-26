@@ -20,6 +20,7 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -42,7 +43,7 @@ jobs:
       - name: Run checks and tests
         run: |
           dart analyze
-          flutter test
+          timeout 120s flutter test --reporter expanded
 
       - name: Pick build mode
         id: mode
