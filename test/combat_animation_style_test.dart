@@ -14,6 +14,26 @@ void main() {
       );
     });
 
+    test('single-target status-only moves still use a lunge', () {
+      expect(
+        classifyCombatAnimationStyle(
+          targetType: TargetType.singleEnemy,
+          powerMult: 0,
+        ),
+        CombatAnimationStyle.lunge,
+      );
+    });
+
+    test('status-only area moves still use the AoE cast sequence', () {
+      expect(
+        classifyCombatAnimationStyle(
+          targetType: TargetType.allEnemies,
+          powerMult: 0,
+        ),
+        CombatAnimationStyle.cast,
+      );
+    });
+
     test('single-enemy moves at the heavy threshold use a leap', () {
       expect(
         classifyCombatAnimationStyle(

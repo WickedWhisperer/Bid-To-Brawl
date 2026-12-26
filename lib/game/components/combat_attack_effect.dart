@@ -182,7 +182,7 @@ class CombatAttackEffect extends PositionComponent {
       canvas.drawCircle(
         center,
         radius,
-        paint..color = elementColor.withValues(alpha: .9 * (1 - phase)),
+        paint..color = elementColor.withValues(alpha: phase),
       );
     }
     final coreProgress = (timelineProgress / .5).clamp(0.0, 1.0);

@@ -8,11 +8,12 @@ import 'package:bid_to_brawl/data/models/monster_def.dart';
 import 'package:bid_to_brawl/game/monster_motion_profile.dart';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
+import 'package:flutter/animation.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'monster_actor_rendering.dart';
 
-enum _AnimKind { none, lunge, cast, aoeCast, hurt, victory, ko }
+enum _AnimKind { none, lunge, leap, cast, aoeCast, hurt, victory, ko }
 
 class MonsterActor extends PositionComponent {
   MonsterActor({
@@ -112,8 +113,10 @@ class MonsterActor extends PositionComponent {
   double _animElapsed = 0;
   Vector2 _animStart = Vector2.zero();
   Vector2 _animTarget = Vector2.zero();
+  // Paint combat displacement locally so the sprite motion is explicit and
+  // independent of the parent world's transform/anchor recalculation.
+  final Vector2 _visualOffset = Vector2.zero();
   bool _impactFired = false;
-  bool _attackHeavy = false;
   int _hurtCombo = 0;
   double _hurtStrength = 1;
   double _hurtDirection = 0;
@@ -133,6 +136,11 @@ class MonsterActor extends PositionComponent {
       MonsterMotionProfile.forMonster(monsterId, isBoss: isBoss);
 
   bool get _isFlying => _flyingMonsters.contains(monsterId);
+  bool get _isAttacking =>
+      _anim == _AnimKind.lunge ||
+      _anim == _AnimKind.leap ||
+      _anim == _AnimKind.cast ||
+      _anim == _AnimKind.aoeCast;
   double get _renderFlip =>
       _leftFacingSprites.contains(monsterId) ? -facingSign : facingSign;
 
@@ -158,13 +166,28 @@ class MonsterActor extends PositionComponent {
   bool get needsAnchorUpdates =>
       _anim != _AnimKind.none || (_isFlying && !isDefeated);
 
-  Vector2 get footAnchor => position.clone();
+  bool get isCombatAnimating => _anim != _AnimKind.none;
+  String get combatAnimationName => _anim.name;
+  bool get hasFiredCombatImpact => _impactFired;
+  double get combatAnimationElapsed => _animElapsed;
+  Vector2 get combatVisualOffset => _visualOffset.clone();
+
+  Vector2 get footAnchor => position + _visualOffset;
+
+  void _setVisualPosition(Vector2 worldPosition) {
+    _visualOffset.setFrom(worldPosition - homePosition);
+    // The compact scene draws the active attacker last so its lunge/leap is
+    // never hidden behind another fighter. Keep VFX above it in Flame too.
+    priority = _isAttacking
+        ? 9000 + worldPosition.y.round()
+        : worldPosition.y.round();
+  }
 
   Vector2 _visualAnchor(double heightFactor) {
     final localY = -_scaledVisualHeight * heightFactor * _poseScaleY;
     final sinRotation = math.sin(_poseRotate);
     final cosRotation = math.cos(_poseRotate);
-    return position +
+    return footAnchor +
         Vector2(-localY * sinRotation, _hoverOffset + localY * cosRotation);
   }
 
@@ -240,7 +263,7 @@ class MonsterActor extends PositionComponent {
 
   double _easeInOutSine(double t) => -(math.cos(math.pi * t) - 1.0) / 2.0;
 
-  double _easeInCubic(double t) => t * t * t;
+  double _easeInCubic(double t) => Curves.easeIn.transform(t);
 
   void _completeAnim() {
     final c = _animCompleter;
@@ -248,6 +271,8 @@ class MonsterActor extends PositionComponent {
     _onImpact = null;
     _onRelease = null;
     _anim = _AnimKind.none;
+    _visualOffset.setZero();
+    priority = homePosition.y.round();
     if (c != null && !c.isCompleted) {
       c.complete();
     }
@@ -264,6 +289,8 @@ class MonsterActor extends PositionComponent {
     }
     _completeAnim();
     position.setFrom(homePosition);
+    _visualOffset.setZero();
+    priority = homePosition.y.round();
     _poseScaleX = 1;
     _poseScaleY = 1;
     _poseRotate = 0;
@@ -284,7 +311,10 @@ class MonsterActor extends PositionComponent {
     final d = dt * animSpeed.clamp(0.5, 4.0);
     _time += d;
     // Keep Flame's painter order aligned with the actor's current foot depth.
-    priority = position.y.round();
+    final visualY = position.y + _visualOffset.y;
+    priority = _isAttacking
+        ? 9000 + visualY.round()
+        : visualY.round();
 
     if (_hurtFlash > 0) {
       _hurtFlash = math.max(0.0, _hurtFlash - d);
@@ -338,6 +368,7 @@ class MonsterActor extends PositionComponent {
     _animElapsed += d;
     switch (_anim) {
       case _AnimKind.lunge:
+      case _AnimKind.leap:
         // Compact battle.dart runs every lunge/leap on a 1.1s timeline:
         // wind-up 0-.20, travel .20-.50, impact hold .50-.68, recovery .68-1.
         const windUp = 1.1 * 0.20;
@@ -356,8 +387,8 @@ class MonsterActor extends PositionComponent {
           cb?.call();
         }
         if (_animElapsed < windUp) {
-          final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
-          position.setFrom(_animStart + (windPos - _animStart) * p);
+          final p = (_animElapsed / windUp).clamp(0.0, 1.0);
+          _setVisualPosition(_animStart + (windPos - _animStart) * p);
           _poseScaleY = 1.0 - 0.12 * p;
           _poseScaleX = 1.0 + 0.10 * p;
           _poseRotate = -facingSign * 0.20 * p;
@@ -367,22 +398,22 @@ class MonsterActor extends PositionComponent {
           );
           final travel = windPos + (_animTarget - windPos) * p;
           travel.y -= math.sin(p * math.pi) *
-              (_attackHeavy ? motion.heavyLungeArcPx : motion.lungeArcPx);
-          position.setFrom(travel);
+              (_anim == _AnimKind.leap ? 252.0 : 20.0);
+          _setVisualPosition(travel);
           _poseScaleX = 1.0 + 0.15;
           _poseScaleY = 1.0 - 0.08;
           _poseRotate = facingSign * 0.25 * p;
         } else if (_animElapsed < returnAt) {
-          position.setFrom(_animTarget);
+          _setVisualPosition(_animTarget);
           _poseRotate = facingSign * 0.35;
         } else if (_animElapsed < total) {
-          final p = _easeInOutSine(
+          final p = Curves.easeInOut.transform(
             ((_animElapsed - returnAt) / returnDuration).clamp(0.0, 1.0),
           );
-          position.setFrom(_animTarget + (homePosition - _animTarget) * p);
+          _setVisualPosition(_animTarget + (homePosition - _animTarget) * p);
           _hoverOffset = idleHoverOffset - math.sin(p * math.pi) * 40.0;
         } else {
-          position.setFrom(homePosition);
+          _setVisualPosition(homePosition);
           _completeAnim();
         }
 
@@ -396,9 +427,9 @@ class MonsterActor extends PositionComponent {
         _poseScaleY = 1.0 + arc * 0.12;
         _poseScaleX = 1.0 + arc * 0.12;
         if (p > 0.4 && p < 0.6) {
-          position.setFrom(homePosition + Vector2(facingSign * 25.0, 0));
+          _setVisualPosition(homePosition + Vector2(facingSign * 25.0, 0));
         } else {
-          position.setFrom(homePosition);
+          _setVisualPosition(homePosition);
         }
         if (!_impactFired && p >= 0.5) {
           _impactFired = true;
@@ -407,7 +438,7 @@ class MonsterActor extends PositionComponent {
           cb?.call();
         }
         if (_animElapsed >= total) {
-          position.setFrom(homePosition);
+          _setVisualPosition(homePosition);
           _completeAnim();
         }
 
@@ -428,9 +459,9 @@ class MonsterActor extends PositionComponent {
         _poseScaleX = 1.0 + arc * 0.12;
         _poseScaleY = 1.0 + arc * 0.12;
         if (p > 0.4 && p < 0.6) {
-          position.setFrom(homePosition + Vector2(facingSign * 25.0, 0));
+          _setVisualPosition(homePosition + Vector2(facingSign * 25.0, 0));
         } else {
-          position.setFrom(homePosition);
+          _setVisualPosition(homePosition);
         }
 
         if (!_impactFired && p >= 0.5) {
@@ -441,7 +472,7 @@ class MonsterActor extends PositionComponent {
           cb?.call();
         }
         if (_animElapsed >= total) {
-          position.setFrom(homePosition);
+          _setVisualPosition(homePosition);
           _completeAnim();
         }
 
@@ -452,7 +483,7 @@ class MonsterActor extends PositionComponent {
         final dist = 40.0 * _hurtStrength;
         final stagger = math.sin(_animElapsed * 200.0) *
             6.0 * recoil * _hurtStrength;
-        position.setFrom(
+        _setVisualPosition(
           homePosition +
               Vector2(_hurtDirection * dist * recoil + stagger, 0),
         );
@@ -461,7 +492,7 @@ class MonsterActor extends PositionComponent {
         _poseScaleY = 1.0;
         _poseRotate = 0.30 * _hurtDirection * recoil;
         if (_animElapsed >= total) {
-          position.setFrom(homePosition);
+          _setVisualPosition(homePosition);
           _completeAnim();
         }
 
@@ -497,7 +528,7 @@ class MonsterActor extends PositionComponent {
         );
         final collapse = _koProgress < staggerEnd ? 0.0 : fall;
         final staggerKick = _koProgress < staggerEnd ? stagger : 1.0;
-        position.setFrom(
+        _setVisualPosition(
           homePosition +
               Vector2(
                 -facingSign * (12.0 * staggerKick + 42.0 * collapse),
@@ -528,18 +559,17 @@ class MonsterActor extends PositionComponent {
       onImpact?.call();
       return Future<void>.value();
     }
-    _attackHeavy = isHeavy;
     _animStart = homePosition.clone();
-    final delta = targetPosition - _animStart;
-    final len = delta.length;
-    // Stop just before the target's sprite, matching the compact scene's
-    // target-centre minus 55% of the attacker's rendered size.
-    final stopShortDistance = _spriteBoxSize * actorScale * 0.55;
-    final travelDistance = math.max(0.0, len - stopShortDistance);
-    _animTarget = len > 0
-        ? _animStart + delta.normalized() * travelDistance
-        : _animStart.clone();
-    return _startAnim(_AnimKind.lunge, onImpact: onImpact);
+    // Match compact battle.dart exactly: move to the target's vertical
+    // level and stop short horizontally by 55% of the attacker's size.
+    _animTarget = Vector2(
+      targetPosition.x - facingSign * _spriteBoxSize * actorScale * 0.55,
+      targetPosition.y,
+    );
+    return _startAnim(
+      isHeavy ? _AnimKind.leap : _AnimKind.lunge,
+      onImpact: onImpact,
+    );
   }
 
   Future<void> playCast({
@@ -626,6 +656,8 @@ class MonsterActor extends PositionComponent {
     _completeAnim();
     homePosition.setFrom(value);
     position.setFrom(value);
+    _visualOffset.setZero();
+    priority = value.y.round();
     _poseScaleX = 1;
     _poseScaleY = 1;
     _poseRotate = 0;
@@ -697,7 +729,7 @@ class MonsterActor extends PositionComponent {
     // Move origin straight to the monster's EXACT foot anchor on the floor.
     // Every coordinate below is relative to (0, 0) = feet on the ground!
     c.save();
-    c.translate(size.x / 2, size.y);
+    c.translate(size.x / 2 + _visualOffset.x, size.y + _visualOffset.y);
 
     final pulse = 0.5 + 0.5 * math.sin(_time * 4.8 + _phase);
 
@@ -813,9 +845,9 @@ class MonsterActor extends PositionComponent {
     final img = _spriteImage;
     if (img != null) {
       // Two short-lived afterimages make the forward attack travel legible.
-      if (_anim == _AnimKind.lunge) {
-        final windUp = _motion.windUpSec * (_attackHeavy ? 1.16 : 1.0);
-        final lunge = _motion.lungeSec * (_attackHeavy ? 1.08 : 1.0);
+      if (_anim == _AnimKind.lunge || _anim == _AnimKind.leap) {
+        const windUp = 1.1 * 0.20;
+        const lunge = 1.1 * 0.30;
         final travelProgress = ((_animElapsed - windUp) / lunge)
             .clamp(0.0, 1.0);
         if (_animElapsed >= windUp && _animElapsed < windUp + lunge) {
