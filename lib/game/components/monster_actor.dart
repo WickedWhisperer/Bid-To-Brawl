@@ -119,6 +119,8 @@ class MonsterActor extends PositionComponent {
   double _hurtStrength = 1;
   double _hurtDirection = 0;
   VoidCallback? _onImpact;
+  VoidCallback? _onRelease;
+  bool _releaseFired = false;
   Completer<void>? _animCompleter;
 
   // Dynamic per-frame pose offsets in foot-local space (applied before render).
@@ -239,13 +241,18 @@ class MonsterActor extends PositionComponent {
     final c = _animCompleter;
     _animCompleter = null;
     _onImpact = null;
+    _onRelease = null;
     _anim = _AnimKind.none;
     if (c != null && !c.isCompleted) {
       c.complete();
     }
   }
 
-  Future<void> _startAnim(_AnimKind kind, {VoidCallback? onImpact}) {
+  Future<void> _startAnim(
+    _AnimKind kind, {
+    VoidCallback? onImpact,
+    VoidCallback? onRelease,
+  }) {
     if (kind != _AnimKind.hurt) {
       _hurtCombo = 0;
       _hurtStrength = 1;
@@ -256,7 +263,9 @@ class MonsterActor extends PositionComponent {
     _poseScaleY = 1;
     _poseRotate = 0;
     _impactFired = false;
+    _releaseFired = false;
     _onImpact = onImpact;
+    _onRelease = onRelease;
     final c = Completer<void>();
     _anim = kind;
     _animElapsed = 0;
@@ -394,6 +403,12 @@ class MonsterActor extends PositionComponent {
         final windUpEnd = motion.aoeWindUpRatio;
         final impactAt = motion.aoeImpactRatio;
         final lift = motion.castLiftPx * motion.aoeLiftMultiplier;
+        if (!_releaseFired && p >= windUpEnd) {
+          _releaseFired = true;
+          final cb = _onRelease;
+          _onRelease = null;
+          cb?.call();
+        }
         if (p < windUpEnd) {
           // Compress and brace before releasing the area attack.
           final wind = _easeOutCubic(p / windUpEnd);
@@ -571,17 +586,26 @@ class MonsterActor extends PositionComponent {
   Future<void> playAoeCast({
     Color glowColor = const Color(0xFFFFD54F),
     VoidCallback? onImpact,
-  }) => _playCastAs(_AnimKind.aoeCast, glowColor, onImpact: onImpact);
+    VoidCallback? onRelease,
+  }) => _playCastAs(
+    _AnimKind.aoeCast,
+    glowColor,
+    onImpact: onImpact,
+    onRelease: onRelease,
+  );
+
+  double get aoeProjectileFlightSec => _motion.aoeProjectileFlightSec;
 
   Future<void> _playCastAs(
     _AnimKind kind,
     Color glowColor, {
     VoidCallback? onImpact,
+    VoidCallback? onRelease,
   }) {
     _castColor = glowColor;
     _castGlow = 1.0;
     _aoePulse = 0;
-    return _startAnim(kind, onImpact: onImpact);
+    return _startAnim(kind, onImpact: onImpact, onRelease: onRelease);
   }
 
   Future<void> playHurt({
