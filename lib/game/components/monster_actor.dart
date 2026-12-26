@@ -589,13 +589,10 @@ class MonsterActor extends PositionComponent {
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
-    // Travel roughly halfway to the target instead of nearly reaching its
-    // feet. This creates a visible attack advance without sprite overlap.
-    final available = math.max(0.0, len - 112.0);
-    final travelDistance = math.min(
-      available,
-      math.max(156.0, len * 0.70),
-    );
+    // Stop just before the target's sprite, matching the compact scene's
+    // target-centre minus 55% of the attacker's rendered size.
+    final stopShortDistance = _spriteBoxSize * actorScale * 0.55;
+    final travelDistance = math.max(0.0, len - stopShortDistance);
     _animTarget = len > 0
         ? _animStart + delta.normalized() * travelDistance
         : _animStart.clone();
