@@ -173,8 +173,8 @@ void main() {
     ];
     final playback = game.playEvents(events);
 
-    // 18 x 16ms crosses the ZIP's 275ms projectile-release point.
-    await _pumpFrames(tester, game, 18);
+    // The 18th frame crosses release; the 19th mounts queued projectiles.
+    await _pumpFrames(tester, game, 19);
     expect(caster.combatAnimationName, 'aoeCast');
     expect(
       game.worldContainer.children
@@ -188,7 +188,7 @@ void main() {
     expect(game.actorForTesting('victim_a')!.combatAnimationName, 'hurt');
     expect(game.actorForTesting('victim_b')!.combatAnimationName, 'hurt');
 
-    await _pumpFrames(tester, game, 35);
+    await _pumpFrames(tester, game, 47);
     await playback;
     expect(caster.combatAnimationName, 'none');
     await tester.pumpWidget(const SizedBox.shrink());
