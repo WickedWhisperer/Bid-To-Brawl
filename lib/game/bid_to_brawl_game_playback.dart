@@ -116,21 +116,23 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     int generation,
   ) async {
     clearHighlights();
+
+    // The compact battle screen chooses choreography from move data, not
+    // from the result events. Status-only and support moves must animate too.
     final damages = group.whereType<DamageDealt>().toList();
+    final damagedIds = damages.map((event) => event.targetId).toSet();
     final moveDef = _moveDefinitions[move.moveId];
     final isHeavyAttack = moveDef != null
         ? moveDef.powerMult >= 1.3
         : _heavyAttackMoveIds.contains(move.moveId);
-    final fallbackAoe = _aoeAttackMoveIds.contains(move.moveId) ||
-        damages.map((d) => d.targetId).toSet().length > 1;
     final animationStyle = moveDef == null
-        ? fallbackAoe
-            ? CombatAnimationStyle.cast
-            : damages.isEmpty
-            ? CombatAnimationStyle.buff
-            : isHeavyAttack
-            ? CombatAnimationStyle.leap
-            : CombatAnimationStyle.lunge
+        ? (_aoeAttackMoveIds.contains(move.moveId)
+              ? CombatAnimationStyle.cast
+              : damages.isEmpty
+              ? CombatAnimationStyle.buff
+              : isHeavyAttack
+              ? CombatAnimationStyle.leap
+              : CombatAnimationStyle.lunge)
         : classifyCombatAnimationStyle(
             targetType: moveDef.targetType,
             powerMult: moveDef.powerMult,
@@ -146,16 +148,15 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     onSkillBannerChanged?.call(move.moveName, move.element, subtitle);
 
     final actor = _actors[move.actorId];
-    final koIds = group.whereType<UnitKO>().map((ko) => ko.unitId).toSet();
+    final koIds = group.whereType<UnitKO>().map((event) => event.unitId).toSet();
     final koAnimations = <Future<void>>[];
     final startedKo = <String>{};
+    final startedHurt = <String>{};
 
     void startKoAtImpact(String targetId) {
       if (_valid(generation) &&
           koIds.contains(targetId) &&
           startedKo.add(targetId)) {
-        // Start the fall/fade on the same frame as the hit, but let it finish
-        // alongside the attacker's recovery instead of delaying its start.
         koAnimations.add(_playKo(targetId, generation));
       }
     }
@@ -179,6 +180,103 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
       ));
     }
 
+    void applyDamageEvents() {
+      for (final damage in damages) {
+        if (!_valid(generation)) {
+          return;
+        }
+        _spawnDamage(
+          damage,
+          move.element,
+          isHeavyAttack: isHeavyAttack,
+          sourceFacingSign: actor?.facingSign,
+          willBeKnockedOut: koIds.contains(damage.targetId),
+        );
+        startedHurt.add(damage.targetId);
+        startKoAtImpact(damage.targetId);
+      }
+    }
+
+    void reactToTargetsWithoutDamage() {
+      if (isBuffAttack) {
+        return;
+      }
+      for (final targetId in move.targetIds) {
+        if (damagedIds.contains(targetId) || koIds.contains(targetId)) {
+          continue;
+        }
+        final target = _actors[targetId];
+        if (target != null && startedHurt.add(targetId)) {
+          async.unawaited(target.playHurt(
+            isHeavy: isHeavyAttack,
+            sourceFacingSign: actor?.facingSign,
+          ));
+        }
+      }
+    }
+
+    void showResultPopups() {
+      for (final event in group) {
+        if (event is HealApplied) {
+          _popup(
+            event.targetId,
+            '+${event.amount}',
+            DamagePopupStyle.heal,
+          );
+        } else if (event is StaminaRestored) {
+          _popup(
+            event.targetId,
+            '+${event.amount} STAM',
+            DamagePopupStyle.stamina,
+          );
+        } else if (event is StatusApplied) {
+          if (!event.blockedByImmunity) {
+            final statusSound = switch (event.status) {
+              StatusType.burn => SfxId.statusBurn,
+              StatusType.stun => SfxId.statusStun,
+              StatusType.shield => SfxId.statusShield,
+              StatusType.empower => SfxId.statusEmpower,
+            };
+            _safePlaySfx(statusSound);
+          }
+          final style = switch (event.status) {
+            StatusType.burn => DamagePopupStyle.burn,
+            StatusType.stun => DamagePopupStyle.stun,
+            StatusType.shield => DamagePopupStyle.shield,
+            StatusType.empower => DamagePopupStyle.immune,
+          };
+          _spawnStatus(
+            event.targetId,
+            event.status,
+            event.blockedByImmunity
+                ? 'IMMUNE!'
+                : event.status.name.toUpperCase(),
+            style,
+          );
+        }
+      }
+    }
+
+    void playImpactAudio({required bool heavy}) {
+      final usesFireImpact = move.element == ElementType.fire &&
+          actor != null &&
+          (actor.monsterId == 'pyroclaw' || actor.monsterId == 'cinderdart');
+      if (usesFireImpact) {
+        async.unawaited(
+          audioService?.playFireImpact() ?? Future<void>.value(),
+        );
+      } else {
+        async.unawaited(audioService?.playCombatImpact(
+          heavy: heavy,
+        ) ?? Future<void>.value());
+      }
+      if (damages.any((damage) => !koIds.contains(damage.targetId))) {
+        async.unawaited(
+          audioService?.playMonsterHurt() ?? Future<void>.value(),
+        );
+      }
+    }
+
     if (actor != null && isBuffAttack) {
       final chargeEffect = CombatAttackEffect.aoeCharge(
         actor.centerAnchor,
@@ -187,67 +285,24 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         isSpecial: isSpecialAttack,
       );
       _effect(chargeEffect);
+
       await actor.playCast(
         glowColor: Color(move.element.colorHex),
         onImpact: () {
+          if (!_valid(generation)) {
+            return;
+          }
           chargeEffect.release();
           for (final targetId in move.targetIds) {
             showTargetImpact(targetId, isBuff: true);
           }
-          // Preserve the buff choreography for hybrid support moves too:
-          // their upward sparks accompany damage at the same impact beat.
-          for (final damage in damages) {
-            _spawnDamage(
-              damage,
-              move.element,
-              isHeavyAttack: isHeavyAttack,
-              sourceFacingSign: actor.facingSign,
-              willBeKnockedOut: koIds.contains(damage.targetId),
-            );
-            startKoAtImpact(damage.targetId);
-          }
-          for (final event in group) {
-            if (event is HealApplied) {
-              _popup(
-                event.targetId,
-                '+${event.amount}',
-                DamagePopupStyle.heal,
-              );
-            } else if (event is StaminaRestored) {
-              _popup(
-                event.targetId,
-                '+${event.amount} STAM',
-                DamagePopupStyle.stamina,
-              );
-            } else if (event is StatusApplied) {
-              if (!event.blockedByImmunity) {
-                final statusSound = switch (event.status) {
-                  StatusType.burn => SfxId.statusBurn,
-                  StatusType.stun => SfxId.statusStun,
-                  StatusType.shield => SfxId.statusShield,
-                  StatusType.empower => SfxId.statusEmpower,
-                };
-                _safePlaySfx(statusSound);
-              }
-              final style = switch (event.status) {
-                StatusType.burn => DamagePopupStyle.burn,
-                StatusType.stun => DamagePopupStyle.stun,
-                StatusType.shield => DamagePopupStyle.shield,
-                StatusType.empower => DamagePopupStyle.immune,
-              };
-              _spawnStatus(
-                event.targetId,
-                event.status,
-                event.blockedByImmunity
-                    ? 'IMMUNE!'
-                    : event.status.name.toUpperCase(),
-                style,
-              );
-            }
-          }
+          applyDamageEvents();
+          showResultPopups();
         },
       );
-    } else if (actor != null && damages.isNotEmpty && isAoeAttack) {
+    } else if (actor != null && isAoeAttack) {
+      // Area moves always use the caster/projectile choreography, even when
+      // the move applies only statuses and therefore emits no DamageDealt.
       _safePlaySfx(SfxId.aoeWhoosh);
       async.unawaited(audioService?.playMonsterAttack(
         actor.monsterId,
@@ -266,14 +321,17 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         isSpecial: isSpecialAttack,
       );
       _effect(chargeEffect);
+
       await actor.playAoeCast(
         glowColor: Color(move.element.colorHex),
         onRelease: () {
-          // Keep the charging rings active while the orbs travel; they
-          // transition into their release pulse at the impact beat.
+          if (!_valid(generation)) {
+            return;
+          }
           final source = actor.centerAnchor;
-          for (final damage in damages) {
-            final target = _actors[damage.targetId];
+          // One projectile per selected target, not per damage event.
+          for (final targetId in move.targetIds) {
+            final target = _actors[targetId];
             if (target == null) {
               continue;
             }
@@ -288,53 +346,32 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
           }
         },
         onImpact: () {
-          chargeEffect.release();
           if (!_valid(generation)) {
             return;
           }
-          // The compact version bursts at every affected monster, not at a
-          // centroid between targets. Keep each hit readable in 3v3 fights.
-          for (final damage in damages) {
-            showTargetImpact(damage.targetId, isBuff: false);
+          chargeEffect.release();
+          for (final targetId in move.targetIds) {
+            showTargetImpact(targetId, isBuff: false);
           }
           triggerScreenShake(intensity: 9, duration: .275);
-
-          final usesFireImpact = move.element == ElementType.fire &&
-              (actor.monsterId == 'pyroclaw' ||
-                  actor.monsterId == 'cinderdart');
-          if (usesFireImpact) {
-            async.unawaited(
-              audioService?.playFireImpact() ?? Future<void>.value(),
-            );
-          } else {
-            async.unawaited(audioService?.playCombatImpact(
-              heavy: isHeavyAttack,
-            ) ?? Future<void>.value());
-          }
-
-          final firstDamage = damages.first;
-          if (!koIds.contains(firstDamage.targetId)) {
-            async.unawaited(
-              audioService?.playMonsterHurt() ?? Future<void>.value(),
-            );
-          }
-          for (final damage in damages) {
-            if (!_valid(generation)) {
-              break;
-            }
-            _spawnDamage(
-              damage,
-              move.element,
-              isHeavyAttack: isHeavyAttack,
-              sourceFacingSign: actor.facingSign,
-              willBeKnockedOut: koIds.contains(damage.targetId),
-            );
-            startKoAtImpact(damage.targetId);
-          }
+          playImpactAudio(heavy: isHeavyAttack);
+          applyDamageEvents();
+          reactToTargetsWithoutDamage();
+          showResultPopups();
         },
       );
-    } else if (actor != null && damages.isNotEmpty) {
-      final target = _actors[damages.first.targetId];
+    } else if (actor != null &&
+        (animationStyle == CombatAnimationStyle.lunge ||
+            animationStyle == CombatAnimationStyle.leap)) {
+      // Single-target lunge/leap is selected by the move definition, not
+      // by whether the result group happened to contain a damage event.
+      final targetId = move.targetIds.isNotEmpty
+          ? move.targetIds.first
+          : damages.isNotEmpty
+          ? damages.first.targetId
+          : null;
+      final target = targetId == null ? null : _actors[targetId];
+
       async.unawaited(audioService?.playMonsterAttack(
         actor.monsterId,
         heavy: isHeavyAttack,
@@ -346,77 +383,48 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
       ) ?? Future<void>.value());
 
       await actor.playAttackLunge(
-        target?.position.clone() ?? actor.position,
+        target?.footAnchor ?? actor.footAnchor,
         isHeavy: isLeapAttack,
         onImpact: () {
           if (!_valid(generation)) {
             return;
           }
-          final impactTarget = _actors[damages.first.targetId];
-          if (impactTarget != null) {
-            _effect(CombatAttackEffect.slash(
-              impactTarget.centerAnchor,
-              elementColor: Color(move.element.colorHex),
-              animSpeed: _animSpeed,
-              isHeavy: isLeapAttack,
-            ));
-            showTargetImpact(
-              damages.first.targetId,
-              isBuff: false,
-              showSlashMarks: true,
-            );
-            if (isHeavyAttack) {
-              _effect(CombatAttackEffect.heavyImpact(
+          if (targetId != null) {
+            final impactTarget = _actors[targetId];
+            if (impactTarget != null) {
+              _effect(CombatAttackEffect.slash(
                 impactTarget.centerAnchor,
                 elementColor: Color(move.element.colorHex),
                 animSpeed: _animSpeed,
+                isHeavy: isLeapAttack,
               ));
+              showTargetImpact(
+                targetId,
+                isBuff: false,
+                showSlashMarks: true,
+              );
+              if (isHeavyAttack) {
+                _effect(CombatAttackEffect.heavyImpact(
+                  impactTarget.centerAnchor,
+                  elementColor: Color(move.element.colorHex),
+                  animSpeed: _animSpeed,
+                ));
+              }
             }
           }
 
-          final usesFireImpact = move.element == ElementType.fire &&
-              (actor.monsterId == 'pyroclaw' ||
-                  actor.monsterId == 'cinderdart');
-          if (usesFireImpact) {
-            async.unawaited(
-              audioService?.playFireImpact() ?? Future<void>.value(),
-            );
-          } else {
-            async.unawaited(audioService?.playCombatImpact(
-              heavy: isHeavyAttack,
-            ) ?? Future<void>.value());
-          }
-          if (!koIds.contains(damages.first.targetId)) {
-            async.unawaited(
-              audioService?.playMonsterHurt() ?? Future<void>.value(),
-            );
-          }
-          for (final damage in damages) {
-            _spawnDamage(
-              damage,
-              move.element,
-              isHeavyAttack: isHeavyAttack,
-              sourceFacingSign: actor.facingSign,
-              willBeKnockedOut: koIds.contains(damage.targetId),
-            );
-            startKoAtImpact(damage.targetId);
-          }
+          playImpactAudio(heavy: isHeavyAttack);
+          applyDamageEvents();
+          reactToTargetsWithoutDamage();
+          showResultPopups();
         },
       );
     } else if (actor != null) {
-      // Defensive fallback for non-damaging moves whose data is incomplete.
+      // Defensive fallback for an unknown move definition. Keep the event
+      // presentation, but don't silently misclassify known move types.
       await actor.playCast(glowColor: Color(move.element.colorHex));
-      for (final event in group) {
-        if (event is HealApplied) {
-          _popup(event.targetId, '+${event.amount}', DamagePopupStyle.heal);
-        } else if (event is StaminaRestored) {
-          _popup(
-            event.targetId,
-            '+${event.amount} STAM',
-            DamagePopupStyle.stamina,
-          );
-        }
-      }
+      applyDamageEvents();
+      showResultPopups();
     }
 
     if (actor != null) {
