@@ -135,6 +135,11 @@ class MonsterActor extends PositionComponent {
       MonsterMotionProfile.forMonster(monsterId, isBoss: isBoss);
 
   bool get _isFlying => _flyingMonsters.contains(monsterId);
+  bool get _isAttacking =>
+      _anim == _AnimKind.lunge ||
+      _anim == _AnimKind.leap ||
+      _anim == _AnimKind.cast ||
+      _anim == _AnimKind.aoeCast;
   double get _renderFlip =>
       _leftFacingSprites.contains(monsterId) ? -facingSign : facingSign;
 
@@ -170,7 +175,11 @@ class MonsterActor extends PositionComponent {
 
   void _setVisualPosition(Vector2 worldPosition) {
     _visualOffset.setFrom(worldPosition - homePosition);
-    priority = worldPosition.y.round();
+    // The compact scene draws the active attacker last so its lunge/leap is
+    // never hidden behind another fighter. Keep VFX above it in Flame too.
+    priority = _isAttacking
+        ? 9000 + worldPosition.y.round()
+        : worldPosition.y.round();
   }
 
   Vector2 _visualAnchor(double heightFactor) {
@@ -301,7 +310,10 @@ class MonsterActor extends PositionComponent {
     final d = dt * animSpeed.clamp(0.5, 4.0);
     _time += d;
     // Keep Flame's painter order aligned with the actor's current foot depth.
-    priority = (position.y + _visualOffset.y).round();
+    final visualY = position.y + _visualOffset.y;
+    priority = _isAttacking
+        ? 9000 + visualY.round()
+        : visualY.round();
 
     if (_hurtFlash > 0) {
       _hurtFlash = math.max(0.0, _hurtFlash - d);
@@ -547,15 +559,12 @@ class MonsterActor extends PositionComponent {
       return Future<void>.value();
     }
     _animStart = homePosition.clone();
-    final delta = targetPosition - _animStart;
-    final len = delta.length;
-    // Stop just before the target's sprite, matching the compact scene's
-    // target-centre minus 55% of the attacker's rendered size.
-    final stopShortDistance = _spriteBoxSize * actorScale * 0.55;
-    final travelDistance = math.max(0.0, len - stopShortDistance);
-    _animTarget = len > 0
-        ? _animStart + delta.normalized() * travelDistance
-        : _animStart.clone();
+    // Match compact battle.dart exactly: move to the target's vertical
+    // level and stop short horizontally by 55% of the attacker's size.
+    _animTarget = Vector2(
+      targetPosition.x - facingSign * _spriteBoxSize * actorScale * 0.55,
+      targetPosition.y,
+    );
     return _startAnim(
       isHeavy ? _AnimKind.leap : _AnimKind.lunge,
       onImpact: onImpact,
