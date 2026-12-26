@@ -100,7 +100,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   Vector2 _worldOffset = Vector2.zero();
   Vector2 _shakeOffset = Vector2.zero();
   bool _anchorsWereDynamic = false;
-  async.Timer? _shakeTimer;
   int _generation = 0;
   bool _disposed = false;
 
@@ -353,39 +352,32 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     _publishAnchors();
   }
 
-  void triggerScreenShake({double intensity = 6, double duration = .16}) {
-    _shakeTimer?.cancel();
-    final total = duration / _animSpeed;
-    final started = DateTime.now();
-    _shakeTimer = async.Timer.periodic(const Duration(milliseconds: 16), (
-      timer,
-    ) {
-      if (_disposed || !isLoaded) {
-        timer.cancel();
-        return;
-      }
-      final t =
-          DateTime.now().difference(started).inMicroseconds / 1000000 / total;
-      if (t >= 1) {
-        _shakeOffset = Vector2.zero();
-        worldContainer.position = _worldOffset;
-        _publishAnchors();
-        timer.cancel();
-        return;
-      }
-      final decay = (1 - t) * intensity;
-      _shakeOffset = Vector2(
-        math.sin(t * math.pi * 10) * decay,
-        math.cos(t * math.pi * 8) * decay * .55,
-      );
+  /// Reproduces the compact ZIP's camera shake on its attack timeline.
+  /// Only heavy leaps and AoE casts enable it, from normalized t > .50 to .75.
+  void setCombatShakeProgress(
+    double progress, {
+    required bool enabled,
+  }) {
+    final active = enabled && progress > 0.5 && progress < 0.75;
+    _shakeOffset = active
+        ? Vector2(
+            math.sin(progress * 160) * 9,
+            math.sin(progress * 160) * 4.5,
+          )
+        : Vector2.zero();
+    if (isLoaded) {
       worldContainer.position = _worldOffset + _shakeOffset * _worldScale;
-      _publishAnchors();
-    });
+    }
+    _publishAnchors();
   }
 
   void abortPlayback() {
     _generation++;
+    setCombatShakeProgress(0, enabled: false);
   }
+
+  @visibleForTesting
+  MonsterActor? actorForTesting(String instanceId) => _actors[instanceId];
 
   Future<void> playEvents(List<BattleEvent> events) => this._playEvents(events);
 
@@ -393,7 +385,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   @override
   void onRemove() {
     abortPlayback();
-    _shakeTimer?.cancel();
     _disposeNotifiers();
     super.onRemove();
   }
@@ -401,7 +392,6 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   @override
   void dispose() {
     abortPlayback();
-    _shakeTimer?.cancel();
     _disposeNotifiers();
   }
 
