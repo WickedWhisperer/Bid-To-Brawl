@@ -114,7 +114,6 @@ class MonsterActor extends PositionComponent {
   Vector2 _animTarget = Vector2.zero();
   bool _impactFired = false;
   bool _attackHeavy = false;
-  bool _hurtHeavy = false;
   int _hurtCombo = 0;
   double _hurtStrength = 1;
   double _hurtDirection = 0;
@@ -582,7 +581,6 @@ class MonsterActor extends PositionComponent {
     }
     _hurtCombo = _anim == _AnimKind.hurt ? _hurtCombo + 1 : 1;
     _hurtStrength = comboHurtStrength(_hurtCombo);
-    _hurtHeavy = isHeavy;
     _hurtDirection = sourceFacingSign ?? -facingSign;
     _hurtFlash = CombatTiming.impactFlashSec;
     flashStrength = 1.0;
