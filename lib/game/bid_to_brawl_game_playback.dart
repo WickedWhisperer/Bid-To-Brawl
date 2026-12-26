@@ -297,7 +297,7 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
           for (final damage in damages) {
             showTargetImpact(damage.targetId, isBuff: false);
           }
-          triggerScreenShake(intensity: isHeavyAttack ? 11 : 9, duration: .25);
+          triggerScreenShake(intensity: 9, duration: .275);
 
           final usesFireImpact = move.element == ElementType.fire &&
               (actor.monsterId == 'pyroclaw' ||
@@ -506,8 +506,8 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
     }
     if (d.isWeak || d.rawDamage >= 120 || isHeavyAttack) {
       triggerScreenShake(
-        intensity: isHeavyAttack ? 8 : 6,
-        duration: isHeavyAttack ? .22 : .16,
+        intensity: isHeavyAttack ? 9 : 6,
+        duration: isHeavyAttack ? .275 : .16,
       );
     }
     onVisualStateDirty?.call(d.targetId);
