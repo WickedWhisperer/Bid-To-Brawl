@@ -95,6 +95,21 @@ void main() {
       }
     });
 
+    test('compact projectile flight lasts exactly one quarter of 1.1s', () {
+      expect(
+        MonsterMotionProfile.lizard.aoeProjectileFlightSec,
+        closeTo(0.275, 0.0001),
+      );
+      expect(
+        MonsterMotionProfile.tank.aoeProjectileFlightSec,
+        closeTo(0.275, 0.0001),
+      );
+      expect(
+        MonsterMotionProfile.agile.aoeProjectileFlightSec,
+        closeTo(0.275, 0.0001),
+      );
+    });
+
     test('successive hits build readable but capped reaction strength', () {
       expect(comboHurtStrength(1), 1.0);
       expect(comboHurtStrength(2), greaterThan(comboHurtStrength(1)));
