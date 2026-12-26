@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
@@ -14,6 +15,43 @@ MonsterActor _actor({double facingSign = 1}) => MonsterActor(
   isBoss: false,
   position: Vector2(100, 300),
 );
+
+Future<ui.Rect> _paintedBounds(MonsterActor actor) async {
+  const width = 700;
+  const height = 700;
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder)..translate(250, 100);
+  actor.render(canvas);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  final pixels = (await image.toByteData(
+    format: ui.ImageByteFormat.rawRgba,
+  ))!;
+
+  var left = width;
+  var top = height;
+  var right = 0;
+  var bottom = 0;
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final alpha = pixels.getUint8((y * width + x) * 4 + 3);
+      if (alpha > 8) {
+        left = math.min(left, x);
+        top = math.min(top, y);
+        right = math.max(right, x);
+        bottom = math.max(bottom, y);
+      }
+    }
+  }
+  image.dispose();
+  picture.dispose();
+  return ui.Rect.fromLTRB(
+    left.toDouble(),
+    top.toDouble(),
+    right.toDouble(),
+    bottom.toDouble(),
+  );
+}
 
 void main() {
   group('visible compact combat choreography', () {
@@ -61,6 +99,20 @@ void main() {
       expect(actor.position.x, home.x);
       expect(actor.position.y, home.y);
       expect(impacts, 1);
+    });
+
+    test('wind-up moves the pixels painted by the custom actor renderer', () async {
+      final actor = _actor();
+      final before = await _paintedBounds(actor);
+      final animation = actor.playAttackLunge(Vector2(700, 300));
+      actor.update(0.11);
+      final duringWindUp = await _paintedBounds(actor);
+
+      expect(duringWindUp.left, lessThan(before.left - 4));
+      expect(actor.combatVisualOffset.x, lessThan(-10));
+
+      actor.update(1.0);
+      await animation;
     });
 
     test('heavy attack has an explicit high leap, not a normal lunge', () async {
