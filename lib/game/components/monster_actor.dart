@@ -116,7 +116,6 @@ class MonsterActor extends PositionComponent {
   // independent of the parent world's transform/anchor recalculation.
   final Vector2 _visualOffset = Vector2.zero();
   bool _impactFired = false;
-  bool _attackHeavy = false;
   int _hurtCombo = 0;
   double _hurtStrength = 1;
   double _hurtDirection = 0;
@@ -547,7 +546,6 @@ class MonsterActor extends PositionComponent {
       onImpact?.call();
       return Future<void>.value();
     }
-    _attackHeavy = isHeavy;
     _animStart = homePosition.clone();
     final delta = targetPosition - _animStart;
     final len = delta.length;
