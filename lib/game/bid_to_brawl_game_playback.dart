@@ -117,201 +117,300 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
   ) async {
     clearHighlights();
     final damages = group.whereType<DamageDealt>().toList();
-    final isHeavyAttack = _heavyAttackMoveIds.contains(move.moveId);
+    final moveDef = _moveDefinitions[move.moveId];
+    final isHeavyAttack = moveDef != null
+        ? moveDef.powerMult >= 1.3
+        : _heavyAttackMoveIds.contains(move.moveId);
+    final fallbackAoe = _aoeAttackMoveIds.contains(move.moveId) ||
+        damages.map((d) => d.targetId).toSet().length > 1;
+    final animationStyle = moveDef == null
+        ? fallbackAoe
+            ? CombatAnimationStyle.cast
+            : damages.isEmpty
+            ? CombatAnimationStyle.buff
+            : isHeavyAttack
+            ? CombatAnimationStyle.leap
+            : CombatAnimationStyle.lunge
+        : classifyCombatAnimationStyle(
+            targetType: moveDef.targetType,
+            powerMult: moveDef.powerMult,
+          );
+    final isAoeAttack = animationStyle == CombatAnimationStyle.cast;
+    final isBuffAttack = animationStyle == CombatAnimationStyle.buff;
+    final isLeapAttack = animationStyle == CombatAnimationStyle.leap;
     final isSpecialAttack =
         _units[move.actorId]?.monsterDef.specialMoveId == move.moveId;
-    final isAoeAttack = _aoeAttackMoveIds.contains(move.moveId) ||
-        damages.map((d) => d.targetId).toSet().length > 1;
     final subtitle = isAoeAttack
         ? 'AOE'
         : move.element.label.toUpperCase();
     onSkillBannerChanged?.call(move.moveName, move.element, subtitle);
+
     final actor = _actors[move.actorId];
-    if (damages.isNotEmpty && actor != null) {
-      if (!isAoeAttack) {
-        final target = _actors[damages.first.targetId];
-        async.unawaited(audioService?.playMonsterAttack(
-          actor.monsterId,
-          heavy: isHeavyAttack,
-        ) ?? Future<void>.value());
-        async.unawaited(audioService?.playMonsterVoice(
-          actor.monsterId,
-          heavy: isHeavyAttack,
-          aoe: false,
-        ) ?? Future<void>.value());
-        await actor.playAttackLunge(
-          target?.position.clone() ?? actor.position,
-          isHeavy: isHeavyAttack,
-          onImpact: () {
-            final impactTarget = _actors[damages.first.targetId];
-            if (impactTarget != null) {
-              _effect(CombatAttackEffect.slash(
+    final koIds = group.whereType<UnitKO>().map((ko) => ko.unitId).toSet();
+    final koAnimations = <Future<void>>[];
+    final startedKo = <String>{};
+
+    void startKoAtImpact(String targetId) {
+      if (_valid(generation) &&
+          koIds.contains(targetId) &&
+          startedKo.add(targetId)) {
+        // Start the fall/fade on the same frame as the hit, but let it finish
+        // alongside the attacker's recovery instead of delaying its start.
+        koAnimations.add(_playKo(targetId, generation));
+      }
+    }
+
+    void showTargetImpact(
+      String targetId, {
+      required bool isBuff,
+      bool showSlashMarks = false,
+    }) {
+      final target = _actors[targetId];
+      if (target == null) {
+        return;
+      }
+      _effect(CombatAttackEffect.targetImpact(
+        target.centerAnchor,
+        elementColor: Color(move.element.colorHex),
+        animSpeed: _animSpeed,
+        isHeavy: isHeavyAttack,
+        isBuff: isBuff,
+        showSlashMarks: showSlashMarks,
+      ));
+    }
+
+    if (actor != null && isBuffAttack) {
+      final chargeEffect = CombatAttackEffect.aoeCharge(
+        actor.centerAnchor,
+        elementColor: Color(move.element.colorHex),
+        animSpeed: _animSpeed,
+        isSpecial: isSpecialAttack,
+      );
+      _effect(chargeEffect);
+      await actor.playCast(
+        glowColor: Color(move.element.colorHex),
+        onImpact: () {
+          chargeEffect.release();
+          for (final targetId in move.targetIds) {
+            showTargetImpact(targetId, isBuff: true);
+          }
+          for (final event in group) {
+            if (event is HealApplied) {
+              _popup(
+                event.targetId,
+                '+${event.amount}',
+                DamagePopupStyle.heal,
+              );
+            } else if (event is StaminaRestored) {
+              _popup(
+                event.targetId,
+                '+${event.amount} STAM',
+                DamagePopupStyle.stamina,
+              );
+            } else if (event is StatusApplied) {
+              if (!event.blockedByImmunity) {
+                final statusSound = switch (event.status) {
+                  StatusType.burn => SfxId.statusBurn,
+                  StatusType.stun => SfxId.statusStun,
+                  StatusType.shield => SfxId.statusShield,
+                  StatusType.empower => SfxId.statusEmpower,
+                };
+                _safePlaySfx(statusSound);
+              }
+              final style = switch (event.status) {
+                StatusType.burn => DamagePopupStyle.burn,
+                StatusType.stun => DamagePopupStyle.stun,
+                StatusType.shield => DamagePopupStyle.shield,
+                StatusType.empower => DamagePopupStyle.immune,
+              };
+              _spawnStatus(
+                event.targetId,
+                event.status,
+                event.blockedByImmunity
+                    ? 'IMMUNE!'
+                    : event.status.name.toUpperCase(),
+                style,
+              );
+            }
+          }
+        },
+      );
+    } else if (actor != null && damages.isNotEmpty && isAoeAttack) {
+      _safePlaySfx(SfxId.aoeWhoosh);
+      async.unawaited(audioService?.playMonsterAttack(
+        actor.monsterId,
+        heavy: isHeavyAttack,
+      ) ?? Future<void>.value());
+      async.unawaited(audioService?.playMonsterVoice(
+        actor.monsterId,
+        heavy: isHeavyAttack,
+        aoe: true,
+      ) ?? Future<void>.value());
+
+      final chargeEffect = CombatAttackEffect.aoeCharge(
+        actor.centerAnchor,
+        elementColor: Color(move.element.colorHex),
+        animSpeed: _animSpeed,
+        isSpecial: isSpecialAttack,
+      );
+      _effect(chargeEffect);
+      await actor.playAoeCast(
+        glowColor: Color(move.element.colorHex),
+        onRelease: () {
+          chargeEffect.release();
+          final source = actor.centerAnchor;
+          for (final damage in damages) {
+            final target = _actors[damage.targetId];
+            if (target == null) {
+              continue;
+            }
+            _effect(CombatProjectileEffect(
+              source: source,
+              target: target.centerAnchor,
+              elementColor: Color(move.element.colorHex),
+              animSpeed: _animSpeed,
+              duration: actor.aoeProjectileFlightSec,
+              arcHeight: 90,
+            ));
+          }
+        },
+        onImpact: () {
+          chargeEffect.release();
+          if (!_valid(generation)) {
+            return;
+          }
+          // The compact version bursts at every affected monster, not at a
+          // centroid between targets. Keep each hit readable in 3v3 fights.
+          for (final damage in damages) {
+            showTargetImpact(damage.targetId, isBuff: false);
+          }
+          triggerScreenShake(intensity: isHeavyAttack ? 11 : 9, duration: .25);
+
+          final usesFireImpact = move.element == ElementType.fire &&
+              (actor.monsterId == 'pyroclaw' ||
+                  actor.monsterId == 'cinderdart');
+          if (usesFireImpact) {
+            async.unawaited(
+              audioService?.playFireImpact() ?? Future<void>.value(),
+            );
+          } else {
+            async.unawaited(audioService?.playCombatImpact(
+              heavy: isHeavyAttack,
+            ) ?? Future<void>.value());
+          }
+
+          final firstDamage = damages.first;
+          if (!koIds.contains(firstDamage.targetId)) {
+            async.unawaited(
+              audioService?.playMonsterHurt() ?? Future<void>.value(),
+            );
+          }
+          for (final damage in damages) {
+            if (!_valid(generation)) {
+              break;
+            }
+            _spawnDamage(
+              damage,
+              move.element,
+              isHeavyAttack: isHeavyAttack,
+              sourceFacingSign: actor.facingSign,
+              willBeKnockedOut: koIds.contains(damage.targetId),
+            );
+            startKoAtImpact(damage.targetId);
+          }
+        },
+      );
+    } else if (actor != null && damages.isNotEmpty) {
+      final target = _actors[damages.first.targetId];
+      async.unawaited(audioService?.playMonsterAttack(
+        actor.monsterId,
+        heavy: isHeavyAttack,
+      ) ?? Future<void>.value());
+      async.unawaited(audioService?.playMonsterVoice(
+        actor.monsterId,
+        heavy: isHeavyAttack,
+        aoe: false,
+      ) ?? Future<void>.value());
+
+      await actor.playAttackLunge(
+        target?.position.clone() ?? actor.position,
+        isHeavy: isLeapAttack,
+        onImpact: () {
+          if (!_valid(generation)) {
+            return;
+          }
+          final impactTarget = _actors[damages.first.targetId];
+          if (impactTarget != null) {
+            _effect(CombatAttackEffect.slash(
+              impactTarget.centerAnchor,
+              elementColor: Color(move.element.colorHex),
+              animSpeed: _animSpeed,
+              isHeavy: isLeapAttack,
+            ));
+            showTargetImpact(
+              damages.first.targetId,
+              isBuff: false,
+              showSlashMarks: true,
+            );
+            if (isHeavyAttack) {
+              _effect(CombatAttackEffect.heavyImpact(
                 impactTarget.centerAnchor,
                 elementColor: Color(move.element.colorHex),
                 animSpeed: _animSpeed,
-                isHeavy: isHeavyAttack,
-              ));
-              if (isHeavyAttack) {
-                _effect(CombatAttackEffect.heavyImpact(
-                  impactTarget.centerAnchor,
-                  elementColor: Color(move.element.colorHex),
-                  animSpeed: _animSpeed,
-                ));
-              }
-            }
-            final usesFireImpact = move.element == ElementType.fire &&
-                (actor.monsterId == 'pyroclaw' ||
-                    actor.monsterId == 'cinderdart');
-            if (usesFireImpact) {
-              async.unawaited(audioService?.playFireImpact() ?? Future<void>.value());
-            } else {
-              async.unawaited(audioService?.playCombatImpact(
-                heavy: isHeavyAttack,
-              ) ?? Future<void>.value());
-            }
-            final firstDamage = damages.first;
-            final firstIsKo = group.whereType<UnitKO>().any(
-              (ko) => ko.unitId == firstDamage.targetId,
-            );
-            if (!firstIsKo) {
-              async.unawaited(audioService?.playMonsterHurt() ?? Future<void>.value());
-            }
-            for (final d in damages) {
-              _spawnDamage(
-                d,
-                move.element,
-                isHeavyAttack: isHeavyAttack,
-                sourceFacingSign: actor.facingSign,
-                willBeKnockedOut: group.whereType<UnitKO>().any(
-                  (ko) => ko.unitId == d.targetId,
-                ),
-              );
-            }
-          },
-        );
-      } else {
-        _safePlaySfx(SfxId.aoeWhoosh);
-        // AOE uses the monster's family attack cue as well as the shared cast.
-        async.unawaited(audioService?.playMonsterAttack(
-          actor.monsterId,
-          heavy: isHeavyAttack,
-        ) ?? Future<void>.value());
-        async.unawaited(audioService?.playMonsterVoice(
-          actor.monsterId,
-          heavy: isHeavyAttack,
-          aoe: true,
-        ) ?? Future<void>.value());
-        final chargeEffect = CombatAttackEffect.aoeCharge(
-          actor.centerAnchor,
-          elementColor: Color(move.element.colorHex),
-          animSpeed: _animSpeed,
-          isSpecial: isSpecialAttack,
-        );
-        _effect(chargeEffect);
-        await actor.playAoeCast(
-          glowColor: Color(move.element.colorHex),
-          onRelease: () {
-            final source = actor.centerAnchor;
-            for (final damage in damages) {
-              final target = _actors[damage.targetId];
-              if (target == null) {
-                continue;
-              }
-              _effect(CombatProjectileEffect(
-                source: source,
-                target: target.centerAnchor,
-                elementColor: Color(move.element.colorHex),
-                animSpeed: _animSpeed,
-                duration: actor.aoeProjectileFlightSec,
-                arcHeight: 88,
               ));
             }
-          },
-          onImpact: () {
-            chargeEffect.release();
-            final targetAnchors = damages
-                .map((damage) => _actors[damage.targetId]?.centerAnchor)
-                .whereType<Vector2>()
-                .toList();
-            if (targetAnchors.isNotEmpty) {
-              final impactCenter = Vector2.zero();
-              for (final anchor in targetAnchors) {
-                impactCenter.add(anchor);
-              }
-              impactCenter.scale(1 / targetAnchors.length);
-              _effect(CombatAttackEffect.aoeImpact(
-                impactCenter,
-                elementColor: Color(move.element.colorHex),
-                animSpeed: _animSpeed,
-                targetCount: targetAnchors.length,
-                isHeavy: isHeavyAttack,
-                isSpecial: isSpecialAttack,
-              ));
-            }
-            final usesFireImpact = move.element == ElementType.fire &&
-                (actor.monsterId == 'pyroclaw' ||
-                    actor.monsterId == 'cinderdart');
-            if (usesFireImpact) {
-              async.unawaited(audioService?.playFireImpact() ?? Future<void>.value());
-            } else {
-              async.unawaited(audioService?.playCombatImpact(
-                heavy: isHeavyAttack,
-              ) ?? Future<void>.value());
-            }
-            for (final d in damages) {
-              if (!_valid(generation)) {
-                break;
-              }
-              _spawnDamage(
-                d,
-                move.element,
-                isHeavyAttack: isHeavyAttack,
-                sourceFacingSign: actor.facingSign,
-                willBeKnockedOut: group.whereType<UnitKO>().any(
-                  (ko) => ko.unitId == d.targetId,
-                ),
-              );
-            }
-          },
-        );
-      }
-      onVisualStateDirty?.call(move.actorId);
-    } else if (actor != null) {
-      for (final e in group) {
-        if (e is HealApplied) {
-          _popup(e.targetId, '+${e.amount}', DamagePopupStyle.heal);
-        }
-        if (e is StaminaRestored) {
-          _popup(e.targetId, '+${e.amount} STAM', DamagePopupStyle.stamina);
-        }
-        if (e is StatusApplied) {
-          if (!e.blockedByImmunity) {
-            final statusSound = switch (e.status) {
-              StatusType.burn => SfxId.statusBurn,
-              StatusType.stun => SfxId.statusStun,
-              StatusType.shield => SfxId.statusShield,
-              StatusType.empower => SfxId.statusEmpower,
-            };
-            _safePlaySfx(statusSound);
           }
-          final style = switch (e.status) {
-            StatusType.burn => DamagePopupStyle.burn,
-            StatusType.stun => DamagePopupStyle.stun,
-            StatusType.shield => DamagePopupStyle.shield,
-            StatusType.empower => DamagePopupStyle.immune,
-          };
-          _spawnStatus(
-            e.targetId,
-            e.status,
-            e.blockedByImmunity ? 'IMMUNE!' : e.status.name.toUpperCase(),
-            style,
+
+          final usesFireImpact = move.element == ElementType.fire &&
+              (actor.monsterId == 'pyroclaw' ||
+                  actor.monsterId == 'cinderdart');
+          if (usesFireImpact) {
+            async.unawaited(
+              audioService?.playFireImpact() ?? Future<void>.value(),
+            );
+          } else {
+            async.unawaited(audioService?.playCombatImpact(
+              heavy: isHeavyAttack,
+            ) ?? Future<void>.value());
+          }
+          if (!koIds.contains(damages.first.targetId)) {
+            async.unawaited(
+              audioService?.playMonsterHurt() ?? Future<void>.value(),
+            );
+          }
+          for (final damage in damages) {
+            _spawnDamage(
+              damage,
+              move.element,
+              isHeavyAttack: isHeavyAttack,
+              sourceFacingSign: actor.facingSign,
+              willBeKnockedOut: koIds.contains(damage.targetId),
+            );
+            startKoAtImpact(damage.targetId);
+          }
+        },
+      );
+    } else if (actor != null) {
+      // Defensive fallback for non-damaging moves whose data is incomplete.
+      await actor.playCast(glowColor: Color(move.element.colorHex));
+      for (final event in group) {
+        if (event is HealApplied) {
+          _popup(event.targetId, '+${event.amount}', DamagePopupStyle.heal);
+        } else if (event is StaminaRestored) {
+          _popup(
+            event.targetId,
+            '+${event.amount} STAM',
+            DamagePopupStyle.stamina,
           );
         }
       }
-      await actor.playCast(glowColor: Color(move.element.colorHex));
     }
-    for (final ko in group.whereType<UnitKO>()) {
-      await _playKo(ko.unitId, generation);
+
+    if (actor != null) {
+      onVisualStateDirty?.call(move.actorId);
+    }
+    if (koAnimations.isNotEmpty) {
+      await Future.wait(koAnimations);
     }
     if (_valid(generation)) {
       await _pause(120, generation);
