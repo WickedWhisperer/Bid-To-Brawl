@@ -111,7 +111,7 @@ class CombatAttackEffect extends PositionComponent {
   void release() {
     if (kind == _CombatEffectKind.charge && !_released) {
       _released = true;
-      _elapsed = 0;
+      removeFromParent();
     }
   }
 
@@ -121,7 +121,7 @@ class CombatAttackEffect extends PositionComponent {
     _CombatEffectKind.charge => _released ? .34 : 1.8,
     _CombatEffectKind.aoeImpact => isSpecial ? .72 : isHeavy ? .58 : .46,
     _CombatEffectKind.heavyImpact => .40,
-    _CombatEffectKind.targetImpact => .35,
+    _CombatEffectKind.targetImpact => .385,
   };
 
   @override
@@ -175,8 +175,9 @@ class CombatAttackEffect extends PositionComponent {
       ..style = PaintingStyle.stroke
       ..strokeWidth = isSpecial ? 7 : 5
       ..color = elementColor;
+    final timelineProgress = (_elapsed / 1.1).clamp(0.0, 1.0);
     for (var i = 0; i < 3; i++) {
-      final phase = (_elapsed * 4 + i / 3) % 1;
+      final phase = (timelineProgress * 4 + i / 3) % 1;
       final radius = 90 * (1 - phase);
       canvas.drawCircle(
         center,
@@ -184,7 +185,7 @@ class CombatAttackEffect extends PositionComponent {
         paint..color = elementColor.withValues(alpha: .9 * (1 - phase)),
       );
     }
-    final coreProgress = (_elapsed / .28).clamp(0.0, 1.0);
+    final coreProgress = (timelineProgress / .5).clamp(0.0, 1.0);
     canvas.drawCircle(
       center,
       30 * coreProgress,
@@ -442,8 +443,8 @@ class CombatProjectileEffect extends PositionComponent {
     final start = Offset(_source.x - position.x, _source.y - position.y);
     final end = Offset(_target.x - position.x, _target.y - position.y);
 
-    for (var trail = 5; trail >= 0; trail--) {
-      final t = math.max(0.0, progress - trail * .055);
+    for (var trail = 0; trail < 6; trail++) {
+      final t = math.max(0.0, progress - trail * .05);
       final point = Offset(
         start.dx + (end.dx - start.dx) * t,
         start.dy + (end.dy - start.dy) * t -
