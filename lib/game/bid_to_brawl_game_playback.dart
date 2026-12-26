@@ -257,7 +257,8 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
       await actor.playAoeCast(
         glowColor: Color(move.element.colorHex),
         onRelease: () {
-          chargeEffect.release();
+          // Keep the charging rings active while the orbs travel; they
+          // transition into their release pulse at the impact beat.
           final source = actor.centerAnchor;
           for (final damage in damages) {
             final target = _actors[damage.targetId];
