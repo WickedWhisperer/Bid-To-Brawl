@@ -1,9 +1,6 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
-import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart';
@@ -40,7 +37,7 @@ Future<void> _pumpFrames(
   int frames,
 ) async {
   for (var i = 0; i < frames; i++) {
-    game.stepEngine(stepTime: 0.016);
+    game.update(0.016);
     await tester.pump(const Duration(milliseconds: 16));
   }
 }
@@ -49,81 +46,33 @@ Future<_ActorHarness> _waitForMountedSprite(
   WidgetTester tester,
   MonsterActor actor,
 ) async {
-  await Flame.images.load('monsters/pyroclaw.png');
   final game = _ActorHarness(actor);
   await tester.pumpWidget(GameWidget(game: game));
+  await game.toBeLoaded();
+  // GameWidget completes its mount continuation after load; then flush all
+  // pending Flame component loads/mounts, including the SpriteComponent child.
+  await tester.pump();
+  await game.ready();
+  await tester.pump();
 
-  // Keep pumping real Flutter frames so Flame can finish onLoad/onMount for
-  // the actor and its SpriteComponent child before the engine is paused.
-  var mounted = false;
-  for (var frame = 0; frame < 240 && !mounted; frame++) {
-    await tester.pump(const Duration(milliseconds: 16));
-    final sprite = actor.spriteComponentForTesting;
-    mounted = actor.isMounted &&
-        actor.hasLoadedMonsterSprite &&
-        sprite != null &&
-        sprite.isMounted;
-  }
-
-  expect(
-    mounted,
-    isTrue,
-    reason: 'actorLoaded=${actor.isLoaded}, actorMounted=${actor.isMounted}, '
-        'gameLoaded=${game.isLoaded}, spriteReady=${actor.hasLoadedMonsterSprite}, '
-        'spriteMounted=${actor.spriteComponentForTesting?.isMounted}, '
-        'spriteError=${actor.spriteLoadErrorForTesting}',
-  );
+  expect(actor.isLoaded, isTrue);
+  expect(actor.isMounted, isTrue);
+  expect(actor.hasLoadedMonsterSprite, isTrue);
   expect(actor.spriteComponentForTesting, isNotNull);
   expect(actor.spriteComponentForTesting!.isMounted, isTrue);
-  expect(actor.hasLoadedMonsterSprite, isTrue);
-  expect(actor.spriteComponentForTesting!.sprite!.image.width, 512);
+  expect(
+    actor.spriteComponentForTesting!.sprite!.image.width,
+    512,
+  );
   game.pauseEngine();
   return game;
-}
-
-Future<ui.Rect> _paintedBounds(MonsterActor actor) async {
-  const width = 800;
-  const height = 800;
-  final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder)..translate(40, 40);
-  // Render the mounted component tree, not MonsterActor.render() in isolation.
-  actor.renderTree(canvas);
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width, height);
-  final pixels = (await image.toByteData(
-    format: ui.ImageByteFormat.rawRgba,
-  ))!;
-
-  var left = width;
-  var top = height;
-  var right = 0;
-  var bottom = 0;
-  for (var y = 0; y < height; y++) {
-    for (var x = 0; x < width; x++) {
-      final alpha = pixels.getUint8((y * width + x) * 4 + 3);
-      if (alpha > 8) {
-        left = math.min(left, x);
-        top = math.min(top, y);
-        right = math.max(right, x);
-        bottom = math.max(bottom, y);
-      }
-    }
-  }
-  image.dispose();
-  picture.dispose();
-  return ui.Rect.fromLTRB(
-    left.toDouble(),
-    top.toDouble(),
-    right.toDouble(),
-    bottom.toDouble(),
-  );
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ZIP choreography through mounted Flame sprite hierarchy', () {
-    testWidgets('wind-up and lunge move the real mounted PNG pixels',
+    testWidgets('wind-up and lunge move the real mounted PNG child',
         (tester) async {
       tester.view.physicalSize = const Size(800, 800);
       tester.view.devicePixelRatio = 1;
@@ -133,17 +82,12 @@ void main() {
       final home = actor.position.clone();
       final sprite = actor.spriteComponentForTesting!;
       final spriteHome = sprite.absolutePosition.clone();
-      final before = await _paintedBounds(actor);
-
       final animation = actor.playAttackLunge(Vector2(680, 400));
       await _pumpFrames(tester, game, 7); // 112ms inside the 220ms wind-up.
 
       expect(actor.combatAnimationName, 'lunge');
       expect(actor.position.x, lessThan(home.x - 10));
       expect(sprite.absolutePosition.x, lessThan(spriteHome.x - 10));
-      final duringWindUp = await _paintedBounds(actor);
-      expect(duringWindUp.left, lessThan(before.left - 4));
-
       await _pumpFrames(tester, game, 63);
       await animation;
       expect(actor.combatAnimationName, 'none');

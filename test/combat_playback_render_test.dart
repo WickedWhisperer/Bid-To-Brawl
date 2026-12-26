@@ -6,7 +6,6 @@ import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
 import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
-import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +18,7 @@ Future<void> _pumpFrames(
   int frames,
 ) async {
   for (var i = 0; i < frames; i++) {
-    game.stepEngine(stepTime: 0.016);
+    game.update(0.016);
     await tester.pump(const Duration(milliseconds: 16));
   }
 }
@@ -30,10 +29,6 @@ void main() {
   testWidgets('BattleEngine MoveUsed reaches the mounted Flame sprite',
       (tester) async {
     final data = loadTestGameData();
-    await Future.wait([
-      'monsters/pyroclaw.png',
-      'monsters/tideguard.png',
-    ].map(Flame.images.load));
     final attackerDef = data.monstersById['pyroclaw']!;
     final targetDef = data.monstersById['tideguard']!;
     final moves = data.getMovesForMonster(attackerDef);
@@ -79,23 +74,18 @@ void main() {
       moveDefinitions: data.movesById,
     );
     await tester.pumpWidget(GameWidget(game: game));
-    var actorsMounted = false;
-    for (var frame = 0; frame < 300 && !actorsMounted; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      actorsMounted = game.isLoaded &&
-          ['attacker', 'target'].every((id) {
-            final unitActor = game.actorForTesting(id);
-            return unitActor != null &&
-                unitActor.isMounted &&
-                unitActor.hasLoadedMonsterSprite &&
-                unitActor.spriteComponentForTesting?.isMounted == true;
-          });
-    }
-    expect(
-      actorsMounted,
-      isTrue,
-      reason: 'All actor PNGs and SpriteComponent children should be loaded and mounted before pausing the Flame game',
-    );
+    await game.toBeLoaded();
+    await tester.pump();
+    await game.ready();
+    await tester.pump();
+    expect(game.actorForTesting('attacker')!.isLoaded, isTrue);
+    expect(game.actorForTesting('attacker')!.isMounted, isTrue);
+    expect(game.actorForTesting('attacker')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('attacker')!.spriteComponentForTesting!.isMounted, isTrue);
+    expect(game.actorForTesting('target')!.isLoaded, isTrue);
+    expect(game.actorForTesting('target')!.isMounted, isTrue);
+    expect(game.actorForTesting('target')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('target')!.spriteComponentForTesting!.isMounted, isTrue);
     game.pauseEngine();
 
     final actor = game.actorForTesting('attacker')!;
@@ -124,11 +114,6 @@ void main() {
   testWidgets('status-only AoE mounts one ZIP projectile per target',
       (tester) async {
     final data = loadTestGameData();
-    await Future.wait([
-      'monsters/cinderdart.png',
-      'monsters/tideguard.png',
-      'monsters/briarhide.png',
-    ].map(Flame.images.load));
     final attackerDef = data.monstersById['cinderdart']!;
     final targetADef = data.monstersById['tideguard']!;
     final targetBDef = data.monstersById['briarhide']!;
@@ -159,23 +144,22 @@ void main() {
       moveDefinitions: data.movesById,
     );
     await tester.pumpWidget(GameWidget(game: game));
-    var actorsMounted = false;
-    for (var frame = 0; frame < 300 && !actorsMounted; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      actorsMounted = game.isLoaded &&
-          ['caster', 'victim_a', 'victim_b'].every((id) {
-            final unitActor = game.actorForTesting(id);
-            return unitActor != null &&
-                unitActor.isMounted &&
-                unitActor.hasLoadedMonsterSprite &&
-                unitActor.spriteComponentForTesting?.isMounted == true;
-          });
-    }
-    expect(
-      actorsMounted,
-      isTrue,
-      reason: 'All actor PNGs and SpriteComponent children should be loaded and mounted before pausing the Flame game',
-    );
+    await game.toBeLoaded();
+    await tester.pump();
+    await game.ready();
+    await tester.pump();
+    expect(game.actorForTesting('caster')!.isLoaded, isTrue);
+    expect(game.actorForTesting('caster')!.isMounted, isTrue);
+    expect(game.actorForTesting('caster')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('caster')!.spriteComponentForTesting!.isMounted, isTrue);
+    expect(game.actorForTesting('victim_a')!.isLoaded, isTrue);
+    expect(game.actorForTesting('victim_a')!.isMounted, isTrue);
+    expect(game.actorForTesting('victim_a')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('victim_a')!.spriteComponentForTesting!.isMounted, isTrue);
+    expect(game.actorForTesting('victim_b')!.isLoaded, isTrue);
+    expect(game.actorForTesting('victim_b')!.isMounted, isTrue);
+    expect(game.actorForTesting('victim_b')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('victim_b')!.spriteComponentForTesting!.isMounted, isTrue);
     game.pauseEngine();
 
     final caster = game.actorForTesting('caster')!;
@@ -223,10 +207,6 @@ void main() {
   testWidgets('status-only event groups still run single-target lunge',
       (tester) async {
     final data = loadTestGameData();
-    await Future.wait([
-      'monsters/luxwing.png',
-      'monsters/tideguard.png',
-    ].map(Flame.images.load));
     final attackerDef = data.monstersById['luxwing']!;
     final targetDef = data.monstersById['tideguard']!;
     final move = data.movesById['blinding_flare']!;
@@ -250,23 +230,18 @@ void main() {
       moveDefinitions: data.movesById,
     );
     await tester.pumpWidget(GameWidget(game: game));
-    var actorsMounted = false;
-    for (var frame = 0; frame < 300 && !actorsMounted; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      actorsMounted = game.isLoaded &&
-          ['caster', 'victim'].every((id) {
-            final unitActor = game.actorForTesting(id);
-            return unitActor != null &&
-                unitActor.isMounted &&
-                unitActor.hasLoadedMonsterSprite &&
-                unitActor.spriteComponentForTesting?.isMounted == true;
-          });
-    }
-    expect(
-      actorsMounted,
-      isTrue,
-      reason: 'All actor PNGs and SpriteComponent children should be loaded and mounted before pausing the Flame game',
-    );
+    await game.toBeLoaded();
+    await tester.pump();
+    await game.ready();
+    await tester.pump();
+    expect(game.actorForTesting('caster')!.isLoaded, isTrue);
+    expect(game.actorForTesting('caster')!.isMounted, isTrue);
+    expect(game.actorForTesting('caster')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('caster')!.spriteComponentForTesting!.isMounted, isTrue);
+    expect(game.actorForTesting('victim')!.isLoaded, isTrue);
+    expect(game.actorForTesting('victim')!.isMounted, isTrue);
+    expect(game.actorForTesting('victim')!.hasLoadedMonsterSprite, isTrue);
+    expect(game.actorForTesting('victim')!.spriteComponentForTesting!.isMounted, isTrue);
     game.pauseEngine();
 
     final actor = game.actorForTesting('caster')!;
