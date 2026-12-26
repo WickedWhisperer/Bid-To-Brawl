@@ -33,17 +33,23 @@ MonsterActor _actor({
   position: position ?? Vector2(350, 400),
 );
 
-Future<void> _pumpFrames(WidgetTester tester, int frames) async {
+Future<void> _pumpFrames(
+  WidgetTester tester,
+  _ActorHarness game,
+  int frames,
+) async {
   for (var i = 0; i < frames; i++) {
+    game.stepEngine(stepTime: 0.016);
     await tester.pump(const Duration(milliseconds: 16));
   }
 }
 
-Future<void> _waitForMountedSprite(
+Future<_ActorHarness> _waitForMountedSprite(
   WidgetTester tester,
   MonsterActor actor,
 ) async {
-  await tester.pumpWidget(GameWidget(game: _ActorHarness(actor)));
+  final game = _ActorHarness(actor);
+  await tester.pumpWidget(GameWidget(game: game));
   await tester.runAsync(() async {
     final deadline = DateTime.now().add(const Duration(seconds: 4));
     while ((!actor.isMounted || !actor.hasLoadedMonsterSprite) &&
@@ -57,6 +63,8 @@ Future<void> _waitForMountedSprite(
   expect(actor.spriteComponentForTesting!.isMounted, isTrue);
   expect(actor.hasLoadedMonsterSprite, isTrue);
   expect(actor.spriteComponentForTesting!.sprite!.image.width, 512);
+  game.pauseEngine();
+  return game;
 }
 
 Future<ui.Rect> _paintedBounds(MonsterActor actor) async {
@@ -107,14 +115,14 @@ void main() {
       tester.view.devicePixelRatio = 1;
 
       final actor = _actor();
-      await _waitForMountedSprite(tester, actor);
+      final game = await _waitForMountedSprite(tester, actor);
       final home = actor.position.clone();
       final sprite = actor.spriteComponentForTesting!;
       final spriteHome = sprite.absolutePosition.clone();
       final before = await _paintedBounds(actor);
 
       final animation = actor.playAttackLunge(Vector2(680, 400));
-      await _pumpFrames(tester, 7); // 112ms inside the 220ms wind-up.
+      await _pumpFrames(tester, game, 7); // 112ms inside the 220ms wind-up.
 
       expect(actor.combatAnimationName, 'lunge');
       expect(actor.position.x, lessThan(home.x - 10));
@@ -122,7 +130,7 @@ void main() {
       final duringWindUp = await _paintedBounds(actor);
       expect(duringWindUp.left, lessThan(before.left - 4));
 
-      await _pumpFrames(tester, 63);
+      await _pumpFrames(tester, game, 63);
       await animation;
       expect(actor.combatAnimationName, 'none');
       expect(actor.position.x, closeTo(home.x, 0.001));
@@ -135,7 +143,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 800);
       tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      await _waitForMountedSprite(tester, actor);
+      final game = await _waitForMountedSprite(tester, actor);
       final sprite = actor.spriteComponentForTesting!;
       final spriteHomeY = sprite.absolutePosition.y;
 
@@ -143,13 +151,13 @@ void main() {
         Vector2(680, 400),
         isHeavy: true,
       );
-      await _pumpFrames(tester, 28); // Near the apex of eased travel.
+      await _pumpFrames(tester, game, 28); // Near the apex of eased travel.
       expect(actor.combatAnimationName, 'leap');
       expect(sprite.absolutePosition.y, lessThan(spriteHomeY - 180));
       expect(actor.position.x, greaterThan(350));
       expect(actor.position.y, closeTo(400, 0.001));
 
-      await _pumpFrames(tester, 44);
+      await _pumpFrames(tester, game, 44);
       await animation;
       expect(actor.position.x, closeTo(350, 0.001));
       await tester.pumpWidget(const SizedBox.shrink());
@@ -160,21 +168,21 @@ void main() {
       tester.view.physicalSize = const Size(800, 800);
       tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      await _waitForMountedSprite(tester, actor);
+      final game = await _waitForMountedSprite(tester, actor);
       final home = actor.position.clone();
       var impacts = 0;
       final animation = actor.playCast(onImpact: () => impacts++);
 
-      await _pumpFrames(tester, 27); // 432ms: rising cast, before impact.
+      await _pumpFrames(tester, game, 27); // 432ms: rising cast, before impact.
       expect(actor.combatAnimationName, 'cast');
       expect(actor.headAnchor.y, lessThan(home.y - 20));
       expect(impacts, 0);
 
-      await _pumpFrames(tester, 8); // Cross t=.50 / 550ms.
+      await _pumpFrames(tester, game, 8); // Cross t=.50 / 550ms.
       expect(actor.position.x, closeTo(home.x + 25, 1));
       expect(impacts, 1);
 
-      await _pumpFrames(tester, 35);
+      await _pumpFrames(tester, game, 35);
       await animation;
       expect(actor.position.x, closeTo(home.x, 0.001));
       expect(impacts, 1);
@@ -186,7 +194,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 800);
       tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      await _waitForMountedSprite(tester, actor);
+      final game = await _waitForMountedSprite(tester, actor);
       var releases = 0;
       var impacts = 0;
       final animation = actor.playAoeCast(
@@ -194,15 +202,15 @@ void main() {
         onImpact: () => impacts++,
       );
 
-      await _pumpFrames(tester, 18);
+      await _pumpFrames(tester, game, 18);
       expect(releases, 1);
       expect(impacts, 0);
 
-      await _pumpFrames(tester, 18);
+      await _pumpFrames(tester, game, 18);
       expect(releases, 1);
       expect(impacts, 1);
 
-      await _pumpFrames(tester, 35);
+      await _pumpFrames(tester, game, 35);
       await animation;
       expect(actor.combatAnimationName, 'none');
       expect(releases, 1);
@@ -215,15 +223,15 @@ void main() {
       tester.view.physicalSize = const Size(800, 800);
       tester.view.devicePixelRatio = 1;
       final actor = _actor(facingSign: -1);
-      await _waitForMountedSprite(tester, actor);
+      final game = await _waitForMountedSprite(tester, actor);
       final home = actor.position.clone();
       final animation = actor.playHurt(sourceFacingSign: 1);
 
-      await _pumpFrames(tester, 5);
+      await _pumpFrames(tester, game, 5);
       expect(actor.position.x, greaterThan(home.x + 20));
       expect(actor.combatVisualOffset.x, greaterThan(20));
 
-      await _pumpFrames(tester, 17);
+      await _pumpFrames(tester, game, 17);
       await animation;
       expect(actor.position.x, closeTo(home.x, 0.001));
       await tester.pumpWidget(const SizedBox.shrink());
@@ -233,15 +241,15 @@ void main() {
       tester.view.physicalSize = const Size(800, 800);
       tester.view.devicePixelRatio = 1;
       final actor = _actor();
-      await _waitForMountedSprite(tester, actor);
+      final game = await _waitForMountedSprite(tester, actor);
       final homeY = actor.position.y;
       final animation = actor.playKo();
 
-      await _pumpFrames(tester, 22);
+      await _pumpFrames(tester, game, 22);
       expect(actor.actorOpacity, lessThan(0.6));
       expect(actor.position.y, greaterThan(homeY + 35));
 
-      await _pumpFrames(tester, 23);
+      await _pumpFrames(tester, game, 23);
       await animation;
       expect(actor.actorOpacity, 0);
       expect(

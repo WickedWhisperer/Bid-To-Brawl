@@ -12,8 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_data.dart';
 
-Future<void> _pumpFrames(WidgetTester tester, int frames) async {
+Future<void> _pumpFrames(
+  WidgetTester tester,
+  BidToBrawlGame game,
+  int frames,
+) async {
   for (var i = 0; i < frames; i++) {
+    game.stepEngine(stepTime: 0.016);
     await tester.pump(const Duration(milliseconds: 16));
   }
 }
@@ -77,6 +82,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
     });
+    game.pauseEngine();
     await tester.pump();
 
     final actor = game.actorForTesting('attacker')!;
@@ -87,12 +93,12 @@ void main() {
     final spriteHomeX = sprite.absolutePosition.x;
 
     final playback = game.playEvents(events);
-    await _pumpFrames(tester, 7);
+    await _pumpFrames(tester, game, 7);
     expect(actor.combatAnimationName, 'lunge');
     expect(actor.position.x, lessThan(homeX - 8));
     expect(sprite.absolutePosition.x, lessThan(spriteHomeX - 8));
 
-    await _pumpFrames(tester, 90);
+    await _pumpFrames(tester, game, 90);
     await playback;
     expect(actor.combatAnimationName, 'none');
     expect(actor.position.x, closeTo(homeX, 0.001));
@@ -143,6 +149,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
     });
+    game.pauseEngine();
     await tester.pump();
 
     final caster = game.actorForTesting('caster')!;
@@ -167,7 +174,7 @@ void main() {
     final playback = game.playEvents(events);
 
     // 18 x 16ms crosses the ZIP's 275ms projectile-release point.
-    await _pumpFrames(tester, 18);
+    await _pumpFrames(tester, game, 18);
     expect(caster.combatAnimationName, 'aoeCast');
     expect(
       game.worldContainer.children
@@ -177,11 +184,11 @@ void main() {
     );
 
     // Cross the .50 impact beat; all status-only selected targets must react.
-    await _pumpFrames(tester, 18);
+    await _pumpFrames(tester, game, 18);
     expect(game.actorForTesting('victim_a')!.combatAnimationName, 'hurt');
     expect(game.actorForTesting('victim_b')!.combatAnimationName, 'hurt');
 
-    await _pumpFrames(tester, 35);
+    await _pumpFrames(tester, game, 35);
     await playback;
     expect(caster.combatAnimationName, 'none');
     await tester.pumpWidget(const SizedBox.shrink());
@@ -221,6 +228,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
     });
+    game.pauseEngine();
     await tester.pump();
 
     final actor = game.actorForTesting('caster')!;
@@ -243,11 +251,11 @@ void main() {
       ),
     ];
     final playback = game.playEvents(events);
-    await _pumpFrames(tester, 7);
+    await _pumpFrames(tester, game, 7);
     expect(actor.combatAnimationName, 'lunge');
     expect(actor.position.x, lessThan(homeX - 8));
 
-    await _pumpFrames(tester, 90);
+    await _pumpFrames(tester, game, 90);
     await playback;
     expect(actor.combatAnimationName, 'none');
     await tester.pumpWidget(const SizedBox.shrink());
