@@ -43,7 +43,7 @@ jobs:
       - name: Run checks and tests
         run: |
           dart analyze
-          flutter test --reporter expanded
+          timeout 120s flutter test --reporter expanded
 
       - name: Pick build mode
         id: mode
