@@ -238,11 +238,8 @@ class MonsterActor extends PositionComponent {
   @override
   void onMount() {
     super.onMount();
-    if (_spriteImage == null) {
-      _tryReadCache();
-      if (_spriteImage == null && !_loadingSprite) {
-        unawaited(_ensureSpriteLoaded());
-      }
+    if (_spriteImage == null && !_loadingSprite) {
+      unawaited(_ensureSpriteLoaded());
     }
   }
 
@@ -252,15 +249,7 @@ class MonsterActor extends PositionComponent {
     super.onRemove();
   }
 
-  void _tryReadCache() {
-    final key = _imageKey;
-    if (Flame.images.containsKey(key)) {
-      _spriteImage = Flame.images.fromCache(key);
-    }
-  }
-
   Future<void> _ensureSpriteLoaded() async {
-    _tryReadCache();
     if (_spriteImage != null || _loadingSprite) return;
     _loadingSprite = true;
     try {
