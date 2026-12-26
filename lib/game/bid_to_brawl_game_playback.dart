@@ -126,7 +126,8 @@ extension _BidToBrawlPlayback on BidToBrawlGame {
         ? moveDef.powerMult >= 1.3
         : _heavyAttackMoveIds.contains(move.moveId);
     final animationStyle = moveDef == null
-        ? (_aoeAttackMoveIds.contains(move.moveId)
+        ? ((_aoeAttackMoveIds.contains(move.moveId) ||
+                    move.targetIds.length > 1)
               ? CombatAnimationStyle.cast
               : damages.isEmpty
               ? CombatAnimationStyle.buff
