@@ -45,11 +45,14 @@ void main() {
       }
     });
 
-    test('agile flyers hover and swoop more than grounded families', () {
+    test('agile flyers hover more while normal lunges match compact timing', () {
       expect(MonsterMotionProfile.agile.hoverAmplitude,
           greaterThan(MonsterMotionProfile.tank.hoverAmplitude));
-      expect(MonsterMotionProfile.agile.lungeArcPx,
-          greaterThan(MonsterMotionProfile.lizard.lungeArcPx));
+      expect(MonsterMotionProfile.agile.hoverAmplitude,
+          greaterThan(MonsterMotionProfile.lizard.hoverAmplitude));
+      expect(MonsterMotionProfile.agile.lungeArcPx, 20);
+      expect(MonsterMotionProfile.tank.lungeArcPx, 20);
+      expect(MonsterMotionProfile.lizard.lungeArcPx, 20);
     });
 
     test('AOE release and hit reactions differ by monster family', () {
@@ -87,7 +90,7 @@ void main() {
         MonsterMotionProfile.agile,
       ]) {
         expect(profile.lungeArcPx, 20);
-        expect(profile.heavyLungeArcPx, 720 * 0.35);
+        expect(profile.heavyLungeArcPx, closeTo(252, 0.001));
         expect(profile.heavyLungeArcPx, greaterThan(200));
       }
     });
