@@ -1,3 +1,5 @@
+// ignore_for_file: lines_longer_than_80_chars
+
 import 'package:bid_to_brawl/game/battle_formation.dart';
 import 'package:flame/components.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,8 +59,14 @@ void main() {
 
     expect(front.scale, greaterThan(rearLeft.scale));
     expect(front.scale, greaterThan(rearRight.scale));
-    expect((front.position.x - rearLeft.position.x).abs(), greaterThanOrEqualTo(180));
-    expect((front.position.x - rearRight.position.x).abs(), greaterThanOrEqualTo(180));
+    expect(
+      (front.position.x - rearLeft.position.x).abs(),
+      greaterThanOrEqualTo(180),
+    );
+    expect(
+      (front.position.x - rearRight.position.x).abs(),
+      greaterThanOrEqualTo(180),
+    );
     expect(rearLeft.position.x, lessThan(640));
     expect(rearRight.position.x, lessThan(640));
   });
@@ -170,5 +178,4 @@ void main() {
       greaterThanOrEqualTo(180),
     );
   });
-
 }

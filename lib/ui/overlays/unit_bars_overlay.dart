@@ -147,20 +147,21 @@ class UnitBarsOverlay extends StatelessWidget {
                             ),
                             duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOutCubic,
-                            builder: (context, value, _) => FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: value,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      hpColor,
-                                      hpColor.withValues(alpha: .75),
-                                    ],
+                            builder: (context, value, _) =>
+                                FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: value,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          hpColor,
+                                          hpColor.withValues(alpha: .75),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
                           ),
                           Center(
                             child: OutlinedText(

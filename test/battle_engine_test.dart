@@ -2,8 +2,8 @@ import 'dart:math';
 
 import 'package:bid_to_brawl/battle/ai_controller.dart';
 import 'package:bid_to_brawl/battle/battle_engine.dart';
-import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/battle/battle_event.dart';
+import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/battle/damage_calc.dart';
 import 'package:bid_to_brawl/core/run_state.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
@@ -43,7 +43,7 @@ void main() {
         spd: 1,
       ),
     ],
-    random: _FixedRandom(.5),
+    random: const _FixedRandom(.5),
   )..startBattle();
 
   test('each move adds charge and a full meter unlocks the special', () {
@@ -71,7 +71,9 @@ void main() {
     final engine = bossEngine();
     final boss = engine.currentUnit!..charge = 100;
     final stamina = boss.stamina;
-    final targets = engine.getValidTargets(BattleEngine.specialSkillIndex).first;
+    final targets = engine
+        .getValidTargets(BattleEngine.specialSkillIndex)
+        .first;
     final events = engine.submitAction(
       BattleAction.skill(BattleEngine.specialSkillIndex, targets),
     );
@@ -475,7 +477,7 @@ void main() {
     final engine = BattleEngine(
       gameData: data,
       units: [actor, target],
-      random: _FixedRandom(0),
+      random: const _FixedRandom(0),
     )..startBattle();
 
     expect(engine.currentUnit, same(actor));
@@ -483,18 +485,22 @@ void main() {
       BattleAction.skill(1, engine.getValidTargets(1).first),
     );
 
-    expect(events.whereType<StatusApplied>().any(
-      (event) => event.status == StatusType.burn && !event.blockedByImmunity,
-    ), isTrue);
+    expect(
+      events.whereType<StatusApplied>().any(
+        (event) => event.status == StatusType.burn && !event.blockedByImmunity,
+      ),
+      isTrue,
+    );
     expect(events.whereType<BurnTicked>(), hasLength(1));
     expect(target.burnTurns, 1);
     final moveDamage = events
         .whereType<DamageDealt>()
         .where((event) => event.targetId == target.instanceId)
         .fold<int>(0, (total, event) => total + event.hpDamage);
-    final burnDamage = events
-        .whereType<BurnTicked>()
-        .fold<int>(0, (total, event) => total + event.damage);
+    final burnDamage = events.whereType<BurnTicked>().fold<int>(
+      0,
+      (total, event) => total + event.damage,
+    );
     expect(target.hp, target.maxHp - moveDamage - burnDamage);
   });
 
@@ -517,15 +523,17 @@ void main() {
     final engine = BattleEngine(
       gameData: data,
       units: [actor, target],
-      random: _FixedRandom(0),
+      random: const _FixedRandom(0),
     )..startBattle();
 
     final events = engine.submitAction(
       BattleAction.skill(0, engine.getValidTargets(0).first),
     );
 
-    expect(events.whereType<UnitStunned>().map((event) => event.unitId),
-        contains('tideguard'));
+    expect(
+      events.whereType<UnitStunned>().map((event) => event.unitId),
+      contains('tideguard'),
+    );
     expect(target.stunTurns, 0);
     expect(target.stunImmuneTurns, 1);
     expect(engine.currentUnit, same(actor));
@@ -549,7 +557,7 @@ void main() {
     final engine = BattleEngine(
       gameData: data,
       units: [actor, boss],
-      random: _FixedRandom(0),
+      random: const _FixedRandom(0),
     )..startBattle();
 
     final events = engine.submitAction(
@@ -563,46 +571,53 @@ void main() {
     expect(boss.stunTurns, 0);
   });
 
-  test('AOE resolves every living enemy even when an earlier target is KOed', () {
-    final actor = BattleUnit(
-      instanceId: 'pyroclaw',
-      monsterDef: data.monstersById['pyroclaw']!,
-      team: 0,
-      slotIndex: 0,
-      spd: 200,
-    );
-    final first = BattleUnit(
-      instanceId: 'tideguard',
-      monsterDef: data.monstersById['tideguard']!,
-      team: 1,
-      slotIndex: 0,
-      spd: 1,
-      hp: 1,
-    );
-    final second = BattleUnit(
-      instanceId: 'briarhide',
-      monsterDef: data.monstersById['briarhide']!,
-      team: 1,
-      slotIndex: 1,
-      spd: 1,
-    );
-    final engine = BattleEngine(
-      gameData: data,
-      units: [actor, first, second],
-      random: _FixedRandom(0),
-    )..startBattle();
+  test(
+    'AOE resolves every living enemy even when an earlier target is KOed',
+    () {
+      final actor = BattleUnit(
+        instanceId: 'pyroclaw',
+        monsterDef: data.monstersById['pyroclaw']!,
+        team: 0,
+        slotIndex: 0,
+        spd: 200,
+      );
+      final first = BattleUnit(
+        instanceId: 'tideguard',
+        monsterDef: data.monstersById['tideguard']!,
+        team: 1,
+        slotIndex: 0,
+        spd: 1,
+        hp: 1,
+      );
+      final second = BattleUnit(
+        instanceId: 'briarhide',
+        monsterDef: data.monstersById['briarhide']!,
+        team: 1,
+        slotIndex: 1,
+        spd: 1,
+      );
+      final engine = BattleEngine(
+        gameData: data,
+        units: [actor, first, second],
+        random: const _FixedRandom(0),
+      )..startBattle();
 
-    final events = engine.submitAction(
-      BattleAction.skill(1, engine.getValidTargets(1).first),
-    );
+      final events = engine.submitAction(
+        BattleAction.skill(1, engine.getValidTargets(1).first),
+      );
 
-    expect(events.whereType<UnitKO>().map((event) => event.unitId),
-        contains('tideguard'));
-    expect(events.whereType<DamageDealt>().map((event) => event.targetId),
-        containsAll(['tideguard', 'briarhide']));
-    expect(second.hp, lessThan(second.maxHp));
-    expect(first.hp, 0);
-  });
+      expect(
+        events.whereType<UnitKO>().map((event) => event.unitId),
+        contains('tideguard'),
+      );
+      expect(
+        events.whereType<DamageDealt>().map((event) => event.targetId),
+        containsAll(['tideguard', 'briarhide']),
+      );
+      expect(second.hp, lessThan(second.maxHp));
+      expect(first.hp, 0);
+    },
+  );
 
   test('team shield application respects the per-unit shield cap', () {
     final actor = BattleUnit(
@@ -631,7 +646,7 @@ void main() {
     final engine = BattleEngine(
       gameData: data,
       units: [actor, ally, opponent],
-      random: _FixedRandom(0),
+      random: const _FixedRandom(0),
     )..startBattle();
 
     engine.submitAction(
@@ -641,7 +656,6 @@ void main() {
     expect(actor.shield, DamageCalc.maxShieldFor(actor.maxHp));
     expect(ally.shield, DamageCalc.maxShieldFor(ally.maxHp));
   });
-
 }
 
 class _FixedRandom implements Random {

@@ -33,7 +33,9 @@ final class RunState extends ChangeNotifier {
     required List<String> auctionLog,
   }) {
     if (playerMonsterIds.length != 3 || rivalMonsterIds.length != 3) {
-      throw ArgumentError('A monster draft must assign three monsters per team.');
+      throw ArgumentError(
+        'A monster draft must assign three monsters per team.',
+      );
     }
     mode = isLocalPvp ? RunMode.localPvp : RunMode.ladder;
     p1Gold = playerGold;
@@ -100,7 +102,11 @@ final class RunState extends ChangeNotifier {
     bool isBossStage = false,
   }) {
     if (goldEarned < 0) {
-      throw ArgumentError.value(goldEarned, 'goldEarned', 'Must not be negative');
+      throw ArgumentError.value(
+        goldEarned,
+        'goldEarned',
+        'Must not be negative',
+      );
     }
     monsterCurrentHp.addAll(currentHpByMonsterId);
     p1Gold += goldEarned;
@@ -108,7 +114,9 @@ final class RunState extends ChangeNotifier {
     if (clearedStageIndex != null) {
       clearedStages.add(clearedStageIndex);
       if (isBossStage) {
-        if (hasAllKeys) stageIndex = 3;
+        if (hasAllKeys) {
+          stageIndex = 3;
+        }
       } else if (stageIndex <= clearedStageIndex) {
         stageIndex = (clearedStageIndex + 1).clamp(0, 3);
       }
@@ -117,14 +125,18 @@ final class RunState extends ChangeNotifier {
   }
 
   void applyRune(ItemDef item) {
-    if (_addRune(item)) notifyListeners();
+    if (_addRune(item)) {
+      notifyListeners();
+    }
   }
 
   bool _addRune(ItemDef item) {
     if (item.kind != ItemKind.rune) {
       throw ArgumentError.value(item.kind, 'item.kind', 'Expected a rune');
     }
-    if (activeRunes.any((rune) => rune.id == item.id)) return false;
+    if (activeRunes.any((rune) => rune.id == item.id)) {
+      return false;
+    }
     activeRunes.add(item);
     return true;
   }
@@ -136,7 +148,11 @@ final class RunState extends ChangeNotifier {
 
   void _applyConsumable(ItemDef item, GameData gameData) {
     if (item.kind != ItemKind.consumable) {
-      throw ArgumentError.value(item.kind, 'item.kind', 'Expected a consumable');
+      throw ArgumentError.value(
+        item.kind,
+        'item.kind',
+        'Expected a consumable',
+      );
     }
     if (item.effect == ConsumableEffect.none) {
       throw ArgumentError.value(
@@ -148,7 +164,9 @@ final class RunState extends ChangeNotifier {
 
     final squad = p1TeamIds.map((id) {
       final monster = gameData.monstersById[id];
-      if (monster == null) throw StateError('Unknown monster id: $id');
+      if (monster == null) {
+        throw StateError('Unknown monster id: $id');
+      }
       return (id: id, monster: monster);
     }).toList();
 
@@ -160,8 +178,10 @@ final class RunState extends ChangeNotifier {
           (member.monster.hp * item.value).round(),
         ConsumableEffect.fullHealAndAttackBoost => member.monster.hp,
       };
-      monsterCurrentHp[member.id] =
-          (currentHp + restored).clamp(restored > 0 ? 1 : 0, member.monster.hp);
+      monsterCurrentHp[member.id] = (currentHp + restored).clamp(
+        restored > 0 ? 1 : 0,
+        member.monster.hp,
+      );
     }
 
     if (item.effect == ConsumableEffect.fullHealAndAttackBoost) {
@@ -194,7 +214,9 @@ final class RunState extends ChangeNotifier {
   }
 
   bool unlockBossIfReady() {
-    if (!hasAllKeys) return false;
+    if (!hasAllKeys) {
+      return false;
+    }
     stageIndex = 3;
     notifyListeners();
     return true;

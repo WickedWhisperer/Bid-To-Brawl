@@ -402,8 +402,8 @@ class GlossyIconButton extends StatefulWidget {
 
   /// Circular crimson X button framed in brushed steel, matching ML modals.
   factory GlossyIconButton.close({
-    Key? key,
     required VoidCallback? onPressed,
+    Key? key,
     String tooltip = 'Close',
     double size = 42,
     bool silent = false,

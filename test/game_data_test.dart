@@ -10,7 +10,6 @@ void main() {
 
   setUpAll(() => fixtures = GameDataFixtures.fromAssets());
 
-
   test('bundled definitions load with all references resolved', () {
     final data = fixtures.createGameData();
 

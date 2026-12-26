@@ -958,5 +958,4 @@ extension _LadderScreenPresentation on _LadderScreenState {
       ),
     ),
   );
-
 }

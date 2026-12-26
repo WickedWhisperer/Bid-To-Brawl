@@ -53,9 +53,15 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(flex: 4, child: _bidderPlaque(p1, _AuctionScreenState._blue, p1Active, true)),
+          Expanded(
+            flex: 4,
+            child: _bidderPlaque(p1, _AuctionScreenState._blue, p1Active, true),
+          ),
           const SizedBox(width: 6),
-          Expanded(flex: 4, child: _bidderPlaque(p2, _AuctionScreenState._red, p2Active, false)),
+          Expanded(
+            flex: 4,
+            child: _bidderPlaque(p2, _AuctionScreenState._red, p2Active, false),
+          ),
           const SizedBox(width: 6),
           if (_timerEnabled)
             GavelTimer(
@@ -368,7 +374,11 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
             color: AppPalette.panelBase,
             border: Border.all(color: _AuctionScreenState._gold, width: 3),
             boxShadow: const [
-              BoxShadow(color: _AuctionScreenState._ink, offset: Offset(0, 4), blurRadius: 0),
+              BoxShadow(
+                color: _AuctionScreenState._ink,
+                offset: Offset(0, 4),
+                blurRadius: 0,
+              ),
             ],
           ),
           child: Center(
@@ -449,7 +459,9 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
         : engine.bidder(activeId).isHuman
         ? (activeId == 'p1' ? "PLAYER 1'S TURN" : "PLAYER 2'S TURN")
         : 'RIVAL THINKING\u2026';
-    final accent = activeId == 'p2' ? _AuctionScreenState._red : _AuctionScreenState._blue;
+    final accent = activeId == 'p2'
+        ? _AuctionScreenState._red
+        : _AuctionScreenState._blue;
     return _framed(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -484,7 +496,9 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
                   Text(
                     'LED BY ${engine.bidder(leader).name.toUpperCase()}',
                     style: TextStyle(
-                      color: leader == 'p1' ? _AuctionScreenState._blue : _AuctionScreenState._red,
+                      color: leader == 'p1'
+                          ? _AuctionScreenState._blue
+                          : _AuctionScreenState._red,
                       fontWeight: FontWeight.w900,
                       fontSize: 11,
                     ),
@@ -926,5 +940,4 @@ extension _AuctionScreenPresentation on _AuctionScreenState {
       ),
     ),
   );
-
 }

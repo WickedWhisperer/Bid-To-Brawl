@@ -38,5 +38,4 @@ final class GameDataFixtures {
   );
 }
 
-GameData loadTestGameData() =>
-    GameDataFixtures.fromAssets().createGameData();
+GameData loadTestGameData() => GameDataFixtures.fromAssets().createGameData();

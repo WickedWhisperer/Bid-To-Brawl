@@ -15,30 +15,28 @@ dependencies:
   flutter_svg: ^2.3.0
   material_ui: ^1.14.0
   shared_preferences: ^2.5.6
+
 dev_dependencies:
-  flutter_native_splash: ^2.4.8
   flame_lint: ^1.4.4
   flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
   flutter_test:
     sdk: flutter
 
 flutter:
   uses-material-design: true
+
   assets:
-    - assets/data/
-    - assets/images/
-    - assets/images/icons/
-    - assets/images/monsters/
-    - assets/images/backgrounds/
     - assets/images/loading/
     - assets/audio/
     - assets/audio/music/
     - assets/audio/sfx/
-    - assets/fonts/
+
   fonts:
     - family: LilitaOne
       fonts:
         - asset: assets/fonts/LilitaOne-Regular.ttf
+
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito-SemiBold.ttf

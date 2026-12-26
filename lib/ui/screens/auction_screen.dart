@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:bid_to_brawl/auction/ai_bidder.dart';
 import 'package:bid_to_brawl/auction/auction_engine.dart';
 import 'package:bid_to_brawl/auction/auction_event.dart';
@@ -356,7 +357,9 @@ class _AuctionScreenState extends State<AuctionScreen> {
     }
     _summaryApplied = true;
     final run = widget.runState;
-    final auctionLog = summary.logEntries.map((entry) => entry.message).toList();
+    final auctionLog = summary.logEntries
+        .map((entry) => entry.message)
+        .toList();
     switch (summary.mode) {
       case AuctionMode.monsterDraft:
         final playerIds = summary.results
@@ -375,7 +378,6 @@ class _AuctionScreenState extends State<AuctionScreen> {
           isLocalPvp: widget.isLocalPvp,
           auctionLog: auctionLog,
         );
-        break;
       case AuctionMode.intermission:
         run.settleIntermission(
           playerGold: engine.bidder('p1').gold,
@@ -386,10 +388,11 @@ class _AuctionScreenState extends State<AuctionScreen> {
           gameData: widget.gameData,
           auctionLog: auctionLog,
         );
-        break;
       case AuctionMode.keyReauction:
         final wonKeys = summary.results
-            .where((result) => result.lot.isRequiredKey && result.winnerId == 'p1')
+            .where(
+              (result) => result.lot.isRequiredKey && result.winnerId == 'p1',
+            )
             .map((result) => result.lot.id);
         run.settleKeyReauction(
           playerGold: engine.bidder('p1').gold,
@@ -397,7 +400,6 @@ class _AuctionScreenState extends State<AuctionScreen> {
           missedKeyIds: summary.missedKeyIds,
           auctionLog: auctionLog,
         );
-        break;
       case AuctionMode.pvpBonusLot:
         break;
     }
@@ -557,4 +559,3 @@ class _AuctionScreenState extends State<AuctionScreen> {
     super.dispose();
   }
 }
-

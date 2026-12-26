@@ -119,7 +119,7 @@ void main() {
       ..p1TeamIds.addAll(['pyroclaw', 'tideguard'])
       ..monsterCurrentHp['pyroclaw'] = 80
       ..monsterCurrentHp['tideguard'] = 100;
-    final customBanner = ItemDef(
+    const customBanner = ItemDef(
       id: 'custom_banner',
       name: 'Custom Banner',
       kind: ItemKind.consumable,
@@ -204,5 +204,4 @@ void main() {
     expect(run.permAtkBonus, 0);
     expect(run.lastAuctionLog, isEmpty);
   });
-
 }

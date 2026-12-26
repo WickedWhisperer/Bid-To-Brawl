@@ -108,11 +108,12 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     );
     arenaBackground.size = size.clone();
     await add(arenaBackground);
-    worldContainer = PositionComponent(
-      size: Vector2(_worldWidth, virtualHeight),
-    )
-      ..position = _worldOffset
-      ..scale = Vector2.all(_worldScale);
+    worldContainer =
+        PositionComponent(
+            size: Vector2(_worldWidth, virtualHeight),
+          )
+          ..position = _worldOffset
+          ..scale = Vector2.all(_worldScale);
     await add(worldContainer);
     if (_initialUnits != null) {
       await loadUnits(_initialUnits);
@@ -379,8 +380,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     _generation++;
   }
 
-  Future<void> playEvents(List<BattleEvent> events) => this._playEvents(events);
-
+  Future<void> playEvents(List<BattleEvent> events) => _playEvents(events);
 
   @override
   void onRemove() {

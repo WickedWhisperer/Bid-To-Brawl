@@ -22,7 +22,6 @@ abstract final class CombatLayout {
   static const double shadowWidthRatio = 0.72;
   static const double shadowHeightRatio = 0.16;
   static const double shadowOpacity = 0.45;
-
 }
 
 abstract final class IdleMotion {
@@ -62,5 +61,3 @@ const int colorCtaGreenDeep = GamePalette.greenDeep;
 const int colorDanger = GamePalette.danger;
 const int colorDangerDeep = GamePalette.dangerDeep;
 const int colorTextLight = GamePalette.text;
-
-

@@ -28,15 +28,23 @@ final class BattleEngine {
     final livingTeams = <int>{};
     for (final unit in _units) {
       if (unit.team != 0 && unit.team != 1) {
-        throw ArgumentError.value(unit.team, 'unit.team', 'Expected team 0 or 1');
+        throw ArgumentError.value(
+          unit.team,
+          'unit.team',
+          'Expected team 0 or 1',
+        );
       }
       if (unit.instanceId.isEmpty || !ids.add(unit.instanceId)) {
         throw ArgumentError('Battle unit IDs must be non-empty and unique.');
       }
-      if (unit.isAlive) livingTeams.add(unit.team);
+      if (unit.isAlive) {
+        livingTeams.add(unit.team);
+      }
     }
     if (!livingTeams.contains(0) || !livingTeams.contains(1)) {
-      throw ArgumentError('A battle requires at least one living unit per team.');
+      throw ArgumentError(
+        'A battle requires at least one living unit per team.',
+      );
     }
   }
 
@@ -185,13 +193,16 @@ final class BattleEngine {
             monsterDef: gameData.monstersById[ids[i]]!,
             team: teamIndex,
             slotIndex: i,
-            maxHp: (gameData.monstersById[ids[i]]!.hp *
-                    (1 + runeValue('life_rune')))
-                .round(),
-            atk: (gameData.monstersById[ids[i]]!.atk *
-                    (1 + runeValue('strength_rune')))
-                .round(),
-            spd: gameData.monstersById[ids[i]]!.spd +
+            maxHp:
+                (gameData.monstersById[ids[i]]!.hp *
+                        (1 + runeValue('life_rune')))
+                    .round(),
+            atk:
+                (gameData.monstersById[ids[i]]!.atk *
+                        (1 + runeValue('strength_rune')))
+                    .round(),
+            spd:
+                gameData.monstersById[ids[i]]!.spd +
                 runeValue('speed_rune').round(),
           ),
       ];
@@ -361,7 +372,9 @@ final class BattleEngine {
       events.add(MoveUsed(actor.instanceId, move, List.unmodifiable(ids)));
       for (final id in ids) {
         final target = unitById(id);
-        if (target == null || !target.isAlive) continue;
+        if (target == null || !target.isAlive) {
+          continue;
+        }
         _applyMoveToTarget(
           actor: actor,
           target: target,
@@ -381,7 +394,6 @@ final class BattleEngine {
     }
     return events;
   }
-
 
   /// Counts down buffs at the end of a turn. A buff the unit has just given
   /// itself is skipped, so it lasts for its full number of later turns.
@@ -444,7 +456,9 @@ final class BattleEngine {
   }) {
     if (move.powerMult > 0) {
       _applyDamage(actor, target, move, events);
-      if (!target.isAlive) return;
+      if (!target.isAlive) {
+        return;
+      }
     }
 
     if (move.healPercent > 0) {
@@ -453,7 +467,9 @@ final class BattleEngine {
         DamageCalc.calcHealAmount(target.maxHp, move.healPercent),
       );
       target.hp += amount;
-      events.add(HealApplied(actor.instanceId, target.instanceId, amount, target.hp));
+      events.add(
+        HealApplied(actor.instanceId, target.instanceId, amount, target.hp),
+      );
     }
     if (move.staminaRestore > 0) {
       final old = target.stamina;
@@ -513,7 +529,9 @@ final class BattleEngine {
       currentShield: target.shield,
     );
     target.shield = absorption.remainingShield;
-    if (target.shield == 0) target.shieldTurns = 0;
+    if (target.shield == 0) {
+      target.shieldTurns = 0;
+    }
     target.hp -= absorption.hpDamage;
     if (actor.team == 0) {
       totalPlayerDamage += min(
@@ -569,13 +587,10 @@ final class BattleEngine {
     switch (status) {
       case StatusType.stun:
         target.stunTurns = max(target.stunTurns, move.statusDuration);
-        break;
       case StatusType.burn:
         target.burnTurns = max(target.burnTurns, move.statusDuration);
-        break;
       case StatusType.empower:
         target.empowerTurns = max(target.empowerTurns, move.statusDuration);
-        break;
       case StatusType.shield:
         break;
     }

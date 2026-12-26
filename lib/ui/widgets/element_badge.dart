@@ -186,7 +186,7 @@ class ElementBadge extends StatelessWidget {
           glyph,
           CustomPaint(
             size: Size.square(iconSize),
-            painter: _SlashPainter(AppPalette.goldBright),
+            painter: const _SlashPainter(AppPalette.goldBright),
           ),
         ],
       );
@@ -221,7 +221,6 @@ class ElementBadge extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border.all(
               color: rim.withValues(alpha: 0.72),
-              width: 1.0,
             ),
             borderRadius: BorderRadius.circular(
               math.max(2.0, radius - borderW),

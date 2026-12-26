@@ -100,19 +100,20 @@ class BattleHudOverlay extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 8),
-          isNormalSpeed
-              ? GlossyButton(
-                  label: '1x',
-                  minHeight: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  onPressed: () => onSpeed(2),
-                )
-              : GlossyButton.gold(
-                  label: '2x',
-                  minHeight: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  onPressed: () => onSpeed(1),
-                ),
+          if (isNormalSpeed)
+            GlossyButton(
+              label: '1x',
+              minHeight: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              onPressed: () => onSpeed(2),
+            )
+          else
+            GlossyButton.gold(
+              label: '2x',
+              minHeight: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              onPressed: () => onSpeed(1),
+            ),
           const SizedBox(width: 6),
           if (isLocalPvp)
             _turnIndicator(unit)
@@ -322,16 +323,16 @@ class BattleHudOverlay extends StatelessWidget {
     BoxConstraints constraints,
   ) => Container(
     padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [AppPalette.dockTrayTop, AppPalette.dockTrayBot],
       ),
-      border: const Border(
+      border: Border(
         top: BorderSide(color: AppPalette.ink, width: 3.0),
       ),
-      boxShadow: const [
+      boxShadow: [
         BoxShadow(
           color: Color(0x55FFFFFF),
           offset: Offset(0, 1.5),

@@ -299,7 +299,9 @@ class _BattleScreenState extends State<BattleScreen>
       return;
     }
     final move = widget.engine.getSkillMove(index);
-    if (move == null) return;
+    if (move == null) {
+      return;
+    }
     final targets = widget.engine.getValidTargets(index);
     final all = targets.expand((e) => e).toList();
     if (move.targetType == TargetType.self ||
@@ -541,8 +543,9 @@ class _BattleScreenState extends State<BattleScreen>
               unit.monsterDef.id: unit.hp.clamp(0, unit.maxHp),
           },
           goldEarned: canReward ? base + bonus : 0,
-          clearedStageIndex:
-              canReward && !widget.isBountySkirmish ? stage?.index : null,
+          clearedStageIndex: canReward && !widget.isBountySkirmish
+              ? stage?.index
+              : null,
           isBossStage: canReward && stage?.isBossStage == true,
         );
       }

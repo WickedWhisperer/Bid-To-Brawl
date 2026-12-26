@@ -155,8 +155,12 @@ class _TitleScreenState extends State<TitleScreen> {
                       onChanged: (value) {
                         refresh(() {
                           if (value) {
-                            if (musicVol > 0) _preMuteMusic = musicVol;
-                            if (sfxVol > 0) _preMuteSfx = sfxVol;
+                            if (musicVol > 0) {
+                              _preMuteMusic = musicVol;
+                            }
+                            if (sfxVol > 0) {
+                              _preMuteSfx = sfxVol;
+                            }
                             musicVol = 0;
                             sfxVol = 0;
                           } else {
