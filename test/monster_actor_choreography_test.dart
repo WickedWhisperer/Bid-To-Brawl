@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
 import 'package:flame/components.dart';
+import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart';
@@ -48,6 +49,7 @@ Future<_ActorHarness> _waitForMountedSprite(
   WidgetTester tester,
   MonsterActor actor,
 ) async {
+  await Flame.images.load('monsters/pyroclaw.png');
   final game = _ActorHarness(actor);
   await tester.pumpWidget(GameWidget(game: game));
 
@@ -63,7 +65,14 @@ Future<_ActorHarness> _waitForMountedSprite(
         sprite.isMounted;
   }
 
-  expect(mounted, isTrue);
+  expect(
+    mounted,
+    isTrue,
+    reason: 'actorLoaded=${actor.isLoaded}, actorMounted=${actor.isMounted}, '
+        'gameLoaded=${game.isLoaded}, spriteReady=${actor.hasLoadedMonsterSprite}, '
+        'spriteMounted=${actor.spriteComponentForTesting?.isMounted}, '
+        'spriteError=${actor.spriteLoadErrorForTesting}',
+  );
   expect(actor.spriteComponentForTesting, isNotNull);
   expect(actor.spriteComponentForTesting!.isMounted, isTrue);
   expect(actor.hasLoadedMonsterSprite, isTrue);

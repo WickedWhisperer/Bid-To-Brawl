@@ -6,6 +6,7 @@ import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/bid_to_brawl_game.dart';
 import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
+import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,10 @@ void main() {
   testWidgets('BattleEngine MoveUsed reaches the mounted Flame sprite',
       (tester) async {
     final data = loadTestGameData();
+    await Future.wait([
+      'monsters/pyroclaw.png',
+      'monsters/tideguard.png',
+    ].map(Flame.images.load));
     final attackerDef = data.monstersById['pyroclaw']!;
     final targetDef = data.monstersById['tideguard']!;
     final moves = data.getMovesForMonster(attackerDef);
@@ -86,7 +91,18 @@ void main() {
                 unitActor.spriteComponentForTesting?.isMounted == true;
           });
     }
-    expect(actorsMounted, isTrue);
+    expect(
+      actorsMounted,
+      isTrue,
+      reason: 'gameLoaded=${game.isLoaded}; actors='
+          ${['attacker', 'target'].map((id) {
+            final a = game.actorForTesting(id);
+            return '$id(loaded:${a?.isLoaded}, mounted:${a?.isMounted}, '
+                'image:${a?.hasLoadedMonsterSprite}, '
+                'sprite:${a?.spriteComponentForTesting?.isMounted}, '
+                'error:${a?.spriteLoadErrorForTesting})';
+          }).join(', ')},
+    );
     game.pauseEngine();
 
     final actor = game.actorForTesting('attacker')!;
@@ -115,6 +131,11 @@ void main() {
   testWidgets('status-only AoE mounts one ZIP projectile per target',
       (tester) async {
     final data = loadTestGameData();
+    await Future.wait([
+      'monsters/cinderdart.png',
+      'monsters/tideguard.png',
+      'monsters/briarhide.png',
+    ].map(Flame.images.load));
     final attackerDef = data.monstersById['cinderdart']!;
     final targetADef = data.monstersById['tideguard']!;
     final targetBDef = data.monstersById['briarhide']!;
@@ -157,7 +178,18 @@ void main() {
                 unitActor.spriteComponentForTesting?.isMounted == true;
           });
     }
-    expect(actorsMounted, isTrue);
+    expect(
+      actorsMounted,
+      isTrue,
+      reason: 'gameLoaded=${game.isLoaded}; actors='
+          ${['caster', 'victim_a', 'victim_b'].map((id) {
+            final a = game.actorForTesting(id);
+            return '$id(loaded:${a?.isLoaded}, mounted:${a?.isMounted}, '
+                'image:${a?.hasLoadedMonsterSprite}, '
+                'sprite:${a?.spriteComponentForTesting?.isMounted}, '
+                'error:${a?.spriteLoadErrorForTesting})';
+          }).join(', ')},
+    );
     game.pauseEngine();
 
     final caster = game.actorForTesting('caster')!;
@@ -205,6 +237,10 @@ void main() {
   testWidgets('status-only event groups still run single-target lunge',
       (tester) async {
     final data = loadTestGameData();
+    await Future.wait([
+      'monsters/luxwing.png',
+      'monsters/tideguard.png',
+    ].map(Flame.images.load));
     final attackerDef = data.monstersById['luxwing']!;
     final targetDef = data.monstersById['tideguard']!;
     final move = data.movesById['blinding_flare']!;
@@ -240,7 +276,18 @@ void main() {
                 unitActor.spriteComponentForTesting?.isMounted == true;
           });
     }
-    expect(actorsMounted, isTrue);
+    expect(
+      actorsMounted,
+      isTrue,
+      reason: 'gameLoaded=${game.isLoaded}; actors='
+          ${['caster', 'victim'].map((id) {
+            final a = game.actorForTesting(id);
+            return '$id(loaded:${a?.isLoaded}, mounted:${a?.isMounted}, '
+                'image:${a?.hasLoadedMonsterSprite}, '
+                'sprite:${a?.spriteComponentForTesting?.isMounted}, '
+                'error:${a?.spriteLoadErrorForTesting})';
+          }).join(', ')},
+    );
     game.pauseEngine();
 
     final actor = game.actorForTesting('caster')!;

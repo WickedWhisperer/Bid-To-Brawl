@@ -109,6 +109,7 @@ class MonsterActor extends PositionComponent {
   double _hurtDirection = 0;
 
   bool _loadingSprite = false;
+  String? _spriteLoadError;
   ui.Image? _spriteImage;
   SpriteComponent? _spriteComponent;
   _MonsterActorFallbackSprite? _fallbackSprite;
@@ -166,6 +167,8 @@ class MonsterActor extends PositionComponent {
 
   @visibleForTesting
   bool get hasLoadedMonsterSprite => _spriteComponent?.sprite != null;
+  @visibleForTesting
+  String? get spriteLoadErrorForTesting => _spriteLoadError;
 
   Vector2 get footAnchor => position.clone();
 
@@ -254,7 +257,8 @@ class MonsterActor extends PositionComponent {
     _loadingSprite = true;
     try {
       _spriteImage = await Flame.images.load(_imageKey);
-    } on Object {
+    } on Object catch (error) {
+      _spriteLoadError = error.toString();
       // The mounted hierarchy has a simple fallback if an image is missing.
     } finally {
       _loadingSprite = false;
