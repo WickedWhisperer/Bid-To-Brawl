@@ -119,6 +119,10 @@ void main() {
             lessThan(profile.castDurationSec * 1.48));
         expect(profile.hurtDuration, greaterThan(0));
         expect(profile.hurtKnockbackMultiplier, greaterThan(0));
+        expect(
+          profile.hurtDistance * profile.hurtKnockbackMultiplier,
+          closeTo(40, 1.5),
+        );
       }
     });
   });
