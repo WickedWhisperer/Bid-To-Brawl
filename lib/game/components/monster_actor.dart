@@ -295,7 +295,7 @@ class MonsterActor extends PositionComponent {
     }
 
     if (_castGlow > 0) {
-      _castGlow = math.max(0.0, _castGlow - d / _motion.castDurationSec);
+      _castGlow = math.max(0.0, _castGlow - d / 1.1);
     }
     if (_aoePulse > 0) {
       _aoePulse = math.max(0.0, _aoePulse - d / 0.38);
@@ -368,7 +368,7 @@ class MonsterActor extends PositionComponent {
           );
           final travel = windPos + (_animTarget - windPos) * p;
           travel.y -= math.sin(p * math.pi) *
-              (_attackHeavy ? 252.0 : 20.0);
+              (_attackHeavy ? motion.heavyLungeArcPx : motion.lungeArcPx);
           position.setFrom(travel);
           _poseScaleX = 1.0 + 0.15;
           _poseScaleY = 1.0 - 0.08;
@@ -413,74 +413,37 @@ class MonsterActor extends PositionComponent {
         }
 
       case _AnimKind.aoeCast:
+        // Compact caster choreography: six orbs are released at t=.25,
+        // connect at t=.50, and the caster recovers by t=1.0 (1.1s total).
         const total = 1.1;
         final p = (_animElapsed / total).clamp(0.0, 1.0);
-        const windUpEnd = 0.25;
-        const impactAt = 0.50;
-        if (p > 0.4 && p < 0.6) {
-          position.setFrom(homePosition + Vector2(facingSign * 25.0, 0));
-        } else {
-          position.setFrom(homePosition);
-        }
-        final lift = motion.castLiftPx * motion.aoeLiftMultiplier;
-        if (!_releaseFired && p >= windUpEnd) {
+        if (!_releaseFired && p >= 0.25) {
           _releaseFired = true;
           final cb = _onRelease;
           _onRelease = null;
           cb?.call();
         }
-        if (p < windUpEnd) {
-          // Compress and brace before releasing the area attack.
-          final wind = _easeOutCubic(p / windUpEnd);
-          _hoverOffset = idleHoverOffset + wind * (motion.hurtLiftPx * 0.55);
-          _poseScaleX = 1.0 + wind * 0.075;
-          _poseScaleY = 1.0 - wind * 0.10;
-          _poseRotate = -facingSign * wind * motion.attackTilt * 0.55;
-        } else if (p < impactAt) {
-          // A stronger family-shaped rise: grounded tanks heave, agile flyers soar.
-          final release = _easeOutCubic(
-            ((p - windUpEnd) / (impactAt - windUpEnd)).clamp(0.0, 1.0),
-          );
-          _hoverOffset = idleHoverOffset - release * lift;
-          _poseScaleY = 1.0 + release * motion.castStretchY * 1.35;
-          _poseScaleX = 1.0 - release * motion.castSquashX * 1.25;
-          _poseRotate = facingSign * release * motion.attackTilt * 0.45;
-        } else if (p < math.min(impactAt + 0.14, 0.94)) {
-          // Hold the release long enough for the pulse and target reactions to read.
-          if (!_impactFired) {
-            _impactFired = true;
-            _aoePulse = 1.0;
-            final cb = _onImpact;
-            _onImpact = null;
-            cb?.call();
-          }
-          final impactEnd = math.min(impactAt + 0.14, 0.94);
-          final settle = ((p - impactAt) / (impactEnd - impactAt))
-              .clamp(0.0, 1.0);
-          _hoverOffset = idleHoverOffset - lift * (1.0 - settle);
-          _poseScaleX = 1.0 + motion.impactStretchX * (1.0 - settle);
-          _poseScaleY = 1.0 - motion.impactSquashY * (1.0 - settle);
-          _poseRotate = motion.impactTilt * facingSign * (1.0 - settle);
+
+        final arc = math.sin(math.min(1.0, p / 0.8) * math.pi);
+        _hoverOffset = idleHoverOffset - arc * 30.0;
+        _poseScaleX = 1.0 + arc * 0.12;
+        _poseScaleY = 1.0 + arc * 0.12;
+        if (p > 0.4 && p < 0.6) {
+          position.setFrom(homePosition + Vector2(facingSign * 25.0, 0));
         } else {
-          if (!_impactFired) {
-            _impactFired = true;
-            _aoePulse = 1.0;
-            final cb = _onImpact;
-            _onImpact = null;
-            cb?.call();
-          }
-          final recovery = ((p - math.min(impactAt + 0.14, 0.94)) /
-                  (1.0 - math.min(impactAt + 0.14, 0.94)))
-              .clamp(0.0, 1.0);
-          final settle = 1.0 - _easeOutCubic(recovery);
-          _hoverOffset = idleHoverOffset - lift * 0.18 * settle;
-          _poseScaleX = 1.0 + motion.impactStretchX * 0.18 * settle;
-          _poseScaleY = 1.0 - motion.impactSquashY * 0.18 * settle;
-          _poseRotate = motion.impactTilt * facingSign * 0.18 * settle;
-          if (p >= 1.0) {
-            position.setFrom(homePosition);
-            _completeAnim();
-          }
+          position.setFrom(homePosition);
+        }
+
+        if (!_impactFired && p >= 0.5) {
+          _impactFired = true;
+          _aoePulse = 1.0;
+          final cb = _onImpact;
+          _onImpact = null;
+          cb?.call();
+        }
+        if (_animElapsed >= total) {
+          position.setFrom(homePosition);
+          _completeAnim();
         }
 
       case _AnimKind.hurt:
@@ -621,7 +584,7 @@ class MonsterActor extends PositionComponent {
     _hurtStrength = comboHurtStrength(_hurtCombo);
     _hurtHeavy = isHeavy;
     _hurtDirection = sourceFacingSign ?? -facingSign;
-    _hurtFlash = 0.11;
+    _hurtFlash = CombatTiming.impactFlashSec;
     flashStrength = 1.0;
     return _startAnim(_AnimKind.hurt);
   }
