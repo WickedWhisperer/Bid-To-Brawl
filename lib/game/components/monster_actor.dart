@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 part 'monster_actor_rendering.dart';
 
-enum _AnimKind { none, lunge, cast, aoeCast, hurt, victory, ko }
+enum _AnimKind { none, lunge, leap, cast, aoeCast, hurt, victory, ko }
 
 class MonsterActor extends PositionComponent {
   MonsterActor({
@@ -162,6 +162,7 @@ class MonsterActor extends PositionComponent {
       _anim != _AnimKind.none || (_isFlying && !isDefeated);
 
   bool get isCombatAnimating => _anim != _AnimKind.none;
+  String get combatAnimationName => _anim.name;
   bool get hasFiredCombatImpact => _impactFired;
   double get combatAnimationElapsed => _animElapsed;
   Vector2 get combatVisualOffset => _visualOffset.clone();
@@ -355,6 +356,7 @@ class MonsterActor extends PositionComponent {
     _animElapsed += d;
     switch (_anim) {
       case _AnimKind.lunge:
+      case _AnimKind.leap:
         // Compact battle.dart runs every lunge/leap on a 1.1s timeline:
         // wind-up 0-.20, travel .20-.50, impact hold .50-.68, recovery .68-1.
         const windUp = 1.1 * 0.20;
@@ -373,7 +375,7 @@ class MonsterActor extends PositionComponent {
           cb?.call();
         }
         if (_animElapsed < windUp) {
-          final p = _easeOutCubic((_animElapsed / windUp).clamp(0.0, 1.0));
+          final p = (_animElapsed / windUp).clamp(0.0, 1.0);
           _setVisualPosition(_animStart + (windPos - _animStart) * p);
           _poseScaleY = 1.0 - 0.12 * p;
           _poseScaleX = 1.0 + 0.10 * p;
@@ -384,7 +386,7 @@ class MonsterActor extends PositionComponent {
           );
           final travel = windPos + (_animTarget - windPos) * p;
           travel.y -= math.sin(p * math.pi) *
-              (_attackHeavy ? motion.heavyLungeArcPx : motion.lungeArcPx);
+              (_anim == _AnimKind.leap ? 252.0 : 20.0);
           _setVisualPosition(travel);
           _poseScaleX = 1.0 + 0.15;
           _poseScaleY = 1.0 - 0.08;
@@ -556,7 +558,10 @@ class MonsterActor extends PositionComponent {
     _animTarget = len > 0
         ? _animStart + delta.normalized() * travelDistance
         : _animStart.clone();
-    return _startAnim(_AnimKind.lunge, onImpact: onImpact);
+    return _startAnim(
+      isHeavy ? _AnimKind.leap : _AnimKind.lunge,
+      onImpact: onImpact,
+    );
   }
 
   Future<void> playCast({
@@ -832,9 +837,9 @@ class MonsterActor extends PositionComponent {
     final img = _spriteImage;
     if (img != null) {
       // Two short-lived afterimages make the forward attack travel legible.
-      if (_anim == _AnimKind.lunge) {
-        final windUp = _motion.windUpSec * (_attackHeavy ? 1.16 : 1.0);
-        final lunge = _motion.lungeSec * (_attackHeavy ? 1.08 : 1.0);
+      if (_anim == _AnimKind.lunge || _anim == _AnimKind.leap) {
+        const windUp = 1.1 * 0.20;
+        const lunge = 1.1 * 0.30;
         final travelProgress = ((_animElapsed - windUp) / lunge)
             .clamp(0.0, 1.0);
         if (_animElapsed >= windUp && _animElapsed < windUp + lunge) {
