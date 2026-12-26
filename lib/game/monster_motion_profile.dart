@@ -16,7 +16,7 @@ class MonsterMotionProfile {
     required this.castStretchY, required this.castSquashX,
     required this.windUpSec, required this.lungeSec,
     required this.windUpDistance, required this.lungeArcPx,
-    required this.reachFactor, required this.attackSquashY,
+    required this.heavyLungeArcPx, required this.reachFactor, required this.attackSquashY,
     required this.attackStretchX, required this.attackTilt,
     required this.impactStretchX, required this.impactSquashY,
     required this.impactTilt, required this.aoeWindUpRatio,
@@ -31,7 +31,8 @@ class MonsterMotionProfile {
   final double breathPeriodSec, groundBobPx, breathScaleY, breathScaleX;
   final double hoverFrequency, hoverAmplitude, swayFrequency, idleSway;
   final double castDurationSec, castLiftPx, castStretchY, castSquashX;
-  final double windUpSec, lungeSec, windUpDistance, lungeArcPx, reachFactor;
+  final double windUpSec, lungeSec, windUpDistance, lungeArcPx;
+  final double heavyLungeArcPx, reachFactor;
   final double attackSquashY, attackStretchX, attackTilt;
   final double impactStretchX, impactSquashY, impactTilt;
   final double aoeWindUpRatio, aoeImpactRatio, aoeLiftMultiplier;
@@ -50,7 +51,7 @@ class MonsterMotionProfile {
     swayFrequency: 1.4, idleSway: .020,
     castDurationSec: .70, castLiftPx: 25, castStretchY: .17, castSquashX: .10,
     windUpSec: .24, lungeSec: .38, windUpDistance: 42,
-    lungeArcPx: 19, reachFactor: 1.12,
+    lungeArcPx: 19, heavyLungeArcPx: 104, reachFactor: 1.12,
     attackSquashY: .22, attackStretchX: .20, attackTilt: .19,
     impactStretchX: .12, impactSquashY: .08, impactTilt: .10,
     aoeWindUpRatio: .24, aoeImpactRatio: .74, aoeLiftMultiplier: 1.48,
@@ -66,7 +67,7 @@ class MonsterMotionProfile {
     swayFrequency: .9, idleSway: .012,
     castDurationSec: .88, castLiftPx: 23, castStretchY: .17, castSquashX: .10,
     windUpSec: .32, lungeSec: .46, windUpDistance: 42,
-    lungeArcPx: 7, reachFactor: .98,
+    lungeArcPx: 7, heavyLungeArcPx: 68, reachFactor: .98,
     attackSquashY: .27, attackStretchX: .24, attackTilt: .12,
     impactStretchX: .15, impactSquashY: .10, impactTilt: .08,
     aoeWindUpRatio: .32, aoeImpactRatio: .78, aoeLiftMultiplier: 1.18,
@@ -82,7 +83,7 @@ class MonsterMotionProfile {
     swayFrequency: 2.0, idleSway: .035,
     castDurationSec: .76, castLiftPx: 34, castStretchY: .19, castSquashX: .10,
     windUpSec: .20, lungeSec: .40, windUpDistance: 36,
-    lungeArcPx: 30, reachFactor: 1.14,
+    lungeArcPx: 30, heavyLungeArcPx: 132, reachFactor: 1.14,
     attackSquashY: .18, attackStretchX: .17, attackTilt: .19,
     impactStretchX: .10, impactSquashY: .06, impactTilt: .11,
     aoeWindUpRatio: .20, aoeImpactRatio: .70, aoeLiftMultiplier: 1.78,
