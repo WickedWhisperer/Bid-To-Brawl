@@ -1,4 +1,6 @@
 import 'package:bid_to_brawl/game/components/monster_actor.dart';
+import 'dart:math' as math;
+
 import 'package:flame/components.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,15 +33,22 @@ void main() {
       expect(actor.position.x, home.x);
       expect(actor.position.y, home.y);
 
-      // At the middle of the travel beat the actor has moved forward and
-      // visibly rises on the small normal-attack arc.
-      actor.update(0.372);
+      // Sample through the eased travel beat and capture the apex of the
+      // normal lunge arc, rather than assuming elapsed-time midpoint = apex.
+      var minimumLungeY = 0.0;
+      for (var frame = 0; frame < 20; frame++) {
+        actor.update(0.0165);
+        minimumLungeY = math.min(
+          minimumLungeY,
+          actor.combatVisualOffset.y,
+        );
+      }
       expect(actor.combatVisualOffset.x, greaterThan(20));
-      expect(actor.combatVisualOffset.y, lessThan(-15));
+      expect(minimumLungeY, closeTo(-20, 1.5));
       expect(actor.position.x, home.x);
       expect(actor.position.y, home.y);
 
-      actor.update(0.18);
+      actor.update(0.12);
       expect(actor.hasFiredCombatImpact, isTrue);
       expect(impacts, 1);
 
@@ -58,10 +67,17 @@ void main() {
       final animation = actor.playAttackLunge(Vector2(700, 300), isHeavy: true);
 
       expect(actor.combatAnimationName, 'leap');
-      actor.update(0.482);
+      var minimumLeapY = 0.0;
+      for (var frame = 0; frame < 20; frame++) {
+        actor.update(0.0165);
+        minimumLeapY = math.min(
+          minimumLeapY,
+          actor.combatVisualOffset.y,
+        );
+      }
 
       expect(actor.combatVisualOffset.x, greaterThan(20));
-      expect(actor.combatVisualOffset.y, lessThan(-240));
+      expect(minimumLeapY, closeTo(-252, 3));
       expect(actor.position.x, 100);
       expect(actor.position.y, 300);
 
