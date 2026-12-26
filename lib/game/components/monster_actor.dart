@@ -2,20 +2,16 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:bid_to_brawl/battle/battle_unit.dart';
 import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
+import 'package:bid_to_brawl/game/components/combat_effect.dart';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
-import 'package:flutter/animation.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:material_ui/material_ui.dart';
 
 part 'monster_actor_rendering.dart';
 
-typedef CombatAnimationProgressCallback = void Function(double progress);
-
-enum _AnimKind { none, lunge, leap, cast, aoeCast, hurt, victory, ko }
+enum _Anim { none, move, hit, victory, ko }
 
 class MonsterActor extends PositionComponent {
   MonsterActor({
@@ -30,19 +26,9 @@ class MonsterActor extends PositionComponent {
     super.position,
   }) : homePosition = (position ?? Vector2.zero()).clone(),
        super(
-         size: Vector2(300, 320),
+         size: Vector2(180, 210),
          anchor: Anchor.bottomCenter,
        );
-
-  factory MonsterActor.fromUnit(BattleUnit unit, {Vector2? position}) =>
-      MonsterActor.fromDef(
-        unit.monsterDef,
-        position: position,
-        team: unit.team,
-        scale: unit.scale,
-        isBoss: unit.isBoss,
-        tintHex: unit.tintHex,
-      );
 
   factory MonsterActor.fromDef(
     MonsterDef def, {
@@ -63,9 +49,9 @@ class MonsterActor extends PositionComponent {
     position: position,
   );
 
-  // Opaque vertical bounds measured from the seven supplied 512px PNGs.
-  // The SpriteComponent retains each full image but places its lower opaque
-  // edge exactly on this actor's Flame foot anchor.
+  // Normalized alpha bounds measured from the supplied 512px monster PNGs.
+  // The renderer aligns the last opaque row to the ground anchor instead of
+  // aligning the transparent image canvas (which made every creature float).
   static const Map<String, (double, double)> _spriteVerticalBounds = {
     'dreadmonarch': (99 / 512, 412 / 512),
     'luxwing': (98 / 512, 413 / 512),
@@ -75,6 +61,7 @@ class MonsterActor extends PositionComponent {
     'cinderdart': (95 / 512, 416 / 512),
     'briarhide': (76 / 512, 436 / 512),
   };
+  static const Set<String> _leftFacingSprites = {};
 
   final String monsterId;
   final String name;
@@ -87,7 +74,6 @@ class MonsterActor extends PositionComponent {
   final Vector2 homePosition;
 
   double animSpeed = 1;
-  double actorOpacity = 1;
   double flashStrength = 0;
   bool isActiveTurn = false;
   bool isTargetable = false;
@@ -98,44 +84,35 @@ class MonsterActor extends PositionComponent {
   bool isStunned = false;
   bool isDefeated = false;
 
+  static const double _hitSec = .33;
+  static const double _victorySec = .82;
+
   double _time = 0;
-  double _hurtFlash = 0;
-  double _castGlow = 0;
-  double _hoverOffset = 0;
-  double _poseScaleX = 1;
-  double _poseScaleY = 1;
-  double _poseRotate = 0;
-  Color _castColor = const Color(0xffffd54f);
-  double _hurtDirection = 0;
+  double _phase = 0;
+  double _koProgress = 0;
 
   bool _loadingSprite = false;
-  String? _spriteLoadError;
   ui.Image? _spriteImage;
-  SpriteComponent? _spriteComponent;
-  _MonsterActorFallbackSprite? _fallbackSprite;
-  _MonsterActorLayer? _backLayer;
-  _MonsterActorLayer? _frontLayer;
 
-  _AnimKind _anim = _AnimKind.none;
-  double _animElapsed = 0;
-  final Vector2 _animStart = Vector2.zero();
-  final Vector2 _animTarget = Vector2.zero();
-  bool _impactFired = false;
-  bool _releaseFired = false;
+  _Anim _anim = _Anim.none;
+  double _elapsed = 0;
+  AttackStyle _style = AttackStyle.buff;
+  Vector2 _reach = Vector2.zero();
+  bool _knockedBack = false;
   VoidCallback? _onImpact;
-  VoidCallback? _onRelease;
-  CombatAnimationProgressCallback? _onProgress;
-  Completer<void>? _animCompleter;
+  Completer<void>? _completer;
 
-  bool get _isAttacking =>
-      _anim == _AnimKind.lunge ||
-      _anim == _AnimKind.leap ||
-      _anim == _AnimKind.cast ||
-      _anim == _AnimKind.aoeCast;
+  // Pose applied on top of the ground position. Negative lift is upwards.
+  double _scaleX = 1;
+  double _scaleY = 1;
+  double _tilt = 0;
+  double _lift = 0;
 
-  double get _renderFlip => facingSign;
+  double get _renderFlip =>
+      _leftFacingSprites.contains(monsterId) ? -facingSign : facingSign;
+
   String get _imageKey {
-    final raw = spritePath != null && spritePath!.isNotEmpty
+    final raw = (spritePath != null && spritePath!.isNotEmpty)
         ? spritePath!
         : 'monsters/$monsterId.png';
     return raw.startsWith('assets/images/') ? raw.substring(14) : raw;
@@ -144,57 +121,42 @@ class MonsterActor extends PositionComponent {
   (double, double) get _spriteBounds =>
       _spriteVerticalBounds[monsterId] ?? (0.16, 0.84);
 
-  // The compact scene uses 42% of its 720px arena for regular monsters and
-  // 66% for its boss. Formation scale supplies perspective and boss emphasis.
-  double get _spriteBoxSize => isBoss ? 266.0 : 302.0;
   double get _scaledVisualHeight =>
-      _spriteBoxSize * (_spriteBounds.$2 - _spriteBounds.$1) * actorScale;
+      212.0 * (_spriteBounds.$2 - _spriteBounds.$1) * actorScale;
+
   double get _footInsetRatio => 1.0 - _spriteBounds.$2;
 
-  bool get needsAnchorUpdates =>
-      _anim != _AnimKind.none || _hoverOffset != 0;
-  bool get isCombatAnimating => _anim != _AnimKind.none;
-  String get combatAnimationName => _anim.name;
-  bool get hasFiredCombatImpact => _impactFired;
-  double get combatAnimationElapsed => _animElapsed;
-
-  // Compatibility/test accessor: this is now the real Flame component
-  // displacement, not a private Canvas-only translation.
-  Vector2 get combatVisualOffset => position - homePosition;
-
-  @visibleForTesting
-  SpriteComponent? get spriteComponentForTesting => _spriteComponent;
-
-  @visibleForTesting
-  bool get hasLoadedMonsterSprite => _spriteComponent?.sprite != null;
-  @visibleForTesting
-  String? get spriteLoadErrorForTesting => _spriteLoadError;
+  bool get needsAnchorUpdates => _anim != _Anim.none;
 
   Vector2 get footAnchor => position.clone();
 
   Vector2 _visualAnchor(double heightFactor) {
-    final localY = -_scaledVisualHeight * heightFactor * _poseScaleY;
-    final sinRotation = math.sin(_poseRotate);
-    final cosRotation = math.cos(_poseRotate);
-    return footAnchor +
-        Vector2(-localY * sinRotation, _hoverOffset + localY * cosRotation);
+    final localY = -_scaledVisualHeight * heightFactor * _scaleY;
+    return position +
+        Vector2(
+          -localY * math.sin(_tilt),
+          _lift + localY * math.cos(_tilt),
+        );
   }
 
-  // The compact renderer places combat effects at one quarter of sprite size
-  // above the feet; keep that anchor independent from transparent PNG padding.
-  Vector2 get centerAnchor =>
-      footAnchor +
-      Vector2(0, -_spriteBoxSize * actorScale * 0.25 + _hoverOffset);
+  Vector2 get centerAnchor => _visualAnchor(0.50);
   Vector2 get headAnchor => _visualAnchor(0.98);
 
+  /// Body centre while standing at home, used to aim effects.
+  Vector2 get homeCenter => homePosition - Vector2(0, _scaledVisualHeight * .5);
+
   static Color? parseTint(String? value) {
-    if (value == null) return null;
+    if (value == null) {
+      return null;
+    }
     try {
-      var raw = value.trim().replaceFirst('#', '');
-      if (raw.startsWith('0x')) raw = raw.substring(2);
-      final parsed = int.parse(raw, radix: 16);
-      return Color(raw.length <= 6 ? 0xff000000 | parsed : parsed);
-    } on Object {
+      var s = value.trim().replaceFirst('#', '');
+      if (s.startsWith('0x')) {
+        s = s.substring(2);
+      }
+      final n = int.parse(s, radix: 16);
+      return Color(s.length <= 6 ? 0xff000000 | n : n);
+    } on Object catch (_) {
       return null;
     }
   }
@@ -203,46 +165,17 @@ class MonsterActor extends PositionComponent {
   Future<void> onLoad() async {
     await super.onLoad();
     await _ensureSpriteLoaded();
-
-    _backLayer = _MonsterActorLayer(
-      this,
-      foreground: false,
-      layerPriority: 0,
-    );
-    await add(_backLayer!);
-
-    final spriteImage = _spriteImage;
-    if (spriteImage != null) {
-      _spriteComponent = SpriteComponent(
-        sprite: Sprite(spriteImage),
-        position: Vector2(size.x / 2, size.y),
-        size: Vector2.all(_spriteBoxSize),
-        anchor: Anchor.bottomCenter,
-        priority: 1,
-      );
-      await add(_spriteComponent!);
-    } else {
-      _fallbackSprite = _MonsterActorFallbackSprite(
-        this,
-        layerPriority: 1,
-      );
-      await add(_fallbackSprite!);
-    }
-
-    _frontLayer = _MonsterActorLayer(
-      this,
-      foreground: true,
-      layerPriority: 2,
-    );
-    await add(_frontLayer!);
-    _syncSpriteHierarchy();
   }
 
   @override
   void onMount() {
     super.onMount();
-    if (_spriteImage == null && !_loadingSprite) {
-      unawaited(_ensureSpriteLoaded());
+    _phase = (homePosition.x + homePosition.y) % (math.pi * 2);
+    if (_spriteImage == null) {
+      _tryReadCache();
+      if (_spriteImage == null) {
+        unawaited(_ensureSpriteLoaded());
+      }
     }
   }
 
@@ -252,510 +185,377 @@ class MonsterActor extends PositionComponent {
     super.onRemove();
   }
 
+  void _tryReadCache() {
+    final key = _imageKey;
+    if (Flame.images.containsKey(key)) {
+      _spriteImage = Flame.images.fromCache(key);
+    }
+  }
+
   Future<void> _ensureSpriteLoaded() async {
-    if (_spriteImage != null || _loadingSprite) return;
+    _tryReadCache();
+    if (_spriteImage != null || _loadingSprite) {
+      return;
+    }
     _loadingSprite = true;
     try {
       _spriteImage = await Flame.images.load(_imageKey);
-    } on Object catch (error) {
-      _spriteLoadError = error.toString();
-      // The mounted hierarchy has a simple fallback if an image is missing.
+    } on Object catch (_) {
+      // Falls back cleanly to centered silhouette if asset is missing.
     } finally {
       _loadingSprite = false;
     }
   }
 
-  void _setVisualPosition(Vector2 worldPosition) {
-    // Move the actual PositionComponent. All mounted children inherit this
-    // transform from Flame; there is no separately painted visual offset.
-    position.setFrom(worldPosition);
-    _refreshPriority();
-  }
-
-  void _refreshPriority() {
-    priority = _isAttacking
-        ? 9000 + position.y.round()
-        : position.y.round();
-  }
-
-  ColorFilter? _spriteColorFilter() {
-    var factor = 1.0;
-    final offsets = <double>[0, 0, 0];
-
-    void overlay(Color color, double alpha) {
-      final keep = 1 - alpha;
-      offsets[0] = offsets[0] * keep + color.r * 255 * alpha;
-      offsets[1] = offsets[1] * keep + color.g * 255 * alpha;
-      offsets[2] = offsets[2] * keep + color.b * 255 * alpha;
-      factor *= keep;
-    }
-
-    if (tintColor != null) {
-      overlay(tintColor!, 0.22);
-    }
-    if (isDimmed && !isTargetable && !isDefeated) {
-      overlay(const Color(0xff0a1020), 0.36);
-    }
-    if (flashStrength > 0.01) {
-      overlay(const Color(0xffffffff), flashStrength.clamp(0.0, 1.0));
-    }
-    if (factor >= 0.999999) return null;
-
-    return ColorFilter.matrix(<double>[
-      factor, 0, 0, 0, offsets[0],
-      0, factor, 0, 0, offsets[1],
-      0, 0, factor, 0, offsets[2],
-      0, 0, 0, 1, 0,
-    ]);
-  }
-
-  void _syncSpriteHierarchy() {
-    final inset = _spriteBoxSize * _footInsetRatio * actorScale;
-    final localSpritePosition = Vector2(
-      size.x / 2,
-      size.y + inset * _poseScaleY + _hoverOffset,
-    );
-    final spriteScale = Vector2(
-      _renderFlip * actorScale * _poseScaleX,
-      actorScale * _poseScaleY,
-    );
-    final fade = _renderOpacity;
-
-    final sprite = _spriteComponent;
-    if (sprite != null) {
-      sprite
-        ..position.setFrom(localSpritePosition)
-        ..scale.setFrom(spriteScale)
-        ..angle = _poseRotate
-        ..paint.color = Color.fromRGBO(255, 255, 255, fade)
-        ..paint.colorFilter = _spriteColorFilter();
-    }
-
-    final fallback = _fallbackSprite;
-    if (fallback != null) {
-      fallback
-        ..position.setFrom(localSpritePosition)
-        ..scale.setFrom(spriteScale)
-        ..angle = _poseRotate
-        ..opacity = fade
-        ..flashStrength = flashStrength;
-    }
-  }
-
-  double get _renderOpacity => actorOpacity.clamp(0.0, 1.0);
-
   void _completeAnim() {
-    final completer = _animCompleter;
-    final progress = _onProgress;
-    _animCompleter = null;
+    final completer = _completer;
+    _completer = null;
     _onImpact = null;
-    _onRelease = null;
-    _onProgress = null;
-    _anim = _AnimKind.none;
-    progress?.call(1);
-    _refreshPriority();
+    _anim = _Anim.none;
     if (completer != null && !completer.isCompleted) {
       completer.complete();
     }
   }
 
-  Future<void> _startAnim(
-    _AnimKind kind, {
-    VoidCallback? onImpact,
-    VoidCallback? onRelease,
-    CombatAnimationProgressCallback? onProgress,
-  }) {
+  Future<void> _startAnim(_Anim anim) {
     _completeAnim();
-    position.setFrom(homePosition);
-    _hoverOffset = 0;
-    _poseScaleX = 1;
-    _poseScaleY = 1;
-    _poseRotate = 0;
-    _impactFired = false;
-    _releaseFired = false;
-    _onImpact = onImpact;
-    _onRelease = onRelease;
-    _onProgress = onProgress;
+    _anim = anim;
+    _elapsed = 0;
     final completer = Completer<void>();
-    _anim = kind;
-    _animElapsed = 0;
-    _animCompleter = completer;
-    _refreshPriority();
-    _syncSpriteHierarchy();
+    _completer = completer;
     return completer.future;
   }
 
   @override
   void update(double dt) {
-    final elapsed = dt * animSpeed.clamp(0.5, 4.0);
-    _time += elapsed;
-
-    if (_hurtFlash > 0) {
-      _hurtFlash = math.max(0.0, _hurtFlash - elapsed);
-      flashStrength = (_hurtFlash / CombatTiming.impactFlashSec)
-          .clamp(0.0, 1.0);
-    } else {
-      flashStrength = 0;
-    }
-    if (_castGlow > 0) {
-      _castGlow = math.max(0.0, _castGlow - elapsed / 1.1);
-    }
-
-    // Exact compact idle loop: a two-second sinusoid with small squash and
-    // stretch; all monsters share it rather than using competing profiles.
-    final idleWave = math.sin(_time * math.pi + homePosition.y);
-    _poseScaleX = 1 - idleWave * 0.015;
-    _poseScaleY = 1 + idleWave * 0.03;
-    _poseRotate = 0;
-    _hoverOffset = 0;
-
-    if (_anim == _AnimKind.none) {
-      _syncSpriteHierarchy();
-      super.update(dt);
-      return;
-    }
-
-    _animElapsed += elapsed;
-    final timelineProgress = (_animElapsed / 1.1).clamp(0.0, 1.0);
-    _onProgress?.call(timelineProgress);
-
-    switch (_anim) {
-      case _AnimKind.lunge:
-      case _AnimKind.leap:
-        // The compact ZIP is the single combat specification:
-        // 0-.20 wind-up, .20-.50 travel, .50-.68 hit hold, .68-1 recovery.
-        const windUp = 1.1 * 0.20;
-        const travelDuration = 1.1 * 0.30;
-        const impactHold = 1.1 * 0.18;
-        const returnDuration = 1.1 * 0.32;
-        const impactAt = windUp + travelDuration;
-        const returnAt = impactAt + impactHold;
-        const total = windUp + travelDuration + impactHold + returnDuration;
-        final windPosition = _animStart + Vector2(-30 * facingSign, 0);
-
-        if (_animElapsed >= impactAt && !_impactFired) {
-          _impactFired = true;
-          final callback = _onImpact;
-          _onImpact = null;
-          callback?.call();
-        }
-
-        if (_animElapsed < windUp) {
-          final p = (_animElapsed / windUp).clamp(0.0, 1.0);
-          _setVisualPosition(
-            _animStart + (windPosition - _animStart) * p,
-          );
-          _poseScaleY = 1 + idleWave * 0.03 - 0.12 * p;
-          _poseScaleX = 1 - idleWave * 0.015 + 0.10 * p;
-          _poseRotate = -facingSign * 0.20 * p;
-          _hoverOffset = 0;
-        } else if (_animElapsed < impactAt) {
-          final p = Curves.easeIn.transform(
-            ((_animElapsed - windUp) / travelDuration).clamp(0.0, 1.0),
-          );
-          final travel = windPosition + (_animTarget - windPosition) * p;
-          final arcHeight = _anim == _AnimKind.leap
-              ? virtualHeight * 0.35
-              : 20.0;
-          _setVisualPosition(travel);
-          _hoverOffset = -math.sin(p * math.pi) * arcHeight;
-          _poseScaleX = 1 - idleWave * 0.015 + 0.15;
-          _poseScaleY = 1 + idleWave * 0.03 - 0.08;
-          _poseRotate = facingSign * 0.25 * p;
-        } else if (_animElapsed < returnAt) {
-          _setVisualPosition(_animTarget);
-          _hoverOffset = 0;
-          _poseRotate = facingSign * 0.35;
-        } else if (_animElapsed < total) {
-          final p = Curves.easeInOut.transform(
-            ((_animElapsed - returnAt) / returnDuration).clamp(0.0, 1.0),
-          );
-          _setVisualPosition(
-            _animTarget + (homePosition - _animTarget) * p,
-          );
-          _hoverOffset = -math.sin(p * math.pi) * 40;
-        } else {
-          _setVisualPosition(homePosition);
-          _hoverOffset = 0;
-          _poseScaleX = 1;
-          _poseScaleY = 1;
-          _poseRotate = 0;
-          _completeAnim();
-        }
-
-      case _AnimKind.cast:
-        const total = 1.1;
-        final p = (_animElapsed / total).clamp(0.0, 1.0);
-        final arc = math.sin(math.min(1.0, p / 0.8) * math.pi);
-        _hoverOffset = -arc * 30;
-        _poseScaleY = 1 + idleWave * 0.03 + arc * 0.12;
-        _poseScaleX = 1 - idleWave * 0.015 + arc * 0.12;
-        if (p > 0.4 && p < 0.6) {
-          _setVisualPosition(homePosition + Vector2(facingSign * 25, 0));
-        } else {
-          _setVisualPosition(homePosition);
-        }
-        if (!_impactFired && p >= 0.5) {
-          _impactFired = true;
-          final callback = _onImpact;
-          _onImpact = null;
-          callback?.call();
-        }
-        if (_animElapsed >= total) {
-          _setVisualPosition(homePosition);
-          _hoverOffset = 0;
-          _poseScaleX = 1;
-          _poseScaleY = 1;
-          _completeAnim();
-        }
-
-      case _AnimKind.aoeCast:
-        const total = 1.1;
-        final p = (_animElapsed / total).clamp(0.0, 1.0);
-        if (!_releaseFired && p >= 0.25) {
-          _releaseFired = true;
-          final callback = _onRelease;
-          _onRelease = null;
-          callback?.call();
-        }
-        final arc = math.sin(math.min(1.0, p / 0.8) * math.pi);
-        _hoverOffset = -arc * 30;
-        _poseScaleX = 1 - idleWave * 0.015 + arc * 0.12;
-        _poseScaleY = 1 + idleWave * 0.03 + arc * 0.12;
-        if (p > 0.4 && p < 0.6) {
-          _setVisualPosition(homePosition + Vector2(facingSign * 25, 0));
-        } else {
-          _setVisualPosition(homePosition);
-        }
-        if (!_impactFired && p >= 0.5) {
-          _impactFired = true;
-          final callback = _onImpact;
-          _onImpact = null;
-          callback?.call();
-        }
-        if (_animElapsed >= total) {
-          _setVisualPosition(homePosition);
-          _hoverOffset = 0;
-          _poseScaleX = 1;
-          _poseScaleY = 1;
-          _completeAnim();
-        }
-
-      case _AnimKind.hurt:
-        const total = 0.33;
-        final p = (_animElapsed / total).clamp(0.0, 1.0);
-        final recoil = 1 - p;
-        final timelineT = 0.5 + p * 0.3;
-        final stagger = math.sin(timelineT * 200) * 6 * recoil;
-        _setVisualPosition(
-          homePosition + Vector2(_hurtDirection * 40 * recoil + stagger, 0),
-        );
-        _hoverOffset = 0;
-        _poseRotate = 0.30 * _hurtDirection * recoil;
-        if (_animElapsed >= total) {
-          _setVisualPosition(homePosition);
-          _poseRotate = 0;
-          _completeAnim();
-        }
-
-      case _AnimKind.victory:
-        // The ZIP contains no victory choreography; preserve the existing
-        // small victory hop as a separate end-of-battle presentation.
-        const total = 0.82;
-        final p = (_animElapsed / total).clamp(0.0, 1.0);
-        final hop = math.sin((p / 0.48).clamp(0.0, 1.0) * math.pi);
-        _hoverOffset = -hop * 21;
-        _poseScaleY = 1 + hop * 0.13;
-        _poseScaleX = 1 - hop * 0.06;
-        _poseRotate =
-            math.sin(p * math.pi * 2) * 0.035 * facingSign * (1 - p);
-        if (_animElapsed >= total) {
-          _hoverOffset = 0;
-          _poseScaleX = 1;
-          _poseScaleY = 1;
-          _poseRotate = 0;
-          _completeAnim();
-        }
-
-      case _AnimKind.ko:
-        // Compact KO: the whole sprite fades and slides down by 30% over 700ms.
-        const total = 0.7;
-        final p = (_animElapsed / total).clamp(0.0, 1.0);
-        actorOpacity = 1 - p;
-        final koSlide = _spriteBoxSize * actorScale * 0.3;
-        _setVisualPosition(homePosition + Vector2(0, koSlide * p));
-        _hoverOffset = 0;
-        _poseRotate = 0;
-        if (_animElapsed >= total) {
-          actorOpacity = 0;
-          final koSlide = _spriteBoxSize * actorScale * 0.3;
-          _setVisualPosition(homePosition + Vector2(0, koSlide));
-          _completeAnim();
-        }
-
-      case _AnimKind.none:
-        break;
-    }
-
-    _syncSpriteHierarchy();
     super.update(dt);
+    final d = dt * animSpeed.clamp(0.5, 4.0);
+    _time += d;
+
+    position.setFrom(homePosition);
+    _lift = 0;
+    _tilt = 0;
+    flashStrength = 0;
+    // Idle: a slow two-second breath with the feet planted.
+    final wave = isDefeated ? 0.0 : math.sin(_time * math.pi + _phase);
+    _scaleX = 1 - wave * .015;
+    _scaleY = 1 + wave * .03;
+
+    if (_anim != _Anim.none) {
+      _elapsed += d;
+      switch (_anim) {
+        case _Anim.move:
+          _updateMove(_elapsed / CombatTiming.moveSec);
+        case _Anim.hit:
+          _updateHit();
+          if (_elapsed >= _hitSec) {
+            _completeAnim();
+          }
+        case _Anim.victory:
+          final p = (_elapsed / _victorySec).clamp(0.0, 1.0);
+          final hop = math.sin(p * math.pi);
+          _lift = -hop * 36;
+          _scaleY += hop * .1;
+          if (_elapsed >= _victorySec) {
+            _completeAnim();
+          }
+        case _Anim.ko:
+          // Knocked-out monsters fade and sink once the hit has landed.
+          _koProgress = (_elapsed / CombatTiming.koSec).clamp(0.0, 1.0);
+          if (_knockedBack && _elapsed < _hitSec) {
+            _updateHit();
+          }
+          _lift = _koProgress * 70;
+          if (_elapsed >= CombatTiming.koSec) {
+            _completeAnim();
+          }
+        case _Anim.none:
+          break;
+      }
+    }
+    // The attacker is drawn in front of everyone else.
+    priority = _anim == _Anim.move ? 1000 : homePosition.y.round();
   }
 
-  Future<void> playAttackLunge(
-    Vector2 targetPosition, {
-    bool isHeavy = false,
+  void _updateMove(double t) {
+    if (t >= CombatTiming.impactAt) {
+      final impact = _onImpact;
+      _onImpact = null;
+      impact?.call();
+    }
+    if (t >= 1) {
+      _completeAnim();
+    } else if (_style == AttackStyle.lunge || _style == AttackStyle.leap) {
+      _poseStrike(t);
+    } else {
+      // Cast and buff: rise, swell, then release with a forward jerk.
+      final p = math.sin(math.min(1, t / .8) * math.pi);
+      _lift = -p * 48;
+      _scaleX += p * .12;
+      _scaleY += p * .12;
+      if (t > .4 && t < .6) {
+        position.x += facingSign * 40;
+      }
+    }
+  }
+
+  /// Wind up, dash (or leap) to the enemy, hold the blow, then hop back.
+  void _poseStrike(double t) {
+    const windUpEnd = .2;
+    const holdEnd = .68;
+    final windUp = homePosition - Vector2(facingSign * 50, 0);
+    if (t < windUpEnd) {
+      final p = t / windUpEnd;
+      position.setFrom(homePosition + (windUp - homePosition) * p);
+      _tilt = -facingSign * .2 * p;
+      _scaleY -= .12 * p;
+      _scaleX += .1 * p;
+    } else if (t < CombatTiming.impactAt) {
+      final p = Curves.easeIn.transform(
+        (t - windUpEnd) / (CombatTiming.impactAt - windUpEnd),
+      );
+      position.setFrom(windUp + (_reach - windUp) * p);
+      final height = _style == AttackStyle.leap ? 175.0 : 32.0;
+      _lift = -math.sin(p * math.pi) * height;
+      _tilt = facingSign * .25 * p;
+      _scaleX += .15;
+      _scaleY -= .08;
+    } else if (t < holdEnd) {
+      position.setFrom(_reach);
+      _tilt = facingSign * .35;
+    } else {
+      final p = Curves.easeInOut.transform((t - holdEnd) / (1 - holdEnd));
+      position.setFrom(_reach + (homePosition - _reach) * p);
+      _lift = -math.sin(p * math.pi) * 65;
+    }
+  }
+
+  /// Knockback, shudder and a white flash.
+  void _updateHit() {
+    final p = (1 - _elapsed / _hitSec).clamp(0.0, 1.0);
+    position.x +=
+        -facingSign * 65 * p +
+        math.sin(_elapsed / CombatTiming.moveSec * 200) * 10 * p;
+    _tilt = -facingSign * .3 * p;
+    flashStrength = _elapsed < .11 ? 1 : 0;
+  }
+
+  /// Acts out a move. [onImpact] fires at the moment the blow connects.
+  /// Strikes need [targetPosition], the ground position of the enemy.
+  Future<void> playMove(
+    AttackStyle style, {
+    Vector2? targetPosition,
     VoidCallback? onImpact,
-    CombatAnimationProgressCallback? onProgress,
   }) {
     if (isDefeated) {
       onImpact?.call();
-      onProgress?.call(1);
       return Future<void>.value();
     }
-    _animStart.setFrom(homePosition);
-    // Compact battle.dart stops at the target's horizontal centre minus
-    // 55% of attacker width and adopts the target's foot-anchor height.
-    _animTarget.setValues(
-      targetPosition.x - facingSign * _spriteBoxSize * actorScale * 0.55,
-      targetPosition.y,
-    );
-    return _startAnim(
-      isHeavy ? _AnimKind.leap : _AnimKind.lunge,
-      onImpact: onImpact,
-      onProgress: onProgress,
-    );
+    _style = style;
+    _reach = targetPosition == null
+        ? homePosition.clone()
+        : targetPosition - Vector2(facingSign * 100 * actorScale, 0);
+    final done = _startAnim(_Anim.move);
+    _onImpact = onImpact;
+    return done;
   }
 
-  Future<void> playCast({
-    Color glowColor = const Color(0xffffd54f),
-    VoidCallback? onImpact,
-  }) => _playCastAs(_AnimKind.cast, glowColor, onImpact: onImpact);
-
-  Future<void> playAoeCast({
-    Color glowColor = const Color(0xffffd54f),
-    VoidCallback? onImpact,
-    VoidCallback? onRelease,
-    CombatAnimationProgressCallback? onProgress,
-  }) => _playCastAs(
-    _AnimKind.aoeCast,
-    glowColor,
-    onImpact: onImpact,
-    onRelease: onRelease,
-    onProgress: onProgress,
-  );
-
-  Future<void> _playCastAs(
-    _AnimKind kind,
-    Color glowColor, {
-    VoidCallback? onImpact,
-    VoidCallback? onRelease,
-    CombatAnimationProgressCallback? onProgress,
-  }) {
-    _castColor = glowColor;
-    _castGlow = 1;
-    return _startAnim(
-      kind,
-      onImpact: onImpact,
-      onRelease: onRelease,
-      onProgress: onProgress,
-    );
-  }
-
-  double get aoeProjectileFlightSec => 1.1 * (0.50 - 0.25);
-
-  Future<void> playHurt({
-    bool isHeavy = false,
-    double? sourceFacingSign,
-  }) {
-    if (isDefeated || _anim == _AnimKind.ko) {
-      return Future<void>.value();
-    }
-    // Recoil is away from the attacking direction.
-    _hurtDirection = sourceFacingSign ?? -facingSign;
-    _hurtFlash = CombatTiming.impactFlashSec;
-    flashStrength = 1;
-    return _startAnim(_AnimKind.hurt);
-  }
+  Future<void> playHit() =>
+      isDefeated ? Future<void>.value() : _startAnim(_Anim.hit);
 
   set stunned(bool value) => isStunned = value;
 
-  Future<void> playVictory() {
-    if (isDefeated) return Future<void>.value();
-    return _startAnim(_AnimKind.victory);
-  }
+  Future<void> playVictory() =>
+      isDefeated ? Future<void>.value() : _startAnim(_Anim.victory);
 
+  /// Places a carried-over KO actor directly into its finished visual state.
+  /// No KO animation is replayed when a new stage is constructed.
   void showDefeated() {
     _completeAnim();
-    position.setFrom(homePosition);
-    actorOpacity = 0;
-    flashStrength = 0;
-    _hurtFlash = 0;
-    _castGlow = 0;
+    _koProgress = 1;
     isDefeated = true;
     isActiveTurn = false;
     isTargetable = false;
     isDimmed = true;
-    _syncSpriteHierarchy();
   }
 
-  Future<void> playKo() {
+  Future<void> playKo({bool knockedBack = false}) {
     isDefeated = true;
-    actorOpacity = 1;
-    _hurtFlash = 0.16;
-    flashStrength = 1;
-    return _startAnim(_AnimKind.ko);
-  }
-
-  void setHomePosition(Vector2 value) {
-    _completeAnim();
-    homePosition.setFrom(value);
-    position.setFrom(value);
-    _hoverOffset = 0;
-    _poseScaleX = 1;
-    _poseScaleY = 1;
-    _poseRotate = 0;
-    _refreshPriority();
-    _syncSpriteHierarchy();
-  }
-
-  void resetToHome() {
-    _completeAnim();
-    position.setFrom(homePosition);
-    actorOpacity = 1;
-    flashStrength = 0;
-    _hurtFlash = 0;
-    _castGlow = 0;
-    _hoverOffset = 0;
-    _poseScaleX = 1;
-    _poseScaleY = 1;
-    _poseRotate = 0;
-    isDefeated = false;
-    isStunned = false;
-    isActiveTurn = false;
-    isTargetable = false;
-    isDimmed = false;
-    _refreshPriority();
-    _syncSpriteHierarchy();
+    _koProgress = 0;
+    _knockedBack = knockedBack;
+    return _startAnim(_Anim.ko);
   }
 
   void setStatusVisuals({
-    bool? stunned,
-    bool? burned,
-    bool? shielded,
-    bool? empowered,
+    required bool stunned,
+    required bool burned,
+    required bool shielded,
+    required bool empowered,
   }) {
-    if (stunned != null) isStunned = stunned;
-    if (burned != null) isBurnActive = burned;
-    if (shielded != null) isShieldActive = shielded;
-    if (empowered != null) isEmpowerActive = empowered;
+    isStunned = stunned;
+    isBurnActive = burned;
+    isShieldActive = shielded;
+    isEmpowerActive = empowered;
   }
 
-  bool containsPointLocal(Vector2 point) {
-    final halfWidth = 151.0 * actorScale;
-    final top = absolutePosition.y - _scaledVisualHeight - (_hoverOffset < 0 ? 24 : 4);
-    final bottom = absolutePosition.y + 14;
-    return (point.x - absolutePosition.x).abs() <= halfWidth &&
-        point.y >= top &&
-        point.y <= bottom;
+  /// Moves the spot the monster stands on. The screen calls this on every
+  /// widget rebuild, including while an attack is playing, so it must not stop
+  /// the current animation. [update] poses the monster around the new home.
+  void setHomePosition(Vector2 value) {
+    homePosition.setFrom(value);
+    if (_anim == _Anim.none) {
+      position.setFrom(value);
+    }
+  }
+
+  @override
+  void render(Canvas c) {
+    super.render(c);
+    if (isDefeated && _koProgress >= 1.0) {
+      return;
+    }
+    if (_spriteImage == null) {
+      _tryReadCache();
+    }
+
+    final fade = isDefeated ? 1.0 - _koProgress : 1.0;
+    if (fade <= 0.01) {
+      return;
+    }
+
+    // Move origin straight to the monster's EXACT foot anchor on the floor.
+    // Every coordinate below is relative to (0, 0) = feet on the ground!
+    c.save();
+    c.translate(size.x / 2, size.y);
+
+    final pulse = 0.5 + 0.5 * math.sin(_time * 4.8 + _phase);
+
+    // 1. Active-turn gold ring on the ground
+    if (isActiveTurn && !isDefeated) {
+      final rw = (146.0 + pulse * 14.0) * actorScale;
+      final rh = (34.0 + pulse * 4.0) * actorScale;
+      c.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: rw, height: rh),
+        Paint()..color = const Color(0xFFF7C932).withValues(alpha: 0.22 * fade),
+      );
+      c.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: rw, height: rh),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5
+          ..color = const Color(0xFFFFE47A)
+              .withValues(alpha: (0.65 + 0.30 * pulse) * fade),
+      );
+    }
+
+    // 2. Targetable pulsing selection ring on the ground
+    if (isTargetable && !isDefeated) {
+      final tw = (158.0 + pulse * 18.0) * actorScale;
+      final th = (40.0 + pulse * 5.0) * actorScale;
+      c.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: tw, height: th),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0
+          ..color = const Color(0xFFFF6961)
+              .withValues(alpha: (0.55 + 0.40 * pulse) * fade),
+      );
+    }
+
+    final liftFactor = (1.0 + _lift / 250.0).clamp(0.5, 1.0);
+    final shadowW = 132.0 * actorScale * liftFactor * _scaleX;
+    final shadowH = 26.0 * actorScale * liftFactor;
+    c.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: shadowW, height: shadowH),
+      Paint()
+        ..color = const Color(0xFF060A14)
+            .withValues(alpha: 0.45 * liftFactor * fade)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+
+    // 4. Empower aura behind the body
+    if (isEmpowerActive && !isDefeated) {
+      final auraH = 190.0 * actorScale;
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset(0, -auraH * 0.46 + _lift),
+          width: (155.0 + pulse * 18.0) * actorScale,
+          height: auraH * 0.94 + pulse * 12.0,
+        ),
+        Paint()
+          ..color = const Color(0xFFFFC107)
+              .withValues(alpha: (0.16 + 0.12 * pulse) * fade)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+      );
+    }
+
+    // 6. Sprite body (lifted and tilted, pivoted at the feet)
+    c.save();
+    c.translate(0, _lift);
+    c.rotate(_tilt);
+    c.scale(_renderFlip * actorScale * _scaleX, actorScale * _scaleY);
+
+    final img = _spriteImage;
+    if (img != null) {
+      _drawSprite(c, img, fade);
+    } else {
+      _drawFallbackSilhouette(c, fade);
+    }
+    c.restore();
+
+    // 7. Translucent Shield energy dome overlay
+    if (isShieldActive && !isDefeated) {
+      final center = Offset(0, -96.0 * actorScale + _lift);
+      final rect = Rect.fromCenter(
+        center: center,
+        width: 178.0 * actorScale,
+        height: 204.0 * actorScale,
+      );
+      c.drawOval(
+        rect,
+        Paint()..color = const Color(0xFF4FC3F7).withValues(alpha: 0.14 * fade),
+      );
+      c.drawOval(
+        rect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.0
+          ..color = const Color(0xFF8EEAFF)
+              .withValues(alpha: (0.55 + 0.25 * pulse) * fade),
+      );
+    }
+
+    // 8. Burn rising embers
+    if (isBurnActive && !isDefeated) {
+      for (var i = 0; i < 4; i++) {
+        final t = (_time * 1.4 + i * 0.27) % 1.0;
+        final x = math.sin(_time * 4.0 + i * 2.1) * 48.0 * actorScale;
+        final y = (-26.0 - t * 150.0) * actorScale + _lift;
+        final r = (7.0 - t * 4.5) * actorScale;
+        c.drawCircle(
+          Offset(x, y),
+          r,
+          Paint()
+            ..color = Color.lerp(
+              const Color(0xFFFFD54F),
+              const Color(0xFFFF5722),
+              t,
+            )!.withValues(alpha: (1.0 - t) * 0.85 * fade),
+        );
+      }
+    }
+
+    // 9. Stun orbiting golden stars above head
+    if (isStunned && !isDefeated) {
+      final headY = -205.0 * actorScale + _lift;
+      for (var i = 0; i < 3; i++) {
+        final a = _time * 4.2 + i * (math.pi * 2 / 3);
+        final sx = math.cos(a) * 40.0 * actorScale;
+        final sy = headY + math.sin(a) * 10.0 * actorScale;
+        _drawMiniStar(c, Offset(sx, sy), 9.0 * actorScale, fade);
+      }
+    }
+
+    c.restore();
   }
 }

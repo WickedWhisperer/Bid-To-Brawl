@@ -31,26 +31,16 @@ abstract final class IdleMotion {
   static const double scaleYAmp = 0.040;
   static const double scaleXAmp = 0.022;
   static const double bobPx = 2.5;
-  static const double groundBobPx = 1.2;
   static const double shadowScaleAmp = 0.06;
-  static const double flyingLiftPx = 14.0;
-  static const double flyingBobPx = 9.0;
-  static const double flyingScaleYAmp = 0.025;
-  static const double flyingScaleXAmp = 0.015;
 }
 
 abstract final class CombatTiming {
-  // Beat-by-beat timing (~0.9s for wind-up, strike, hit-stop and return).
-  static const double windUpSec = 0.16;
-  static const double lungeSec = 0.30;
-  static const double hitstopSec = 0.12;
-  static const double impactFlashSec = 0.11;
-  static const double recoilSec = 0.36;
-  static const double returnSec = 0.30;
+  /// Length of one attack or buff animation.
+  static const double moveSec = 1.1;
 
-  // AoE / Status / KO / End screens
-  static const double castSec = 0.56;
-  static const double koCollapseSec = 1.65;
+  /// Point in the animation (0 to 1) where the hit lands.
+  static const double impactAt = 0.5;
+  static const double koSec = 0.7;
   static const double popupLifeSec = 1.05;
 }
 

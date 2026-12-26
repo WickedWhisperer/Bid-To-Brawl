@@ -55,7 +55,7 @@ class _LoadingScreenState extends State<LoadingScreen>
     ),
     (
       'shield',
-      'Tip: CHARGE restores +50 Stamina with zero cooldown.',
+      'Tip: Four moves fill the charge meter and unlock your special.',
     ),
     (
       'fire',

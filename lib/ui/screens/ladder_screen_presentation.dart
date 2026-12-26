@@ -871,7 +871,7 @@ extension _LadderScreenPresentation on _LadderScreenState {
           ),
           const SizedBox(height: 2),
           Text(
-            ko ? 'KO' : '$hp/${monster.hp}',
+            ko ? 'KO \u2022 RETURNS 25%' : '$hp/${monster.hp}',
             style: gameTextStyles.body.copyWith(
               color: ko ? AppPalette.ctaRedTop : AppPalette.textSecondary,
               fontSize: 8.5,

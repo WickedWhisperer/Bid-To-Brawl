@@ -14,6 +14,7 @@ class SkillCard extends StatefulWidget {
     required this.cooldownRemaining,
     this.isSelected = false,
     this.isSpecial = false,
+    this.lockedLabel,
     this.isDisabled = false,
     this.onTap,
     this.onDisabledTap,
@@ -27,6 +28,9 @@ class SkillCard extends StatefulWidget {
   final int cooldownRemaining;
   final bool isSelected;
   final bool isSpecial;
+
+  /// Overrides the text shown over a disabled card.
+  final String? lockedLabel;
   final bool isDisabled;
   final VoidCallback? onTap;
   final VoidCallback? onDisabledTap;
@@ -239,7 +243,7 @@ class _SkillCardState extends State<SkillCard> {
     if (_lowStamina) {
       return 'LOW STAM';
     }
-    return widget.isSpecial ? 'RARE' : 'LOCKED';
+    return widget.lockedLabel ?? 'LOCKED';
   }
 
   Widget _staminaChip(bool compact) => Container(

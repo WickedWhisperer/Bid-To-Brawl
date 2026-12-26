@@ -25,134 +25,106 @@ void main() {
     }
   });
 
-  test('regular specials are rare while the boss proc chance is higher', () {
-    BattleEngine engineFor(String monsterId, double roll) {
-      final monster = data.monstersById[monsterId]!;
-      final opponent = data.monstersById[monsterId == 'dreadmonarch'
-          ? 'pyroclaw'
-          : 'dreadmonarch']!;
-      return BattleEngine(
-        gameData: data,
-        units: [
-          BattleUnit(
-            instanceId: 'actor',
-            monsterDef: monster,
-            team: monster.isBoss ? 1 : 0,
-            slotIndex: 0,
-            spd: 200,
-          ),
-          BattleUnit(
-            instanceId: 'opponent',
-            monsterDef: opponent,
-            team: monster.isBoss ? 0 : 1,
-            slotIndex: 0,
-            spd: 1,
-          ),
-        ],
-        random: _FixedRandom(roll),
-      );
-    }
+  BattleEngine bossEngine() => BattleEngine(
+    gameData: data,
+    units: [
+      BattleUnit(
+        instanceId: 'boss',
+        monsterDef: data.monstersById['dreadmonarch']!,
+        team: 1,
+        slotIndex: 0,
+        spd: 200,
+      ),
+      BattleUnit(
+        instanceId: 'player',
+        monsterDef: data.monstersById['pyroclaw']!,
+        team: 0,
+        slotIndex: 0,
+        spd: 1,
+      ),
+    ],
+    random: _FixedRandom(.5),
+  )..startBattle();
 
-    final regularNoProc = engineFor('pyroclaw', .05)..startBattle();
-    expect(regularNoProc.currentUnit!.monsterDef.id, 'pyroclaw');
-    expect(regularNoProc.currentUnit!.specialReady, isFalse);
+  test('each move adds charge and a full meter unlocks the special', () {
+    final engine = bossEngine();
+    final boss = engine.currentUnit!;
+    expect(boss.charge, 0);
+    expect(boss.specialReady, isFalse);
 
-    final regularProc = engineFor('pyroclaw', .02)..startBattle();
-    expect(regularProc.currentUnit!.specialReady, isTrue);
+    engine.submitAction(BattleAction.skill(0, engine.getValidTargets(0).first));
+    expect(boss.charge, 25);
 
-    final bossProc = engineFor('dreadmonarch', .05)..startBattle();
-    expect(bossProc.currentUnit!.monsterDef.id, 'dreadmonarch');
-    expect(bossProc.currentUnit!.specialReady, isTrue);
+    boss.charge = 100;
+    expect(boss.specialReady, isTrue);
   });
 
-  test('AI chooses a special when one becomes available', () {
-    final engine = BattleEngine(
-      gameData: data,
-      units: [
-        BattleUnit(
-          instanceId: 'boss',
-          monsterDef: data.monstersById['dreadmonarch']!,
-          team: 1,
-          slotIndex: 0,
-          spd: 200,
-        ),
-        BattleUnit(
-          instanceId: 'player',
-          monsterDef: data.monstersById['pyroclaw']!,
-          team: 0,
-          slotIndex: 0,
-          spd: 1,
-        ),
-      ],
-      random: _FixedRandom(.05),
-    );
-    engine.startBattle();
+  test('AI chooses a special when the meter is full', () {
+    final engine = bossEngine();
+    engine.currentUnit!.charge = 100;
 
     final action = AIController(random: Random(1)).chooseAction(engine);
     expect(action.skillIndex, BattleEngine.specialSkillIndex);
   });
 
-  test('special attack costs no stamina and expires after its turn', () {
-    final engine = BattleEngine(
-      gameData: data,
-      units: [
-        BattleUnit(
-          instanceId: 'boss',
-          monsterDef: data.monstersById['dreadmonarch']!,
-          team: 1,
-          slotIndex: 0,
-          spd: 200,
-        ),
-        BattleUnit(
-          instanceId: 'player',
-          monsterDef: data.monstersById['pyroclaw']!,
-          team: 0,
-          slotIndex: 0,
-          spd: 1,
-        ),
-      ],
-      random: _FixedRandom(.05),
-    );
-    engine.startBattle();
-    final boss = engine.currentUnit!;
+  test('special attack costs no stamina and empties the meter', () {
+    final engine = bossEngine();
+    final boss = engine.currentUnit!..charge = 100;
     final stamina = boss.stamina;
-    expect(boss.specialReady, isTrue);
     final targets = engine.getValidTargets(BattleEngine.specialSkillIndex).first;
     final events = engine.submitAction(
       BattleAction.skill(BattleEngine.specialSkillIndex, targets),
     );
     expect(events.whereType<MoveUsed>().single.moveId, 'eternal_ruin');
     expect(boss.stamina, stamina);
-    expect(boss.specialReady, isFalse);
+    expect(boss.charge, 0);
   });
 
-  test('unused special availability expires when a normal move is chosen', () {
-    final engine = BattleEngine(
-      gameData: data,
-      units: [
-        BattleUnit(
-          instanceId: 'boss',
-          monsterDef: data.monstersById['dreadmonarch']!,
-          team: 1,
-          slotIndex: 0,
-          spd: 200,
-        ),
-        BattleUnit(
-          instanceId: 'player',
-          monsterDef: data.monstersById['pyroclaw']!,
-          team: 0,
-          slotIndex: 0,
-          spd: 1,
-        ),
-      ],
-      random: _FixedRandom(.05),
-    );
-    engine.startBattle();
-    final boss = engine.currentUnit!;
-    expect(boss.specialReady, isTrue);
-
+  test('stamina regenerates by 8 at the start of each turn', () {
+    final engine = bossEngine();
+    final player = engine.unitById('player')!..stamina = 50;
     engine.submitAction(BattleAction.skill(0, engine.getValidTargets(0).first));
-    expect(boss.specialReady, isFalse);
+    expect(engine.currentUnit, same(player));
+    expect(player.stamina, 58);
+  });
+
+  test('a self buff lasts for two of the turns after it is cast', () {
+    final engine = BattleEngine.forLocalPvp(
+      gameData: data,
+      p1TeamIds: ['pyroclaw'],
+      p2TeamIds: ['tideguard'],
+      random: Random(3),
+    )..startBattle();
+    final pyro = engine.team0Units.single;
+    var cast = false;
+    final seen = <int>[];
+    while (seen.length < 3) {
+      if (engine.currentUnit == pyro) {
+        if (!cast) {
+          cast = true;
+          engine.submitAction(
+            BattleAction.skill(2, engine.getValidTargets(2).first),
+          );
+          continue;
+        }
+        seen.add(pyro.empowerTurns);
+      }
+      engine.submitAction(BattleAction.recharge());
+    }
+    expect(seen, [2, 1, 0]);
+  });
+
+  test('a knocked-out monster returns to the next stage with 25% HP', () {
+    final engine = BattleEngine.forLadderStage(
+      gameData: data,
+      stage: data.getStage(1),
+      p1TeamIds: ['pyroclaw', 'tideguard', 'briarhide'],
+      rivalDraftedIds: [],
+      initialP1HpById: {'pyroclaw': 0},
+      random: Random(11),
+    );
+    final fallen = engine.team0Units.first;
+    expect(fallen.hp, fallen.maxHp ~/ 4);
   });
 
   test('element chart and damage floor', () {
@@ -202,20 +174,6 @@ void main() {
       expect(u.shield, lessThanOrEqualTo(DamageCalc.maxShieldFor(u.maxHp)));
       expect(u.atk, greaterThan(u.monsterDef.atk));
     }
-  });
-
-  test('one or two fallen monsters remain at zero HP between stages', () {
-    final engine = BattleEngine.forLadderStage(
-      gameData: data,
-      stage: data.getStage(1),
-      p1TeamIds: ['pyroclaw', 'tideguard', 'briarhide'],
-      rivalDraftedIds: [],
-      initialP1HpById: {'pyroclaw': 0, 'tideguard': 0},
-      random: Random(11),
-    );
-
-    expect(engine.team0Units.map((unit) => unit.hp), [0, 0, 360]);
-    expect(engine.team0Units.map((unit) => unit.isAlive), [false, false, true]);
   });
 
   test('final boss has upgraded stats and remains stun immune', () {
@@ -271,7 +229,7 @@ void main() {
     );
   });
 
-  test('charge is available when no skill is affordable', () {
+  test('rest is chosen when no skill is affordable', () {
     final e = BattleEngine.forLocalPvp(
       gameData: data,
       p1TeamIds: ['pyroclaw'],
@@ -281,11 +239,10 @@ void main() {
     e.startBattle();
     final actor = e.currentUnit!;
     actor.stamina = 0;
-    actor.specialReady = false;
     final action = AIController(random: Random(1)).chooseAction(e);
     expect(action.isRecharge, true);
     final events = e.submitAction(action);
-    expect(actor.stamina, 50);
+    expect(actor.stamina, BattleEngine.restStamina);
     expect(events.whereType<UnitRecharged>().length, 1);
   });
 

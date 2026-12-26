@@ -378,6 +378,9 @@ class BattleHudOverlay extends StatelessWidget {
                   currentStamina: unit?.stamina ?? 0,
                   cooldownRemaining: 0,
                   isSpecial: true,
+                  lockedLabel: unit == null || unit.specialReady
+                      ? null
+                      : 'CHARGE ${unit.charge}%',
                   isDisabled: !canAct || unit?.specialReady != true,
                   onTap: () {
                     unawaited(audioService.playSfx(SfxId.uiClick));
@@ -394,7 +397,7 @@ class BattleHudOverlay extends StatelessWidget {
           SizedBox(
             width: 66,
             child: GlossyButton.charge(
-              label: 'CHARGE\n+50',
+              label: 'REST\n+${BattleEngine.restStamina}',
               minHeight: 54,
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
               enabled: canAct,
