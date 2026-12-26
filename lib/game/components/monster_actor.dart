@@ -730,7 +730,7 @@ class MonsterActor extends PositionComponent {
   }
 
   bool containsPointLocal(Vector2 p) {
-    final halfW = 86.0 * actorScale;
+    final halfW = 151.0 * actorScale;
     final topY =
         absolutePosition.y - _scaledVisualHeight - (_isFlying ? 24.0 : 4.0);
     final bottomY = absolutePosition.y + 14.0;
