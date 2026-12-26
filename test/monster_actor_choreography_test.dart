@@ -50,15 +50,20 @@ Future<_ActorHarness> _waitForMountedSprite(
 ) async {
   final game = _ActorHarness(actor);
   await tester.pumpWidget(GameWidget(game: game));
-  await tester.runAsync(() async {
-    final deadline = DateTime.now().add(const Duration(seconds: 4));
-    while ((!actor.isMounted || !actor.hasLoadedMonsterSprite) &&
-        DateTime.now().isBefore(deadline)) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-  });
-  await tester.pump();
-  expect(actor.isMounted, isTrue);
+
+  // Keep pumping real Flutter frames so Flame can finish onLoad/onMount for
+  // the actor and its SpriteComponent child before the engine is paused.
+  var mounted = false;
+  for (var frame = 0; frame < 240 && !mounted; frame++) {
+    await tester.pump(const Duration(milliseconds: 16));
+    final sprite = actor.spriteComponentForTesting;
+    mounted = actor.isMounted &&
+        actor.hasLoadedMonsterSprite &&
+        sprite != null &&
+        sprite.isMounted;
+  }
+
+  expect(mounted, isTrue);
   expect(actor.spriteComponentForTesting, isNotNull);
   expect(actor.spriteComponentForTesting!.isMounted, isTrue);
   expect(actor.hasLoadedMonsterSprite, isTrue);

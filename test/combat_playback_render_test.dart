@@ -74,16 +74,20 @@ void main() {
       moveDefinitions: data.movesById,
     );
     await tester.pumpWidget(GameWidget(game: game));
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 5));
-      while ((!game.isLoaded ||
-              game.actorForTesting('attacker')?.hasLoadedMonsterSprite != true) &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
+    var actorsMounted = false;
+    for (var frame = 0; frame < 300 && !actorsMounted; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      actorsMounted = game.isLoaded &&
+          ['attacker', 'target'].every((id) {
+            final unitActor = game.actorForTesting(id);
+            return unitActor != null &&
+                unitActor.isMounted &&
+                unitActor.hasLoadedMonsterSprite &&
+                unitActor.spriteComponentForTesting?.isMounted == true;
+          });
+    }
+    expect(actorsMounted, isTrue);
     game.pauseEngine();
-    await tester.pump();
 
     final actor = game.actorForTesting('attacker')!;
     expect(actor.isMounted, isTrue);
@@ -141,16 +145,20 @@ void main() {
       moveDefinitions: data.movesById,
     );
     await tester.pumpWidget(GameWidget(game: game));
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 5));
-      while ((!game.isLoaded ||
-              game.actorForTesting('caster')?.hasLoadedMonsterSprite != true) &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
+    var actorsMounted = false;
+    for (var frame = 0; frame < 300 && !actorsMounted; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      actorsMounted = game.isLoaded &&
+          ['caster', 'victim_a', 'victim_b'].every((id) {
+            final unitActor = game.actorForTesting(id);
+            return unitActor != null &&
+                unitActor.isMounted &&
+                unitActor.hasLoadedMonsterSprite &&
+                unitActor.spriteComponentForTesting?.isMounted == true;
+          });
+    }
+    expect(actorsMounted, isTrue);
     game.pauseEngine();
-    await tester.pump();
 
     final caster = game.actorForTesting('caster')!;
     final events = <BattleEvent>[
@@ -220,16 +228,20 @@ void main() {
       moveDefinitions: data.movesById,
     );
     await tester.pumpWidget(GameWidget(game: game));
-    await tester.runAsync(() async {
-      final deadline = DateTime.now().add(const Duration(seconds: 5));
-      while ((!game.isLoaded ||
-              game.actorForTesting('caster')?.hasLoadedMonsterSprite != true) &&
-          DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
-    });
+    var actorsMounted = false;
+    for (var frame = 0; frame < 300 && !actorsMounted; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      actorsMounted = game.isLoaded &&
+          ['caster', 'victim'].every((id) {
+            final unitActor = game.actorForTesting(id);
+            return unitActor != null &&
+                unitActor.isMounted &&
+                unitActor.hasLoadedMonsterSprite &&
+                unitActor.spriteComponentForTesting?.isMounted == true;
+          });
+    }
+    expect(actorsMounted, isTrue);
     game.pauseEngine();
-    await tester.pump();
 
     final actor = game.actorForTesting('caster')!;
     final homeX = actor.position.x;
