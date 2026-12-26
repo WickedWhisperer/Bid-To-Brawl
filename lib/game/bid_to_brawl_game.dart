@@ -8,8 +8,10 @@ import 'package:bid_to_brawl/core/audio_service.dart';
 import 'package:bid_to_brawl/core/constants.dart';
 import 'package:bid_to_brawl/data/models/element_type.dart';
 import 'package:bid_to_brawl/data/models/monster_def.dart';
+import 'package:bid_to_brawl/data/models/move_def.dart';
 import 'package:bid_to_brawl/data/models/status_type.dart';
 import 'package:bid_to_brawl/game/battle_formation.dart';
+import 'package:bid_to_brawl/game/combat_animation_style.dart';
 import 'package:bid_to_brawl/game/components/arena_background.dart';
 import 'package:bid_to_brawl/game/components/combat_attack_effect.dart';
 import 'package:bid_to_brawl/game/components/damage_popup.dart';
@@ -49,6 +51,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     required this._backgroundId,
     this._arenaTintColor,
     this._initialUnits,
+    Map<String, MoveDef> moveDefinitions = const {},
     double animSpeed = 1,
     this.audioService,
     this.idleBackdropMode = false,
@@ -57,7 +60,8 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
     this.onSkillBannerChanged,
     this.onVisualStateDirty,
     this.onBattleEnded,
-  }) : _animSpeed = animSpeed.clamp(.5, 4).toDouble();
+  }) : _moveDefinitions = moveDefinitions,
+       _animSpeed = animSpeed.clamp(.5, 4).toDouble();
 
   factory BidToBrawlGame.idleBackdrop({
     required List<MonsterDef> previewMonsters,
@@ -83,6 +87,7 @@ class BidToBrawlGame extends FlameGame with TapCallbacks {
   final Map<String, MonsterActor> _actors = {};
   final Map<String, BattleUnit> _units = {};
   final List<BattleUnit>? _initialUnits;
+  final Map<String, MoveDef> _moveDefinitions;
   final List<MonsterDef>? _previewMonsters;
   String _backgroundId;
   final Color? _arenaTintColor;

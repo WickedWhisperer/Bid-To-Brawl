@@ -3,7 +3,7 @@ part of 'monster_actor.dart';
 /// Sprite and fallback drawing helpers kept separate from actor state/motion.
 extension _MonsterActorRendering on MonsterActor {
   void _drawSprite(Canvas c, ui.Image image, double fade) {
-    const maxBox = 212.0; // Sprite canvas; alpha bounds below define visible feet/head.
+    final maxBox = isBoss ? 266.0 : 302.0; // Compact version's viewport-relative sprite scale.
     final fit = math.min(maxBox / image.width, maxBox / image.height);
     final drawW = image.width * fit;
     final drawH = image.height * fit;

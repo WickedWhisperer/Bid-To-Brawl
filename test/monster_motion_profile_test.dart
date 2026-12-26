@@ -45,11 +45,14 @@ void main() {
       }
     });
 
-    test('agile flyers hover and swoop more than grounded families', () {
+    test('agile flyers hover more while normal lunges match compact timing', () {
       expect(MonsterMotionProfile.agile.hoverAmplitude,
           greaterThan(MonsterMotionProfile.tank.hoverAmplitude));
-      expect(MonsterMotionProfile.agile.lungeArcPx,
-          greaterThan(MonsterMotionProfile.lizard.lungeArcPx));
+      expect(MonsterMotionProfile.agile.hoverAmplitude,
+          greaterThan(MonsterMotionProfile.lizard.hoverAmplitude));
+      expect(MonsterMotionProfile.agile.lungeArcPx, 20);
+      expect(MonsterMotionProfile.tank.lungeArcPx, 20);
+      expect(MonsterMotionProfile.lizard.lungeArcPx, 20);
     });
 
     test('AOE release and hit reactions differ by monster family', () {
@@ -80,6 +83,33 @@ void main() {
       expect(CombatTiming.koCollapseSec, 1.65);
     });
 
+    test('single-target leap and lunge match compact viewport proportions', () {
+      for (final profile in [
+        MonsterMotionProfile.lizard,
+        MonsterMotionProfile.tank,
+        MonsterMotionProfile.agile,
+      ]) {
+        expect(profile.lungeArcPx, 20);
+        expect(profile.heavyLungeArcPx, closeTo(252, 0.001));
+        expect(profile.heavyLungeArcPx, greaterThan(200));
+      }
+    });
+
+    test('compact projectile flight lasts exactly one quarter of 1.1s', () {
+      expect(
+        MonsterMotionProfile.lizard.aoeProjectileFlightSec,
+        closeTo(0.275, 0.0001),
+      );
+      expect(
+        MonsterMotionProfile.tank.aoeProjectileFlightSec,
+        closeTo(0.275, 0.0001),
+      );
+      expect(
+        MonsterMotionProfile.agile.aoeProjectileFlightSec,
+        closeTo(0.275, 0.0001),
+      );
+    });
+
     test('successive hits build readable but capped reaction strength', () {
       expect(comboHurtStrength(1), 1.0);
       expect(comboHurtStrength(2), greaterThan(comboHurtStrength(1)));
@@ -107,6 +137,10 @@ void main() {
             lessThan(profile.castDurationSec * 1.48));
         expect(profile.hurtDuration, greaterThan(0));
         expect(profile.hurtKnockbackMultiplier, greaterThan(0));
+        expect(
+          profile.hurtDistance * profile.hurtKnockbackMultiplier,
+          closeTo(40, 1.5),
+        );
       }
     });
   });

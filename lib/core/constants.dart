@@ -44,7 +44,7 @@ abstract final class CombatTiming {
   static const double windUpSec = 0.16;
   static const double lungeSec = 0.30;
   static const double hitstopSec = 0.12;
-  static const double impactFlashSec = 0.14;
+  static const double impactFlashSec = 0.11;
   static const double recoilSec = 0.36;
   static const double returnSec = 0.30;
 
