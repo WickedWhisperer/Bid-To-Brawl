@@ -27,10 +27,16 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/data/
+    - assets/images/
+    - assets/images/icons/
+    - assets/images/monsters/
+    - assets/images/backgrounds/
     - assets/images/loading/
     - assets/audio/
     - assets/audio/music/
     - assets/audio/sfx/
+    - assets/fonts/
 
   fonts:
     - family: LilitaOne
